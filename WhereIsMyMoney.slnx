@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WhereIsMyMoney.Core/WhereIsMyMoney.Core.csproj" />
+    <Project Path="src/WhereIsMyMoney.Desktop/WhereIsMyMoney.Desktop.csproj" />
+  </Folder>
+</Solution>
