@@ -430,3 +430,6 @@ FodyWeavers.xsd
 
 #Rider
 .idea/
+
+#Mac
+.DS_Store
