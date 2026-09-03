@@ -8,6 +8,6 @@ public class AccountRepository(AppDbContext context) : Repository<AccountEntity>
     public Task<Result<IReadOnlyList<AccountEntity>>> FetchAllWithDetailsAsync() =>
         FetchAllAsync(a => a.Currency, a => a.Folder);
 
-    public Task<Result<AccountEntity?>> GetByIdWithDetailsAsync(Guid id) =>
+    public Task<Result<AccountEntity?>> FetchByIdWithDetailsAsync(Guid id) =>
         GetByIdAsync(a => a.Id == id, a => a.Currency, a => a.Folder);
 }
