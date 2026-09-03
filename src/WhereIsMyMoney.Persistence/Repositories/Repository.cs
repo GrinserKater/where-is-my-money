@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using WhereIsMyMoney.Persistence.Exceptions;
 using WhereIsMyMoney.Shared.Results;
@@ -8,11 +9,16 @@ public class Repository<T>(AppDbContext context) where T : class
 {
     protected readonly DbSet<T> Set = context.Set<T>();
 
-    public async Task<Result<IReadOnlyList<T>>> FetchAllAsync()
+    public async Task<Result<IReadOnlyList<T>>> FetchAllAsync(
+        params Expression<Func<T, object?>>[] includes)
     {
         try
         {
-            return Result<IReadOnlyList<T>>.Success(await Set.ToListAsync());
+            var query = Set.AsQueryable();
+            foreach (var include in includes)
+                query = query.Include(include);
+
+            return Result<IReadOnlyList<T>>.Success(await query.ToListAsync());
         }
         catch (Exception ex)
         {
@@ -20,11 +26,16 @@ public class Repository<T>(AppDbContext context) where T : class
         }
     }
 
-    public async Task<Result<T?>> GetByIdAsync<TKey>(TKey id)
+    public async Task<Result<T?>> GetByIdAsync(
+        Expression<Func<T, bool>> predicate,
+        params Expression<Func<T, object?>>[] includes)
     {
         try
         {
-            return Result<T?>.Success(await Set.FindAsync(id));
+            var query = Set.AsQueryable();
+            foreach (var include in includes)
+                query = query.Include(include);
+            return Result<T?>.Success(await query.FirstOrDefaultAsync(predicate));
         }
         catch (Exception ex)
         {
