@@ -16,7 +16,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\WhereIsMyMoney.Shared\WhereIsMyMoney.Shared.csproj" />
-    <ProjectReference Include="..\WhereIsMyMoney.Core\WhereIsMyMoney.Core.csproj" />
   </ItemGroup>
 
 </Project>

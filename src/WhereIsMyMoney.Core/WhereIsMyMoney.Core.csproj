@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\WhereIsMyMoney.Shared\WhereIsMyMoney.Shared.csproj" />
+    <ProjectReference Include="..\WhereIsMyMoney.Persistence\WhereIsMyMoney.Persistence.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

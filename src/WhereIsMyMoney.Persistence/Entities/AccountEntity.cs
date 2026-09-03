@@ -5,13 +5,13 @@ public class AccountEntity
     public Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public string CurrencyCode { get; set; } = string.Empty;
-    public string Icon { get; set; } = string.Empty;
+    public string? Icon { get; set; }
     public decimal InitialBalance { get; set; }
     public bool IsHidden { get; set; }
     public bool IsArchived { get; set; }
     public int SortOrder { get; set; }
     public Guid? FolderId { get; set; }
 
-    public CurrencyEntity Currency { get; set; } = null!;
+    public CurrencyEntity Currency { get; set; } = CurrencyEntity.Empty;
     public AccountFolderEntity? Folder { get; set; }
 }

@@ -1,7 +1,7 @@
 using WhereIsMyMoney.Core.Models;
 using WhereIsMyMoney.Persistence.Entities;
 
-namespace WhereIsMyMoney.Persistence.Mapping;
+namespace WhereIsMyMoney.Core.Mapping;
 
 public static class CurrencyMapper
 {

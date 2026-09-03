@@ -1,7 +1,7 @@
 using WhereIsMyMoney.Core.Models;
 using WhereIsMyMoney.Persistence.Entities;
 
-namespace WhereIsMyMoney.Persistence.Mapping;
+namespace WhereIsMyMoney.Core.Mapping;
 
 public static class AccountMapper
 {
@@ -18,6 +18,22 @@ public static class AccountMapper
             IsArchived = entity.IsArchived,
             SortOrder = entity.SortOrder,
             Folder = entity.Folder?.ToModel()
+        };
+    }
+
+    extension(Account model)
+    {
+        public AccountEntity ToEntity() => new()
+        {
+            Id = model.Id,
+            Name = model.Name,
+            CurrencyCode = model.Currency.Code,
+            Icon = model.Icon,
+            InitialBalance = model.InitialBalance,
+            IsHidden = model.IsHidden,
+            IsArchived = model.IsArchived,
+            SortOrder = model.SortOrder,
+            FolderId = model.Folder?.Id
         };
     }
 }
