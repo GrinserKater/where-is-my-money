@@ -1,7 +1,7 @@
 using WhereIsMyMoney.Core.Models;
 using WhereIsMyMoney.Persistence.Entities;
 
-namespace WhereIsMyMoney.Core.Mapping;
+namespace WhereIsMyMoney.Persistence.Mapping;
 
 public static class AccountMapper
 {

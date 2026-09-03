@@ -1,7 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\WhereIsMyMoney.Persistence\WhereIsMyMoney.Persistence.csproj" />
     <ProjectReference Include="..\WhereIsMyMoney.Shared\WhereIsMyMoney.Shared.csproj" />
   </ItemGroup>
 
