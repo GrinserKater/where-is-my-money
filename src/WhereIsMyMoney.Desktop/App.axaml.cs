@@ -6,8 +6,6 @@ using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using WhereIsMyMoney.Core;
 using WhereIsMyMoney.Desktop.ViewModels;
-using Microsoft.EntityFrameworkCore;
-using WhereIsMyMoney.Persistence;
 using WhereIsMyMoney.Desktop.Views;
 
 namespace WhereIsMyMoney.Desktop;
@@ -33,11 +31,7 @@ public partial class App : Application
         services.AddTransient<MainViewModel>();
         Services = services.BuildServiceProvider();
 
-        using (var scope = Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            db.Database.Migrate();
-        }
+        Services.InitializeDatabase();
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
