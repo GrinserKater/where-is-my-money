@@ -11,7 +11,7 @@ public static class AccountMapper
         {
             Id = entity.Id,
             Name = entity.Name,
-            Currency = entity.Currency.ToModel(),
+            Currency = entity.Currency?.ToModel() ?? Currency.Empty,
             Icon = entity.Icon,
             InitialBalance = entity.InitialBalance,
             IsHidden = entity.IsHidden,

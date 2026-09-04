@@ -12,6 +12,6 @@ public class AccountEntity
     public int SortOrder { get; set; }
     public Guid? FolderId { get; set; }
 
-    public CurrencyEntity Currency { get; set; } = CurrencyEntity.Empty;
+    public CurrencyEntity? Currency { get; set; }
     public AccountFolderEntity? Folder { get; set; }
 }

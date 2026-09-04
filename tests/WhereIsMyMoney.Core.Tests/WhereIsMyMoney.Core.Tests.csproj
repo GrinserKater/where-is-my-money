@@ -18,4 +18,9 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\WhereIsMyMoney.Core\WhereIsMyMoney.Core.csproj" />
+    <ProjectReference Include="..\..\src\WhereIsMyMoney.Persistence\WhereIsMyMoney.Persistence.csproj" />
+  </ItemGroup>
+
 </Project>
