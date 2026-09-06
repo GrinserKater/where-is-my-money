@@ -1,8 +1,8 @@
 namespace WhereIsMyMoney.Core.Models;
 
-public record AccountFolder
+public record AccountGroup
 {
-    public static readonly AccountFolder Empty = new();
+    public static readonly AccountGroup Empty = new();
 
     public Guid Id { get; init; }
     public string Name { get; init; } = string.Empty;

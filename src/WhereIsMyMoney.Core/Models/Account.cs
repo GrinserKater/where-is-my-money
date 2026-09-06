@@ -12,5 +12,5 @@ public record Account
     public bool IsHidden { get; init; }
     public bool IsArchived { get; init; }
     public int SortOrder { get; init; }
-    public AccountFolder? Folder { get; init; }
+    public AccountGroup? Group { get; init; }
 }

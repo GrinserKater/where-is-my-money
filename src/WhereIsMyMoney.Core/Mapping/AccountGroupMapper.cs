@@ -3,11 +3,11 @@ using WhereIsMyMoney.Persistence.Entities;
 
 namespace WhereIsMyMoney.Core.Mapping;
 
-public static class AccountFolderMapper
+public static class AccountGroupMapper
 {
-    extension(AccountFolderEntity entity)
+    extension(AccountGroupEntity entity)
     {
-        public AccountFolder ToModel() => new()
+        public AccountGroup ToModel() => new()
         {
             Id = entity.Id,
             Name = entity.Name,

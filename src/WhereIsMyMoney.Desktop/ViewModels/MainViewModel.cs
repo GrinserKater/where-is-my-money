@@ -5,5 +5,11 @@ namespace WhereIsMyMoney.Desktop.ViewModels;
 public partial class MainViewModel : ViewModelBase
 {
     [ObservableProperty]
-    public partial string Greeting { get; set; } = "Welcome to Avalonia!";
+    [NotifyPropertyChangedFor(nameof(IsOverlayVisible))]
+    public partial ViewModelBase? ActiveOverlay { get; set; }
+
+    [ObservableProperty]
+    public partial ViewModelBase? CurrentPage { get; set; }
+
+    public bool IsOverlayVisible => ActiveOverlay is not null;
 }

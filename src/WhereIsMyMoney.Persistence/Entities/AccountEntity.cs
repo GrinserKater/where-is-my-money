@@ -10,8 +10,8 @@ public class AccountEntity
     public bool IsHidden { get; set; }
     public bool IsArchived { get; set; }
     public int SortOrder { get; set; }
-    public Guid? FolderId { get; set; }
+    public Guid? GroupId { get; set; }
 
     public CurrencyEntity? Currency { get; set; }
-    public AccountFolderEntity? Folder { get; set; }
+    public AccountGroupEntity? Group { get; set; }
 }

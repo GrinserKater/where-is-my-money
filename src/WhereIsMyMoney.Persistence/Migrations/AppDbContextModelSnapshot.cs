@@ -27,7 +27,7 @@ namespace WhereIsMyMoney.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid?>("FolderId")
+                    b.Property<Guid?>("GroupId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Icon")
@@ -55,12 +55,12 @@ namespace WhereIsMyMoney.Persistence.Migrations
 
                     b.HasIndex("CurrencyCode");
 
-                    b.HasIndex("FolderId");
+                    b.HasIndex("GroupId");
 
                     b.ToTable("Accounts");
                 });
 
-            modelBuilder.Entity("WhereIsMyMoney.Persistence.Entities.AccountFolderEntity", b =>
+            modelBuilder.Entity("WhereIsMyMoney.Persistence.Entities.AccountGroupEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -76,7 +76,7 @@ namespace WhereIsMyMoney.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("AccountFolders");
+                    b.ToTable("AccountGroups");
                 });
 
             modelBuilder.Entity("WhereIsMyMoney.Persistence.Entities.CurrencyEntity", b =>
@@ -107,17 +107,17 @@ namespace WhereIsMyMoney.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("WhereIsMyMoney.Persistence.Entities.AccountFolderEntity", "Folder")
+                    b.HasOne("WhereIsMyMoney.Persistence.Entities.AccountGroupEntity", "Group")
                         .WithMany("Accounts")
-                        .HasForeignKey("FolderId")
+                        .HasForeignKey("GroupId")
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Currency");
 
-                    b.Navigation("Folder");
+                    b.Navigation("Group");
                 });
 
-            modelBuilder.Entity("WhereIsMyMoney.Persistence.Entities.AccountFolderEntity", b =>
+            modelBuilder.Entity("WhereIsMyMoney.Persistence.Entities.AccountGroupEntity", b =>
                 {
                     b.Navigation("Accounts");
                 });

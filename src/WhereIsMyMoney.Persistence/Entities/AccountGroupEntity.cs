@@ -1,6 +1,6 @@
 namespace WhereIsMyMoney.Persistence.Entities;
 
-public class AccountFolderEntity
+public class AccountGroupEntity
 {
     public Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;

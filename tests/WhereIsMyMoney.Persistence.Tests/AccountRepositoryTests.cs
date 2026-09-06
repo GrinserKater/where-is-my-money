@@ -45,12 +45,12 @@ public class AccountRepositoryTests : IDisposable
     public async Task FetchAllWithDetailsAsync_ReturnsAccountsWithCurrencyAndFolder()
     {
         var currency = new CurrencyEntity { Code = "EUR", Name = "Euro", Symbol = "€" };
-        var folder = new AccountFolderEntity { Id = Guid.CreateVersion7(), Name = "Cash", SortOrder = 0 };
+        var folder = new AccountGroupEntity { Id = Guid.CreateVersion7(), Name = "Cash", SortOrder = 0 };
         var account = new AccountEntity
         {
             Id = Guid.CreateVersion7(), Name = "Wallet",
             CurrencyCode = "EUR", InitialBalance = 50m,
-            SortOrder = 0, FolderId = folder.Id
+            SortOrder = 0, GroupId = folder.Id
         };
         _context.AddRange(currency, folder, account);
         await _context.SaveChangesAsync();
@@ -61,7 +61,7 @@ public class AccountRepositoryTests : IDisposable
         Assert.True(result.IsSuccess);
         var fetched = Assert.Single(result.Value!);
         Assert.Equal("EUR", fetched.Currency!.Code);
-        Assert.Equal("Cash", fetched.Folder!.Name);
+        Assert.Equal("Cash", fetched.Group!.Name);
     }
 
     [Fact]
