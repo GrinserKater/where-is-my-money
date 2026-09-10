@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
              xmlns:converters="using:Avalonia.Data.Converters"
+             xmlns:localConverters="using:WhereIsMyMoney.Desktop.Converters"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -39,14 +40,18 @@
                             Command="{Binding ToggleNetWealthVisibilityCommand}"
                             Background="Transparent" BorderThickness="0" Padding="2"
                             Cursor="Hand" ToolTip.Tip="Show/hide net wealth">
-                        <Panel>
-                            <TextBlock Text="▾" FontSize="11" Foreground="#5A5A6E"
-                                       IsVisible="{Binding IsNetWealthVisible}"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            <TextBlock Text="▸" FontSize="11" Foreground="#5A5A6E"
-                                       IsVisible="{Binding !IsNetWealthVisible}"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Panel>
+                        <Grid Width="14" Height="14">
+                            <Path Stroke="#3A3A4E" StrokeThickness="1.2" StrokeJoin="Round"
+                                  Width="14" Height="14" Stretch="None"
+                                  Data="M1,7 C2.5,4 4.5,3 7,3 C9.5,3 11.5,4 13,7 C11.5,10 9.5,11 7,11 C4.5,11 2.5,10 1,7 Z"/>
+                            <Ellipse Width="4" Height="4"
+                                     Stroke="#3A3A4E" StrokeThickness="1.2"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Path IsVisible="{Binding IsNetWealthVisible}"
+                                  Stroke="#3A3A4E" StrokeThickness="1.2" StrokeLineCap="Round"
+                                  Width="14" Height="14" Stretch="None"
+                                  Data="M3,3 L11,11"/>
+                        </Grid>
                     </Button>
                 </Grid>
                 <!-- Amount — collapses -->
@@ -77,13 +82,19 @@
                                     Cursor="Hand"
                                     Command="{Binding ToggleExpandCommand}">
                                 <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <TextBlock Text="▾" FontSize="11" Foreground="#5A5A6E"
-                                               IsVisible="{Binding IsExpanded}"
-                                               VerticalAlignment="Center"/>
-                                    <TextBlock Text="▸" FontSize="11" Foreground="#5A5A6E"
-                                               IsVisible="{Binding IsCollapsed}"
-                                               VerticalAlignment="Center"/>
-                                    <TextBlock Text="{Binding Name}"
+                                    <Path IsVisible="{Binding IsExpanded}"
+                                          Stroke="#5A5A6E" StrokeThickness="1.4"
+                                          StrokeLineCap="Round" StrokeJoin="Round"
+                                          Width="13" Height="13" Stretch="None"
+                                          VerticalAlignment="Center"
+                                          Data="M2.5,5 L6.5,8.5 L10.5,5"/>
+                                    <Path IsVisible="{Binding IsCollapsed}"
+                                          Stroke="#5A5A6E" StrokeThickness="1.4"
+                                          StrokeLineCap="Round" StrokeJoin="Round"
+                                          Width="13" Height="13" Stretch="None"
+                                          VerticalAlignment="Center"
+                                          Data="M5,2.5 L8.5,6.5 L5,10.5"/>
+                                    <TextBlock Text="{Binding Name, Converter={x:Static localConverters:ToUpperConverter.Instance}}"
                                                FontSize="11" FontWeight="Bold" Foreground="#5A5A6E"
                                                LetterSpacing="0.6"
                                                VerticalAlignment="Center"/>
@@ -120,14 +131,52 @@
                                                 <Border Grid.Column="1" Width="26" Height="26"
                                                         Background="#262632" CornerRadius="7"
                                                         Margin="0,0,9,0">
-                                                    <TextBlock Text="$" FontSize="11" FontWeight="Bold"
-                                                               Foreground="#6A6A80"
-                                                               HorizontalAlignment="Center"
-                                                               VerticalAlignment="Center"/>
+                                                    <Grid>
+                                                        <TextBlock Text="{Binding Icon}" FontSize="14"
+                                                                   IsVisible="{Binding IconIsEmoji}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        <Canvas Width="13" Height="13" IsVisible="{Binding IconIsCard}"
+                                                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                            <Rectangle Canvas.Left="1.5" Canvas.Top="3.8" Width="10" Height="6.1"
+                                                                       RadiusX="1.5" RadiusY="1.5"
+                                                                       Stroke="#6A6A80" StrokeThickness="1.1" Fill="Transparent"/>
+                                                            <Line StartPoint="1.5,5.8" EndPoint="11.5,5.8"
+                                                                  Stroke="#6A6A80" StrokeThickness="1.1"/>
+                                                        </Canvas>
+                                                        <Canvas Width="13" Height="13" IsVisible="{Binding IconIsHouse}"
+                                                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                            <Path Data="M1.9,10.7 V6.1 L6.5,2.3 L11.1,6.1 V10.7"
+                                                                  StrokeJoin="Round" Stroke="#6A6A80" StrokeThickness="1.1" Fill="Transparent"/>
+                                                            <Rectangle Canvas.Left="4.6" Canvas.Top="7.3" Width="3.8" Height="3.4"
+                                                                       RadiusX="0.4" RadiusY="0.4"
+                                                                       Stroke="#6A6A80" StrokeThickness="1.1" Fill="Transparent"/>
+                                                        </Canvas>
+                                                        <Canvas Width="13" Height="13" IsVisible="{Binding IconIsPerson}"
+                                                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                            <Path Data="M2.3,9.9 C2.3,7.3 3.8,5.7 6.5,5.7 C9.2,5.7 10.7,7.3 10.7,9.9"
+                                                                  StrokeLineCap="Round" Stroke="#6A6A80" StrokeThickness="1.1" Fill="Transparent"/>
+                                                            <Ellipse Canvas.Left="4.6" Canvas.Top="2.3" Width="3.8" Height="3.8"
+                                                                     Stroke="#6A6A80" StrokeThickness="1.1" Fill="Transparent"/>
+                                                        </Canvas>
+                                                        <Canvas Width="13" Height="13" IsVisible="{Binding IconIsApps}"
+                                                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                            <Rectangle Canvas.Left="1.9" Canvas.Top="1.9" Width="3.8" Height="3.8" RadiusX="1.1" RadiusY="1.1"
+                                                                       Stroke="#6A6A80" StrokeThickness="1" Fill="Transparent"/>
+                                                            <Rectangle Canvas.Left="7.3" Canvas.Top="1.9" Width="3.8" Height="3.8" RadiusX="1.1" RadiusY="1.1"
+                                                                       Stroke="#6A6A80" StrokeThickness="1" Fill="Transparent"/>
+                                                            <Rectangle Canvas.Left="1.9" Canvas.Top="7.3" Width="3.8" Height="3.8" RadiusX="1.1" RadiusY="1.1"
+                                                                       Stroke="#6A6A80" StrokeThickness="1" Fill="Transparent"/>
+                                                            <Rectangle Canvas.Left="7.3" Canvas.Top="7.3" Width="3.8" Height="3.8" RadiusX="1.1" RadiusY="1.1"
+                                                                       Stroke="#6A6A80" StrokeThickness="1" Fill="Transparent"/>
+                                                        </Canvas>
+                                                        <TextBlock Text="$" FontSize="11" FontWeight="Bold" Foreground="#6A6A80"
+                                                                   IsVisible="{Binding IconIsNone}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Grid>
                                                 </Border>
                                                 <!-- Name -->
                                                 <TextBlock Grid.Column="2" Text="{Binding Name}"
-                                                           FontSize="13.5" Foreground="#B8B8CC"
+                                                           FontSize="13.5" FontWeight="Medium" Foreground="#B8B8CC"
                                                            TextTrimming="CharacterEllipsis"
                                                            VerticalAlignment="Center"/>
                                                 <!-- Balance + currency -->

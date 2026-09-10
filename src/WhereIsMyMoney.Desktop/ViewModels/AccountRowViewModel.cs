@@ -13,4 +13,12 @@ public class AccountRowViewModel : ViewModelBase
     public bool IsHidden { get; init; }
     public ICommand? EditCommand { get; set; }
     public ICommand? DeleteCommand { get; set; }
+
+    private static readonly HashSet<string> PredefinedIcons = ["card", "house", "person", "apps"];
+    public bool IconIsNone   => Icon is null;
+    public bool IconIsEmoji  => Icon is not null && !PredefinedIcons.Contains(Icon);
+    public bool IconIsCard   => Icon == "card";
+    public bool IconIsHouse  => Icon == "house";
+    public bool IconIsPerson => Icon == "person";
+    public bool IconIsApps   => Icon == "apps";
 }

@@ -30,7 +30,17 @@ public partial class AddEditAccountViewModel : ViewModelBase
     public partial bool IsHidden { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEmojiIconSelected))]
     public partial string? Icon { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsEmojiInputVisible { get; set; }
+
+    [ObservableProperty]
+    public partial string EmojiInput { get; set; } = string.Empty;
+
+    private static readonly HashSet<string> PredefinedIcons = ["card", "house", "person", "apps"];
+    public bool IsEmojiIconSelected => Icon is not null && !PredefinedIcons.Contains(Icon);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNoColorSelected))]
@@ -46,6 +56,9 @@ public partial class AddEditAccountViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string? SaveError { get; set; }
+
+    [ObservableProperty]
+    public partial string? EmojiError { get; set; }
 
     public IReadOnlyList<Currency> AvailableCurrencies { get; }
     public IReadOnlyList<AccountGroupViewModel> AvailableGroups { get; }
@@ -87,6 +100,40 @@ public partial class AddEditAccountViewModel : ViewModelBase
 
     [RelayCommand]
     private void SelectIcon(string icon) => Icon = Icon == icon ? null : icon;
+
+    [RelayCommand]
+    private void OpenEmojiInput()
+    {
+        EmojiInput = IsEmojiIconSelected ? Icon! : string.Empty;
+        IsEmojiInputVisible = true;
+    }
+
+    [RelayCommand]
+    private void ConfirmEmoji()
+    {
+        EmojiError = null;
+        var trimmed = EmojiInput.Trim();
+
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            Icon = null;
+            IsEmojiInputVisible = false;
+            return;
+        }
+
+        var grapheme = System.Globalization.StringInfo.GetNextTextElement(trimmed);
+        if (grapheme.All(c => c < 128))
+        {
+            EmojiError = "Please enter an emoji character.";
+            return;
+        }
+
+        Icon = grapheme;
+        IsEmojiInputVisible = false;
+    }
+
+    [RelayCommand]
+    private void CancelEmojiInput() => IsEmojiInputVisible = false;
 
     [RelayCommand]
     private void SelectColor(string color) => Color = string.IsNullOrEmpty(color) ? null : color;
