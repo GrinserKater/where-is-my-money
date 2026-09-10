@@ -30,5 +30,22 @@
         <Style Selector="ComboBox /template/ TextBlock">
             <Setter Property="TextDecorations" Value="{x:Null}"/>
         </Style>
+        <Style Selector="Button.colorCircle">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Width="{TemplateBinding Width}"
+                            Height="{TemplateBinding Height}">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.colorCircle:pressed /template/ Border">
+            <Setter Property="Opacity" Value="0.85"/>
+        </Style>
     </Application.Styles>
 </Application>

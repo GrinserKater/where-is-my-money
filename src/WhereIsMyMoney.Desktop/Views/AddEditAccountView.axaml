@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
              xmlns:converters="using:Avalonia.Data.Converters"
+             xmlns:localConverters="using:WhereIsMyMoney.Desktop.Converters"
              xmlns:shapes="using:Avalonia.Controls.Shapes"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -52,8 +53,12 @@
 
             <!-- CURRENCY -->
             <StackPanel Spacing="6" Margin="0,0,0,18">
-                <TextBlock Text="CURRENCY" FontSize="12" FontWeight="Bold"
-                           Foreground="#7A7A90" LetterSpacing="0.8"/>
+                <StackPanel Orientation="Horizontal" Spacing="3">
+                    <TextBlock Text="CURRENCY" FontSize="12" FontWeight="Bold"
+                               Foreground="#7A7A90" LetterSpacing="0.8" VerticalAlignment="Center"/>
+                    <TextBlock Text="*" FontSize="12" FontWeight="Bold"
+                               Foreground="#7C6AF7" VerticalAlignment="Center"/>
+                </StackPanel>
                 <ComboBox ItemsSource="{Binding AvailableCurrencies}"
                           SelectedItem="{Binding SelectedCurrency}"
                           PlaceholderText="Select currency"
@@ -144,7 +149,7 @@
                                  Stroke="White" StrokeThickness="2"
                                  Fill="Transparent"
                                  IsVisible="{Binding IsNoColorSelected}"/>
-                        <Button Canvas.Left="0" Canvas.Top="0"
+                        <Button Canvas.Left="0" Canvas.Top="0" Classes="colorCircle"
                                 Width="34" Height="34" CornerRadius="17" Cursor="Hand"
                                 Command="{Binding SelectColorCommand}" CommandParameter=""
                                 Background="Transparent" BorderThickness="0" Padding="0"
@@ -163,30 +168,78 @@
                             </Grid>
                         </Button>
                     </Canvas>
-                    <Button Width="34" Height="34" CornerRadius="17" Cursor="Hand"
-                            Command="{Binding SelectColorCommand}" CommandParameter="#7C6AF7"
-                            Background="#7C6AF7" BorderThickness="0"/>
-                    <Button Width="34" Height="34" CornerRadius="17" Cursor="Hand"
-                            Command="{Binding SelectColorCommand}" CommandParameter="#5B8CF5"
-                            Background="#5B8CF5" BorderThickness="0"/>
-                    <Button Width="34" Height="34" CornerRadius="17" Cursor="Hand"
-                            Command="{Binding SelectColorCommand}" CommandParameter="#3ECFB2"
-                            Background="#3ECFB2" BorderThickness="0"/>
-                    <Button Width="34" Height="34" CornerRadius="17" Cursor="Hand"
-                            Command="{Binding SelectColorCommand}" CommandParameter="#4CAF50"
-                            Background="#4CAF50" BorderThickness="0"/>
-                    <Button Width="34" Height="34" CornerRadius="17" Cursor="Hand"
-                            Command="{Binding SelectColorCommand}" CommandParameter="#F5C542"
-                            Background="#F5C542" BorderThickness="0"/>
-                    <Button Width="34" Height="34" CornerRadius="17" Cursor="Hand"
-                            Command="{Binding SelectColorCommand}" CommandParameter="#F5822A"
-                            Background="#F5822A" BorderThickness="0"/>
-                    <Button Width="34" Height="34" CornerRadius="17" Cursor="Hand"
-                            Command="{Binding SelectColorCommand}" CommandParameter="#EF5350"
-                            Background="#EF5350" BorderThickness="0"/>
-                    <Button Width="34" Height="34" CornerRadius="17" Cursor="Hand"
-                            Command="{Binding SelectColorCommand}" CommandParameter="#C96FDD"
-                            Background="#C96FDD" BorderThickness="0"/>
+                    <Canvas Width="34" Height="34" ClipToBounds="False">
+                        <Ellipse Canvas.Left="-2" Canvas.Top="-2" Width="38" Height="38"
+                                 Stroke="White" StrokeThickness="2" Fill="Transparent"
+                                 IsVisible="{Binding Color, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='#7C6AF7'}"/>
+                        <Button Canvas.Left="0" Canvas.Top="0" Classes="colorCircle"
+                                Width="34" Height="34" CornerRadius="17" Cursor="Hand"
+                                Command="{Binding SelectColorCommand}" CommandParameter="#7C6AF7"
+                                Background="#7C6AF7" BorderThickness="0"/>
+                    </Canvas>
+                    <Canvas Width="34" Height="34" ClipToBounds="False">
+                        <Ellipse Canvas.Left="-2" Canvas.Top="-2" Width="38" Height="38"
+                                 Stroke="White" StrokeThickness="2" Fill="Transparent"
+                                 IsVisible="{Binding Color, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='#5B8CF5'}"/>
+                        <Button Canvas.Left="0" Canvas.Top="0" Classes="colorCircle"
+                                Width="34" Height="34" CornerRadius="17" Cursor="Hand"
+                                Command="{Binding SelectColorCommand}" CommandParameter="#5B8CF5"
+                                Background="#5B8CF5" BorderThickness="0"/>
+                    </Canvas>
+                    <Canvas Width="34" Height="34" ClipToBounds="False">
+                        <Ellipse Canvas.Left="-2" Canvas.Top="-2" Width="38" Height="38"
+                                 Stroke="White" StrokeThickness="2" Fill="Transparent"
+                                 IsVisible="{Binding Color, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='#3ECFB2'}"/>
+                        <Button Canvas.Left="0" Canvas.Top="0" Classes="colorCircle"
+                                Width="34" Height="34" CornerRadius="17" Cursor="Hand"
+                                Command="{Binding SelectColorCommand}" CommandParameter="#3ECFB2"
+                                Background="#3ECFB2" BorderThickness="0"/>
+                    </Canvas>
+                    <Canvas Width="34" Height="34" ClipToBounds="False">
+                        <Ellipse Canvas.Left="-2" Canvas.Top="-2" Width="38" Height="38"
+                                 Stroke="White" StrokeThickness="2" Fill="Transparent"
+                                 IsVisible="{Binding Color, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='#4CAF50'}"/>
+                        <Button Canvas.Left="0" Canvas.Top="0" Classes="colorCircle"
+                                Width="34" Height="34" CornerRadius="17" Cursor="Hand"
+                                Command="{Binding SelectColorCommand}" CommandParameter="#4CAF50"
+                                Background="#4CAF50" BorderThickness="0"/>
+                    </Canvas>
+                    <Canvas Width="34" Height="34" ClipToBounds="False">
+                        <Ellipse Canvas.Left="-2" Canvas.Top="-2" Width="38" Height="38"
+                                 Stroke="White" StrokeThickness="2" Fill="Transparent"
+                                 IsVisible="{Binding Color, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='#F5C542'}"/>
+                        <Button Canvas.Left="0" Canvas.Top="0" Classes="colorCircle"
+                                Width="34" Height="34" CornerRadius="17" Cursor="Hand"
+                                Command="{Binding SelectColorCommand}" CommandParameter="#F5C542"
+                                Background="#F5C542" BorderThickness="0"/>
+                    </Canvas>
+                    <Canvas Width="34" Height="34" ClipToBounds="False">
+                        <Ellipse Canvas.Left="-2" Canvas.Top="-2" Width="38" Height="38"
+                                 Stroke="White" StrokeThickness="2" Fill="Transparent"
+                                 IsVisible="{Binding Color, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='#F5822A'}"/>
+                        <Button Canvas.Left="0" Canvas.Top="0" Classes="colorCircle"
+                                Width="34" Height="34" CornerRadius="17" Cursor="Hand"
+                                Command="{Binding SelectColorCommand}" CommandParameter="#F5822A"
+                                Background="#F5822A" BorderThickness="0"/>
+                    </Canvas>
+                    <Canvas Width="34" Height="34" ClipToBounds="False">
+                        <Ellipse Canvas.Left="-2" Canvas.Top="-2" Width="38" Height="38"
+                                 Stroke="White" StrokeThickness="2" Fill="Transparent"
+                                 IsVisible="{Binding Color, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='#EF5350'}"/>
+                        <Button Canvas.Left="0" Canvas.Top="0" Classes="colorCircle"
+                                Width="34" Height="34" CornerRadius="17" Cursor="Hand"
+                                Command="{Binding SelectColorCommand}" CommandParameter="#EF5350"
+                                Background="#EF5350" BorderThickness="0"/>
+                    </Canvas>
+                    <Canvas Width="34" Height="34" ClipToBounds="False">
+                        <Ellipse Canvas.Left="-2" Canvas.Top="-2" Width="38" Height="38"
+                                 Stroke="White" StrokeThickness="2" Fill="Transparent"
+                                 IsVisible="{Binding Color, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='#C96FDD'}"/>
+                        <Button Canvas.Left="0" Canvas.Top="0" Classes="colorCircle"
+                                Width="34" Height="34" CornerRadius="17" Cursor="Hand"
+                                Command="{Binding SelectColorCommand}" CommandParameter="#C96FDD"
+                                Background="#C96FDD" BorderThickness="0"/>
+                    </Canvas>
                 </StackPanel>
             </StackPanel>
 

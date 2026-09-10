@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -14,14 +13,11 @@ public partial class AddEditAccountViewModel : ViewModelBase
     private readonly Guid? _editId;
 
     [ObservableProperty]
-    [NotifyDataErrorInfo]
-    [Required(ErrorMessage = "Name is required")]
-    [MaxLength(256)]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     public partial string Name { get; set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyDataErrorInfo]
-    [Required(ErrorMessage = "Currency is required")]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     public partial string CurrencyCode { get; set; } = string.Empty;
 
     [ObservableProperty]
@@ -92,12 +88,11 @@ public partial class AddEditAccountViewModel : ViewModelBase
     [RelayCommand]
     private void SelectColor(string color) => Color = string.IsNullOrEmpty(color) ? null : color;
 
-    [RelayCommand]
+    private bool CanSave() => !string.IsNullOrWhiteSpace(Name) && !string.IsNullOrEmpty(CurrencyCode);
+
+    [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
     {
-        ValidateAllProperties();
-        if (HasErrors) return;
-
         decimal.TryParse(
             InitialBalanceText,
             NumberStyles.Any,
