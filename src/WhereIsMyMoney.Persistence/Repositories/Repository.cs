@@ -14,7 +14,7 @@ public class Repository<T>(AppDbContext context) where T : class
     {
         try
         {
-            var query = Set.AsQueryable();
+            var query = Set.AsNoTracking().AsQueryable();
             foreach (var include in includes)
                 query = query.Include(include);
 
@@ -32,7 +32,7 @@ public class Repository<T>(AppDbContext context) where T : class
     {
         try
         {
-            var query = Set.AsQueryable();
+            var query = Set.AsNoTracking().AsQueryable();
             foreach (var include in includes)
                 query = query.Include(include);
             return Result<T?>.Success(await query.FirstOrDefaultAsync(predicate));
@@ -61,6 +61,7 @@ public class Repository<T>(AppDbContext context) where T : class
     {
         try
         {
+            context.ChangeTracker.Clear();
             Set.Update(entity);
             await context.SaveChangesAsync();
             return Result.Success();
@@ -75,6 +76,7 @@ public class Repository<T>(AppDbContext context) where T : class
     {
         try
         {
+            context.ChangeTracker.Clear();
             Set.Remove(entity);
             await context.SaveChangesAsync();
             return Result.Success();

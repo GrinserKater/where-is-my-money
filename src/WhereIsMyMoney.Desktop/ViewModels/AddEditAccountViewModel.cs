@@ -44,6 +44,9 @@ public partial class AddEditAccountViewModel : ViewModelBase
     [ObservableProperty]
     public partial AccountGroupViewModel? SelectedGroup { get; set; }
 
+    [ObservableProperty]
+    public partial string? SaveError { get; set; }
+
     public IReadOnlyList<Currency> AvailableCurrencies { get; }
     public IReadOnlyList<AccountGroupViewModel> AvailableGroups { get; }
     public bool IsEditMode => _editId.HasValue;
@@ -93,6 +96,7 @@ public partial class AddEditAccountViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
     {
+        SaveError = null;
         decimal.TryParse(
             InitialBalanceText,
             NumberStyles.Any,
@@ -117,6 +121,8 @@ public partial class AddEditAccountViewModel : ViewModelBase
 
         if (result.IsSuccess)
             _onClose();
+        else
+            SaveError = "Failed to save account. Please try again.";
     }
 
     [RelayCommand]

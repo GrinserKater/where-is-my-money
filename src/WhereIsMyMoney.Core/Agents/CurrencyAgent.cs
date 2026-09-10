@@ -14,6 +14,6 @@ public class CurrencyAgent(CurrencyRepository repository) : ICurrencyAgent
             return Result<IReadOnlyList<Currency>>.Failure(result.Error!);
 
         return Result<IReadOnlyList<Currency>>.Success(
-            result.Value!.Select(e => e.ToModel()).ToList());
+            result.Value!.OrderBy(e => e.Name).Select(e => e.ToModel()).ToList());
     }
 }

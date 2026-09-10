@@ -32,6 +32,9 @@ public partial class MainViewModel(IAccountAgent accountAgent, ICurrencyAgent cu
     public string NetWealthDisplay => $"{NetWealth:N2}";
     public bool IsOverlayVisible => ActiveOverlay is not null;
 
+    [ObservableProperty]
+    public partial string? Error { get; set; }
+
     public ObservableCollection<AccountGroupViewModel> Groups { get; } = [];
 
     [RelayCommand]
@@ -40,7 +43,7 @@ public partial class MainViewModel(IAccountAgent accountAgent, ICurrencyAgent cu
         ActiveOverlay = new AddEditAccountViewModel(
             _accountAgent,
             OnOverlayClosed,
-            Groups.ToList(),
+            Groups.Where(g => g.Id != Guid.Empty).ToList(),
             _availableCurrencies);
     }
 
@@ -53,7 +56,46 @@ public partial class MainViewModel(IAccountAgent accountAgent, ICurrencyAgent cu
     [RelayCommand]
     private void SelectAccount(AccountRowViewModel account) => SelectedAccount = account;
 
-    private void OnOverlayClosed() => ActiveOverlay = null;
+    [RelayCommand]
+    private async Task DeleteAccountAsync(AccountRowViewModel accountRow)
+    {
+        Error = null;
+        var result = await _accountAgent.DeleteAccountAsync(new Account
+        {
+            Id = accountRow.Id,
+            Name = accountRow.Name,
+            Currency = new Currency { Code = accountRow.CurrencyCode },
+            InitialBalance = accountRow.Balance,
+            Color = accountRow.Color,
+            Icon = accountRow.Icon,
+            IsHidden = accountRow.IsHidden,
+        });
+        if (result.IsSuccess)
+            await LoadAsync();
+        else
+            Error = "Failed to delete account. Please try again.";
+    }
+
+    [RelayCommand]
+    private async Task OpenEditAccountAsync(AccountRowViewModel accountRow)
+    {
+        Error = null;
+        var result = await _accountAgent.FetchAccountByIdAsync(accountRow.Id);
+        if (!result.IsSuccess || result.Value is null) return;
+
+        ActiveOverlay = new AddEditAccountViewModel(
+            _accountAgent,
+            OnOverlayClosed,
+            Groups.Where(g => g.Id != Guid.Empty).ToList(),
+            _availableCurrencies,
+            result.Value);
+    }
+
+    private void OnOverlayClosed()
+    {
+        ActiveOverlay = null;
+        _ = LoadAsync();
+    }
 
     public async Task LoadAsync()
     {
@@ -78,7 +120,7 @@ public partial class MainViewModel(IAccountAgent accountAgent, ICurrencyAgent cu
 
             foreach (var account in grouping)
             {
-                groupVm.Accounts.Add(new AccountRowViewModel
+                var row = new AccountRowViewModel
                 {
                     Id = account.Id,
                     Name = account.Name,
@@ -87,7 +129,10 @@ public partial class MainViewModel(IAccountAgent accountAgent, ICurrencyAgent cu
                     Icon = account.Icon,
                     Color = account.Color,
                     IsHidden = account.IsHidden,
-                });
+                };
+                row.EditCommand = new RelayCommand(() => OpenEditAccountCommand.Execute(row));
+                row.DeleteCommand = new RelayCommand(() => DeleteAccountCommand.Execute(row));
+                groupVm.Accounts.Add(row);
             }
 
             Groups.Add(groupVm);

@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
+             xmlns:converters="using:Avalonia.Data.Converters"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -94,7 +95,7 @@
                                           IsVisible="{Binding IsExpanded}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:AccountRowViewModel}">
-                                        <Button Margin="8,1" Padding="8,8,12,8"
+                                        <Button Margin="8,1" Padding="8,8,8,8"
                                                 Background="Transparent" BorderThickness="0"
                                                 HorizontalAlignment="Stretch"
                                                 HorizontalContentAlignment="Stretch"
@@ -102,6 +103,16 @@
                                                 ToolTip.Tip="{Binding Name}"
                                                 Command="{Binding $parent[UserControl].DataContext.SelectAccountCommand}"
                                                 CommandParameter="{Binding}">
+                                            <Button.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="Edit account…"
+                                                              Command="{Binding EditCommand}"/>
+                                                    <Separator/>
+                                                    <MenuItem Header="Delete account"
+                                                              Classes="danger"
+                                                              Command="{Binding DeleteCommand}"/>
+                                                </ContextMenu>
+                                            </Button.ContextMenu>
                                             <Grid ColumnDefinitions="14,Auto,*,Auto">
                                                 <!-- Drag handle slot (placeholder) -->
                                                 <Border Grid.Column="0"/>
@@ -154,36 +165,44 @@
 
         <!-- Bottom buttons -->
         <Border Grid.Row="4" Padding="10,10,10,16" BorderBrush="#252530" BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                <Button Grid.Column="0"
-                        Command="{Binding OpenAddAccountCommand}"
-                        Background="Transparent"
-                        BorderBrush="#3D2E7C" BorderThickness="1"
-                        CornerRadius="8" Height="34"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center"
-                        VerticalContentAlignment="Center"
-                        Cursor="Hand">
-                    <TextBlock Text="+ Add Account"
-                               FontSize="12.5" FontWeight="SemiBold"
-                               Foreground="#7C6AF7"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"/>
-                </Button>
-                <Button Grid.Column="1"
-                        Width="34" Height="34"
-                        Background="Transparent"
-                        BorderBrush="#3D2E7C" BorderThickness="1"
-                        CornerRadius="8" Cursor="Hand"
-                        ToolTip.Tip="Add group"
-                        HorizontalContentAlignment="Center"
-                        VerticalContentAlignment="Center">
-                    <TextBlock Text="+" FontSize="18" FontWeight="SemiBold"
-                               Foreground="#7C6AF7"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"/>
-                </Button>
-            </Grid>
+            <StackPanel Spacing="8">
+                <!-- Error banner -->
+                <Border Background="#2A1A1A" CornerRadius="6" Padding="10,7"
+                        IsVisible="{Binding Error, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding Error}"
+                               FontSize="12" Foreground="#EF5350" TextWrapping="Wrap"/>
+                </Border>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                    <Button Grid.Column="0"
+                            Command="{Binding OpenAddAccountCommand}"
+                            Background="Transparent"
+                            BorderBrush="#3D2E7C" BorderThickness="1"
+                            CornerRadius="8" Height="34"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            Cursor="Hand">
+                        <TextBlock Text="+ Add Account"
+                                   FontSize="12.5" FontWeight="SemiBold"
+                                   Foreground="#7C6AF7"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                    </Button>
+                    <Button Grid.Column="1"
+                            Width="34" Height="34"
+                            Background="Transparent"
+                            BorderBrush="#3D2E7C" BorderThickness="1"
+                            CornerRadius="8" Cursor="Hand"
+                            ToolTip.Tip="Add group"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center">
+                        <TextBlock Text="+" FontSize="18" FontWeight="SemiBold"
+                                   Foreground="#7C6AF7"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                    </Button>
+                </Grid>
+            </StackPanel>
         </Border>
 
     </Grid>

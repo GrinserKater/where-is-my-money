@@ -279,6 +279,12 @@
                 </Grid>
             </Border>
 
+            <!-- SAVE ERROR -->
+            <TextBlock Text="{Binding SaveError}"
+                       IsVisible="{Binding SaveError, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
+                       FontSize="13" Foreground="#EF5350"
+                       Margin="0,0,0,10" TextWrapping="Wrap"/>
+
             <!-- BUTTONS -->
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
                 <Button Grid.Column="1"

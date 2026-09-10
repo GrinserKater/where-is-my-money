@@ -1,3 +1,5 @@
+using System.Windows.Input;
+
 namespace WhereIsMyMoney.Desktop.ViewModels;
 
 public class AccountRowViewModel : ViewModelBase
@@ -9,4 +11,6 @@ public class AccountRowViewModel : ViewModelBase
     public string? Color { get; init; }
     public string? Icon { get; init; }
     public bool IsHidden { get; init; }
+    public ICommand? EditCommand { get; set; }
+    public ICommand? DeleteCommand { get; set; }
 }
