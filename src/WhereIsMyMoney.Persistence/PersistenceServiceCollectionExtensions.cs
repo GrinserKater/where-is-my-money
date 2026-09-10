@@ -14,6 +14,7 @@ public static class PersistenceServiceCollectionExtensions
                 options.UseSqlite($"Data Source={dbPath}"));
 
             services.AddScoped<AccountRepository>();
+            services.AddScoped<CurrencyRepository>();
 
             return services;
         }

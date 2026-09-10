@@ -11,5 +11,24 @@
 
     <Application.Styles>
         <FluentTheme />
+        <Style Selector=":is(TemplatedControl)">
+            <Setter Property="FontFamily"
+                    Value="avares://WhereIsMyMoney.Desktop/Assets/Fonts#Manrope"/>
+        </Style>
+        <Style Selector="TextBlock">
+            <Setter Property="FontFamily"
+                    Value="avares://WhereIsMyMoney.Desktop/Assets/Fonts#Manrope"/>
+        </Style>
+        <Style Selector="TextBox">
+            <Setter Property="PlaceholderForeground" Value="#404055"/>
+            <Setter Property="FontSize" Value="15"/>
+        </Style>
+        <Style Selector="ComboBox">
+            <Setter Property="PlaceholderForeground" Value="#404055"/>
+            <Setter Property="FontSize" Value="15"/>
+        </Style>
+        <Style Selector="ComboBox /template/ TextBlock">
+            <Setter Property="TextDecorations" Value="{x:Null}"/>
+        </Style>
     </Application.Styles>
 </Application>

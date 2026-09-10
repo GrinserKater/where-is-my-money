@@ -1,0 +1,129 @@
+using System.ComponentModel.DataAnnotations;
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using WhereIsMyMoney.Core.Agents;
+using WhereIsMyMoney.Core.Models;
+
+namespace WhereIsMyMoney.Desktop.ViewModels;
+
+public partial class AddEditAccountViewModel : ViewModelBase
+{
+    private readonly IAccountAgent _accountAgent;
+    private readonly Action _onClose;
+    private readonly Guid? _editId;
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [Required(ErrorMessage = "Name is required")]
+    [MaxLength(256)]
+    public partial string Name { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [Required(ErrorMessage = "Currency is required")]
+    public partial string CurrencyCode { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string InitialBalanceText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial Guid? GroupId { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsHidden { get; set; }
+
+    [ObservableProperty]
+    public partial string? Icon { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNoColorSelected))]
+    public partial string? Color { get; set; }
+
+    public bool IsNoColorSelected => Color is null;
+
+    [ObservableProperty]
+    public partial Currency? SelectedCurrency { get; set; }
+
+    [ObservableProperty]
+    public partial AccountGroupViewModel? SelectedGroup { get; set; }
+
+    public IReadOnlyList<Currency> AvailableCurrencies { get; }
+    public IReadOnlyList<AccountGroupViewModel> AvailableGroups { get; }
+    public bool IsEditMode => _editId.HasValue;
+    public string Title => IsEditMode ? "Edit Account" : "New Account";
+
+    public AddEditAccountViewModel(
+        IAccountAgent accountAgent,
+        Action onClose,
+        IReadOnlyList<AccountGroupViewModel> availableGroups,
+        IReadOnlyList<Currency> availableCurrencies,
+        Account? editAccount = null)
+    {
+        _accountAgent = accountAgent;
+        _onClose = onClose;
+        AvailableGroups = availableGroups;
+        AvailableCurrencies = availableCurrencies;
+        _editId = editAccount?.Id;
+
+        if (editAccount is not null)
+        {
+            Name = editAccount.Name;
+            CurrencyCode = editAccount.Currency.Code;
+            InitialBalanceText = editAccount.InitialBalance.ToString("F2", CultureInfo.InvariantCulture);
+            GroupId = editAccount.Group?.Id;
+            IsHidden = editAccount.IsHidden;
+            Icon = editAccount.Icon;
+            Color = editAccount.Color;
+            SelectedCurrency = availableCurrencies.FirstOrDefault(c => c.Code == editAccount.Currency.Code);
+            SelectedGroup = availableGroups.FirstOrDefault(g => g.Id == editAccount.Group?.Id);
+        }
+    }
+
+    partial void OnSelectedCurrencyChanged(Currency? value)
+        => CurrencyCode = value?.Code ?? string.Empty;
+
+    partial void OnSelectedGroupChanged(AccountGroupViewModel? value)
+        => GroupId = value?.Id;
+
+    [RelayCommand]
+    private void SelectIcon(string icon) => Icon = Icon == icon ? null : icon;
+
+    [RelayCommand]
+    private void SelectColor(string color) => Color = string.IsNullOrEmpty(color) ? null : color;
+
+    [RelayCommand]
+    private async Task SaveAsync()
+    {
+        ValidateAllProperties();
+        if (HasErrors) return;
+
+        decimal.TryParse(
+            InitialBalanceText,
+            NumberStyles.Any,
+            CultureInfo.InvariantCulture,
+            out var balance);
+
+        var account = new Account
+        {
+            Id = _editId ?? Guid.NewGuid(),
+            Name = Name,
+            Currency = new Currency { Code = CurrencyCode },
+            InitialBalance = balance,
+            Group = GroupId.HasValue ? new AccountGroup { Id = GroupId.Value } : null,
+            IsHidden = IsHidden,
+            Icon = Icon,
+            Color = Color,
+        };
+
+        var result = _editId.HasValue
+            ? await _accountAgent.UpdateAccountAsync(account)
+            : await _accountAgent.AddAccountAsync(account);
+
+        if (result.IsSuccess)
+            _onClose();
+    }
+
+    [RelayCommand]
+    private void Cancel() => _onClose();
+}
