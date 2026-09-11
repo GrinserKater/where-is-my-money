@@ -13,6 +13,7 @@ public static class CoreServiceCollectionExtensions
             services.AddPersistenceServices(dbPath);
 
             services.AddScoped<IAccountAgent, AccountAgent>();
+            services.AddScoped<IAccountGroupAgent, AccountGroupAgent>();
             services.AddScoped<ICurrencyAgent, CurrencyAgent>();
 
             return services;

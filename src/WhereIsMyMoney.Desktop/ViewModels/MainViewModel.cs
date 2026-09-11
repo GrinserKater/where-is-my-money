@@ -6,11 +6,17 @@ using WhereIsMyMoney.Core.Models;
 
 namespace WhereIsMyMoney.Desktop.ViewModels;
 
-public partial class MainViewModel(IAccountAgent accountAgent, ICurrencyAgent currencyAgent) : ViewModelBase
+public partial class MainViewModel(
+    IAccountAgent accountAgent,
+    IAccountGroupAgent groupAgent,
+    ICurrencyAgent currencyAgent) : ViewModelBase
 {
-    private readonly IAccountAgent _accountAgent = accountAgent;
-    private readonly ICurrencyAgent _currencyAgent = currencyAgent;
-    private IReadOnlyList<Currency> _availableCurrencies = [];
+    private readonly IAccountAgent      _accountAgent = accountAgent;
+    private readonly IAccountGroupAgent _groupAgent   = groupAgent;
+    private readonly ICurrencyAgent     _currencyAgent = currencyAgent;
+
+    private IReadOnlyList<Currency>     _availableCurrencies = [];
+    private IReadOnlyList<AccountGroup> _availableGroups     = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOverlayVisible))]
@@ -29,8 +35,17 @@ public partial class MainViewModel(IAccountAgent accountAgent, ICurrencyAgent cu
     [ObservableProperty]
     public partial bool IsNetWealthVisible { get; set; } = true;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNotAddingGroup))]
+    public partial bool IsAddingGroup { get; set; }
+
+    [ObservableProperty]
+    public partial string NewGroupName { get; set; } = string.Empty;
+
+    public bool IsNotAddingGroup => !IsAddingGroup;
+
     public string NetWealthDisplay => $"{NetWealth:N2}";
-    public bool IsOverlayVisible => ActiveOverlay is not null;
+    public bool   IsOverlayVisible => ActiveOverlay is not null;
 
     [ObservableProperty]
     public partial string? Error { get; set; }
@@ -42,8 +57,9 @@ public partial class MainViewModel(IAccountAgent accountAgent, ICurrencyAgent cu
     {
         ActiveOverlay = new AddEditAccountViewModel(
             _accountAgent,
+            _groupAgent,
             OnOverlayClosed,
-            Groups.Where(g => g.Id != Guid.Empty).ToList(),
+            _availableGroups,
             _availableCurrencies);
     }
 
@@ -85,10 +101,41 @@ public partial class MainViewModel(IAccountAgent accountAgent, ICurrencyAgent cu
 
         ActiveOverlay = new AddEditAccountViewModel(
             _accountAgent,
+            _groupAgent,
             OnOverlayClosed,
-            Groups.Where(g => g.Id != Guid.Empty).ToList(),
+            _availableGroups,
             _availableCurrencies,
             result.Value);
+    }
+
+    [RelayCommand]
+    private void StartAddGroup()
+    {
+        NewGroupName = string.Empty;
+        IsAddingGroup = true;
+    }
+
+    [RelayCommand]
+    private async Task ConfirmNewGroupAsync()
+    {
+        var name = NewGroupName.Trim();
+        IsAddingGroup = false;
+        NewGroupName = string.Empty;
+        if (string.IsNullOrEmpty(name)) return;
+
+        Error = null;
+        var result = await _groupAgent.AddAsync(new AccountGroup { Id = Guid.NewGuid(), Name = name });
+        if (result.IsSuccess)
+            await LoadAsync();
+        else
+            Error = "Failed to create group. Please try again.";
+    }
+
+    [RelayCommand]
+    private void CancelNewGroup()
+    {
+        IsAddingGroup = false;
+        NewGroupName = string.Empty;
     }
 
     private void OnOverlayClosed()
@@ -99,7 +146,8 @@ public partial class MainViewModel(IAccountAgent accountAgent, ICurrencyAgent cu
 
     public async Task LoadAsync()
     {
-        var accountsResult = await _accountAgent.FetchAllAccountsAsync();
+        var groupsResult     = await _groupAgent.FetchAllAsync();
+        var accountsResult   = await _accountAgent.FetchAllAccountsAsync();
         var currenciesResult = await _currencyAgent.FetchAllCurrenciesAsync();
 
         if (currenciesResult.IsSuccess)
@@ -107,37 +155,72 @@ public partial class MainViewModel(IAccountAgent accountAgent, ICurrencyAgent cu
 
         if (!accountsResult.IsSuccess) return;
 
+        var accounts = accountsResult.Value!;
+        var dbGroups = groupsResult.IsSuccess ? groupsResult.Value! : [];
+        _availableGroups = dbGroups;
+
+        var accountsByGroup = accounts.ToLookup(a => a.Group?.Id);
+
         Groups.Clear();
 
-        foreach (var grouping in accountsResult.Value!.GroupBy(a => a.Group?.Id))
+        var ungrouped = new AccountGroupViewModel { Id = Guid.Empty, Name = "Ungrouped" };
+        foreach (var account in accountsByGroup[null])
+            ungrouped.Accounts.Add(ToRow(account));
+        Groups.Add(ungrouped);
+
+        foreach (var group in dbGroups.OrderBy(g => g.SortOrder).ThenBy(g => g.Name))
         {
-            var first = grouping.First();
-            var groupVm = new AccountGroupViewModel
-            {
-                Id = first.Group?.Id ?? Guid.Empty,
-                Name = first.Group?.Name ?? "Ungrouped",
-            };
-
-            foreach (var account in grouping)
-            {
-                var row = new AccountRowViewModel
-                {
-                    Id = account.Id,
-                    Name = account.Name,
-                    CurrencyCode = account.Currency.Code,
-                    Balance = account.InitialBalance,
-                    Icon = account.Icon,
-                    Color = account.Color,
-                    IsHidden = account.IsHidden,
-                };
-                row.EditCommand = new RelayCommand(() => OpenEditAccountCommand.Execute(row));
-                row.DeleteCommand = new RelayCommand(() => DeleteAccountCommand.Execute(row));
-                groupVm.Accounts.Add(row);
-            }
-
-            Groups.Add(groupVm);
+            var vm = CreateGroupVm(group);
+            foreach (var account in accountsByGroup[group.Id])
+                vm.Accounts.Add(ToRow(account));
+            Groups.Add(vm);
         }
 
-        NetWealth = accountsResult.Value!.Sum(a => a.InitialBalance);
+        NetWealth = accounts.Sum(a => a.InitialBalance);
+    }
+
+    private AccountGroupViewModel CreateGroupVm(AccountGroup group)
+    {
+        var vm = new AccountGroupViewModel { Id = group.Id, Name = group.Name };
+        vm.OnRenameConfirmed = (g, name) => _ = RenameGroupAsync(g, name);
+        vm.OnDeleteRequested = g => _ = DeleteGroupAsync(g);
+        return vm;
+    }
+
+    private async Task RenameGroupAsync(AccountGroupViewModel vm, string newName)
+    {
+        Error = null;
+        var result = await _groupAgent.UpdateAsync(new AccountGroup { Id = vm.Id, Name = newName });
+        if (result.IsSuccess)
+            await LoadAsync();
+        else
+            Error = "Failed to rename group. Please try again.";
+    }
+
+    private async Task DeleteGroupAsync(AccountGroupViewModel vm)
+    {
+        Error = null;
+        var result = await _groupAgent.DeleteAsync(new AccountGroup { Id = vm.Id, Name = vm.Name });
+        if (result.IsSuccess)
+            await LoadAsync();
+        else
+            Error = "Failed to delete group. Please try again.";
+    }
+
+    private AccountRowViewModel ToRow(Account account)
+    {
+        var row = new AccountRowViewModel
+        {
+            Id = account.Id,
+            Name = account.Name,
+            CurrencyCode = account.Currency.Code,
+            Balance = account.InitialBalance,
+            Icon = account.Icon,
+            Color = account.Color,
+            IsHidden = account.IsHidden,
+        };
+        row.EditCommand   = new RelayCommand(() => OpenEditAccountCommand.Execute(row));
+        row.DeleteCommand = new RelayCommand(() => DeleteAccountCommand.Execute(row));
+        return row;
     }
 }

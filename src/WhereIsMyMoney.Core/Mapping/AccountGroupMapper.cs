@@ -14,4 +14,14 @@ public static class AccountGroupMapper
             SortOrder = entity.SortOrder
         };
     }
+
+    extension(AccountGroup model)
+    {
+        public AccountGroupEntity ToEntity() => new()
+        {
+            Id = model.Id,
+            Name = model.Name,
+            SortOrder = model.SortOrder
+        };
+    }
 }

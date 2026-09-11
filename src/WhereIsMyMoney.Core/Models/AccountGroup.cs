@@ -7,4 +7,6 @@ public record AccountGroup
     public Guid Id { get; init; }
     public string Name { get; init; } = string.Empty;
     public int SortOrder { get; init; }
+
+    public override string ToString() => Name;
 }

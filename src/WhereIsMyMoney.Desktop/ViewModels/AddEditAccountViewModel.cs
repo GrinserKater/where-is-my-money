@@ -8,9 +8,15 @@ namespace WhereIsMyMoney.Desktop.ViewModels;
 
 public partial class AddEditAccountViewModel : ViewModelBase
 {
-    private readonly IAccountAgent _accountAgent;
-    private readonly Action _onClose;
-    private readonly Guid? _editId;
+    private readonly IAccountAgent      _accountAgent;
+    private readonly IAccountGroupAgent _groupAgent;
+    private readonly Action             _onClose;
+    private readonly Guid?              _editId;
+
+    private AccountGroup? _originalGroup;
+    private string        _originalGroupNameInput = string.Empty;
+
+    public Action<string>? OnGroupTextResetRequested { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
@@ -22,9 +28,6 @@ public partial class AddEditAccountViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string InitialBalanceText { get; set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial Guid? GroupId { get; set; }
 
     [ObservableProperty]
     public partial bool IsHidden { get; set; }
@@ -52,7 +55,13 @@ public partial class AddEditAccountViewModel : ViewModelBase
     public partial Currency? SelectedCurrency { get; set; }
 
     [ObservableProperty]
-    public partial AccountGroupViewModel? SelectedGroup { get; set; }
+    public partial AccountGroup? SelectedGroup { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsGroupChanged))]
+    public partial string GroupNameInput { get; set; } = string.Empty;
+
+    public bool IsGroupChanged => GroupNameInput != _originalGroupNameInput;
 
     [ObservableProperty]
     public partial string? SaveError { get; set; }
@@ -60,43 +69,51 @@ public partial class AddEditAccountViewModel : ViewModelBase
     [ObservableProperty]
     public partial string? EmojiError { get; set; }
 
-    public IReadOnlyList<Currency> AvailableCurrencies { get; }
-    public IReadOnlyList<AccountGroupViewModel> AvailableGroups { get; }
+    public IReadOnlyList<Currency>     AvailableCurrencies { get; }
+    public IReadOnlyList<AccountGroup> AvailableGroups     { get; }
     public bool IsEditMode => _editId.HasValue;
-    public string Title => IsEditMode ? "Edit Account" : "New Account";
+    public string Title    => IsEditMode ? "Edit Account" : "New Account";
 
     public AddEditAccountViewModel(
         IAccountAgent accountAgent,
+        IAccountGroupAgent groupAgent,
         Action onClose,
-        IReadOnlyList<AccountGroupViewModel> availableGroups,
+        IReadOnlyList<AccountGroup> availableGroups,
         IReadOnlyList<Currency> availableCurrencies,
         Account? editAccount = null)
     {
         _accountAgent = accountAgent;
-        _onClose = onClose;
-        AvailableGroups = availableGroups;
+        _groupAgent   = groupAgent;
+        _onClose      = onClose;
+        AvailableGroups     = availableGroups;
         AvailableCurrencies = availableCurrencies;
         _editId = editAccount?.Id;
 
         if (editAccount is not null)
         {
-            Name = editAccount.Name;
-            CurrencyCode = editAccount.Currency.Code;
+            Name               = editAccount.Name;
+            CurrencyCode       = editAccount.Currency.Code;
             InitialBalanceText = editAccount.InitialBalance.ToString("F2", CultureInfo.InvariantCulture);
-            GroupId = editAccount.Group?.Id;
-            IsHidden = editAccount.IsHidden;
-            Icon = editAccount.Icon;
-            Color = editAccount.Color;
-            SelectedCurrency = availableCurrencies.FirstOrDefault(c => c.Code == editAccount.Currency.Code);
-            SelectedGroup = availableGroups.FirstOrDefault(g => g.Id == editAccount.Group?.Id);
+            IsHidden           = editAccount.IsHidden;
+            Icon               = editAccount.Icon;
+            Color              = editAccount.Color;
+            SelectedCurrency   = availableCurrencies.FirstOrDefault(c => c.Code == editAccount.Currency.Code);
+            SelectedGroup      = availableGroups.FirstOrDefault(g => g.Id == editAccount.Group?.Id);
+            if (SelectedGroup is not null)
+                GroupNameInput = SelectedGroup.Name;
         }
+        _originalGroup          = SelectedGroup;
+        _originalGroupNameInput = GroupNameInput;
     }
 
     partial void OnSelectedCurrencyChanged(Currency? value)
         => CurrencyCode = value?.Code ?? string.Empty;
 
-    partial void OnSelectedGroupChanged(AccountGroupViewModel? value)
-        => GroupId = value?.Id;
+    partial void OnSelectedGroupChanged(AccountGroup? value)
+    {
+        if (value is not null)
+            GroupNameInput = value.Name;
+    }
 
     [RelayCommand]
     private void SelectIcon(string icon) => Icon = Icon == icon ? null : icon;
@@ -121,7 +138,7 @@ public partial class AddEditAccountViewModel : ViewModelBase
             return;
         }
 
-        var grapheme = System.Globalization.StringInfo.GetNextTextElement(trimmed);
+        var grapheme = StringInfo.GetNextTextElement(trimmed);
         if (grapheme.All(c => c < 128))
         {
             EmojiError = "Please enter an emoji character.";
@@ -134,6 +151,22 @@ public partial class AddEditAccountViewModel : ViewModelBase
 
     [RelayCommand]
     private void CancelEmojiInput() => IsEmojiInputVisible = false;
+
+    [RelayCommand]
+    private void ConfirmGroup()
+    {
+        _originalGroup          = SelectedGroup;
+        _originalGroupNameInput = GroupNameInput;
+        OnPropertyChanged(nameof(IsGroupChanged));
+    }
+
+    [RelayCommand]
+    private void CancelGroup()
+    {
+        SelectedGroup  = _originalGroup;
+        GroupNameInput = _originalGroupNameInput;
+        OnGroupTextResetRequested?.Invoke(_originalGroup?.Name ?? _originalGroupNameInput);
+    }
 
     [RelayCommand]
     private void SelectColor(string color) => Color = string.IsNullOrEmpty(color) ? null : color;
@@ -150,16 +183,29 @@ public partial class AddEditAccountViewModel : ViewModelBase
             CultureInfo.InvariantCulture,
             out var balance);
 
+        var resolvedGroup = SelectedGroup;
+        if (resolvedGroup is null && !string.IsNullOrWhiteSpace(GroupNameInput))
+        {
+            var newGroup = new AccountGroup { Id = Guid.NewGuid(), Name = GroupNameInput.Trim() };
+            var createResult = await _groupAgent.AddAsync(newGroup);
+            if (!createResult.IsSuccess)
+            {
+                SaveError = "Failed to create group. Please try again.";
+                return;
+            }
+            resolvedGroup = newGroup;
+        }
+
         var account = new Account
         {
-            Id = _editId ?? Guid.NewGuid(),
-            Name = Name,
-            Currency = new Currency { Code = CurrencyCode },
+            Id             = _editId ?? Guid.NewGuid(),
+            Name           = Name,
+            Currency       = new Currency { Code = CurrencyCode },
             InitialBalance = balance,
-            Group = GroupId.HasValue ? new AccountGroup { Id = GroupId.Value } : null,
-            IsHidden = IsHidden,
-            Icon = Icon,
-            Color = Color,
+            Group          = resolvedGroup,
+            IsHidden       = IsHidden,
+            Icon           = Icon,
+            Color          = Color,
         };
 
         var result = _editId.HasValue

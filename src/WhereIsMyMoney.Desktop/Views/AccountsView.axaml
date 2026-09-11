@@ -69,37 +69,69 @@
 
         <!-- Groups list -->
         <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
             <ItemsControl ItemsSource="{Binding Groups}" Margin="0,0,0,8">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type vm:AccountGroupViewModel}">
                         <StackPanel Margin="0,6,0,0">
 
                             <!-- Group header -->
-                            <Button Background="Transparent" BorderThickness="0"
-                                    Padding="8,5,14,5"
-                                    HorizontalAlignment="Stretch"
-                                    HorizontalContentAlignment="Stretch"
-                                    Cursor="Hand"
-                                    Command="{Binding ToggleExpandCommand}">
-                                <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <Path IsVisible="{Binding IsExpanded}"
-                                          Stroke="#5A5A6E" StrokeThickness="1.4"
-                                          StrokeLineCap="Round" StrokeJoin="Round"
-                                          Width="13" Height="13" Stretch="None"
-                                          VerticalAlignment="Center"
-                                          Data="M2.5,5 L6.5,8.5 L10.5,5"/>
-                                    <Path IsVisible="{Binding IsCollapsed}"
-                                          Stroke="#5A5A6E" StrokeThickness="1.4"
-                                          StrokeLineCap="Round" StrokeJoin="Round"
-                                          Width="13" Height="13" Stretch="None"
-                                          VerticalAlignment="Center"
-                                          Data="M5,2.5 L8.5,6.5 L5,10.5"/>
-                                    <TextBlock Text="{Binding Name, Converter={x:Static localConverters:ToUpperConverter.Instance}}"
-                                               FontSize="11" FontWeight="Bold" Foreground="#5A5A6E"
-                                               LetterSpacing="0.6"
-                                               VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
+                            <Grid>
+                                <!-- Normal mode: expand/collapse button with context menu -->
+                                <Button Background="Transparent" BorderThickness="0"
+                                        Padding="8,5,14,5"
+                                        HorizontalAlignment="Stretch"
+                                        HorizontalContentAlignment="Stretch"
+                                        Cursor="Hand"
+                                        Command="{Binding ToggleExpandCommand}"
+                                        IsVisible="{Binding IsNotRenaming}">
+                                    <Button.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="New group…"
+                                                      Command="{Binding $parent[UserControl].DataContext.StartAddGroupCommand}"/>
+                                            <Separator/>
+                                            <MenuItem Header="Rename…"
+                                                      Command="{Binding StartRenameCommand}"
+                                                      IsEnabled="{Binding IsUserGroup}"/>
+                                            <MenuItem Header="Delete"
+                                                      Classes="danger"
+                                                      Command="{Binding DeleteCommand}"
+                                                      IsEnabled="{Binding IsUserGroup}"/>
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <Path IsVisible="{Binding IsExpanded}"
+                                              Stroke="#5A5A6E" StrokeThickness="1.4"
+                                              StrokeLineCap="Round" StrokeJoin="Round"
+                                              Width="13" Height="13" Stretch="None"
+                                              VerticalAlignment="Center"
+                                              Data="M2.5,5 L6.5,8.5 L10.5,5"/>
+                                        <Path IsVisible="{Binding IsCollapsed}"
+                                              Stroke="#5A5A6E" StrokeThickness="1.4"
+                                              StrokeLineCap="Round" StrokeJoin="Round"
+                                              Width="13" Height="13" Stretch="None"
+                                              VerticalAlignment="Center"
+                                              Data="M5,2.5 L8.5,6.5 L5,10.5"/>
+                                        <TextBlock Text="{Binding Name, Converter={x:Static localConverters:ToUpperConverter.Instance}}"
+                                                   FontSize="11" FontWeight="Bold" Foreground="#5A5A6E"
+                                                   LetterSpacing="0.6"
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <!-- Rename mode: inline TextBox -->
+                                <TextBox Text="{Binding RenameText}"
+                                         IsVisible="{Binding IsRenaming}"
+                                         Margin="8,2,14,2" Height="28"
+                                         Padding="8,0" FontSize="11" FontWeight="Bold"
+                                         LetterSpacing="0.6"
+                                         Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                         CornerRadius="6" Foreground="#F0F0F5">
+                                    <TextBox.KeyBindings>
+                                        <KeyBinding Gesture="Return" Command="{Binding ConfirmRenameCommand}"/>
+                                        <KeyBinding Gesture="Escape" Command="{Binding CancelRenameCommand}"/>
+                                    </TextBox.KeyBindings>
+                                </TextBox>
+                            </Grid>
 
                             <!-- Account rows (visible when expanded) -->
                             <ItemsControl ItemsSource="{Binding Accounts}"
@@ -210,6 +242,24 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <!-- Inline new group input -->
+            <Border IsVisible="{Binding IsAddingGroup}"
+                    Margin="8,4,8,4" Padding="4,4">
+                <TextBox x:Name="NewGroupNameBox"
+                         Text="{Binding NewGroupName}"
+                         PlaceholderText="Group name…"
+                         Height="34" Padding="10,0" FontSize="15" FontWeight="Normal"
+                         VerticalContentAlignment="Center"
+                         Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                         CornerRadius="6" Foreground="#F0F0F5">
+                    <TextBox.KeyBindings>
+                        <KeyBinding Gesture="Return" Command="{Binding ConfirmNewGroupCommand}"/>
+                        <KeyBinding Gesture="Escape" Command="{Binding CancelNewGroupCommand}"/>
+                    </TextBox.KeyBindings>
+                </TextBox>
+            </Border>
+            </StackPanel>
         </ScrollViewer>
 
         <!-- Bottom buttons -->

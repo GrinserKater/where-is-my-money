@@ -403,19 +403,50 @@
             <StackPanel Spacing="6" Margin="0,0,0,18">
                 <TextBlock Text="GROUP" FontSize="12" FontWeight="Bold"
                            Foreground="#7A7A90" LetterSpacing="0.8"/>
-                <ComboBox ItemsSource="{Binding AvailableGroups}"
-                          SelectedItem="{Binding SelectedGroup}"
-                          PlaceholderText="No group"
-                          HorizontalAlignment="Stretch" Height="42"
-                          VerticalContentAlignment="Center"
-                          Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
-                          CornerRadius="8" Foreground="#F0F0F5">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate DataType="{x:Type vm:AccountGroupViewModel}">
-                            <TextBlock Text="{Binding Name}" Foreground="#F0F0F5"/>
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
+                <Grid ColumnDefinitions="*,Auto">
+                    <AutoCompleteBox x:Name="GroupBox"
+                                     Grid.Column="0"
+                                     ItemsSource="{Binding AvailableGroups}"
+                                     SelectedItem="{Binding SelectedGroup}"
+                                     PlaceholderText="No group (or type new name…)"
+                                     FilterMode="Contains"
+                                     MinimumPrefixLength="0"
+                                     MinimumPopulateDelay="0"
+                                     HorizontalAlignment="Stretch"
+                                     Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                     CornerRadius="8" Foreground="#F0F0F5"
+                                     GotFocus="GroupBox_GotFocus"
+                                     LostFocus="GroupBox_LostFocus">
+                        <AutoCompleteBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:AccountGroup">
+                                <TextBlock Text="{Binding Name}" Foreground="#F0F0F5"/>
+                            </DataTemplate>
+                        </AutoCompleteBox.ItemTemplate>
+                    </AutoCompleteBox>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="6,0,0,0"
+                                VerticalAlignment="Center"
+                                IsVisible="{Binding IsGroupChanged}">
+                        <Button Command="{Binding ConfirmGroupCommand}"
+                                Height="42" Width="42"
+                                Background="#3ECFB2" BorderThickness="0"
+                                CornerRadius="8" Cursor="Hand"
+                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                            <Path Width="11" Height="8" Stretch="Uniform"
+                                  Stroke="#1A1A28" StrokeThickness="1.8"
+                                  StrokeLineCap="Round" StrokeJoin="Round"
+                                  Data="M1,4 L4.5,7.5 L10,1"/>
+                        </Button>
+                        <Button Command="{Binding CancelGroupCommand}"
+                                Height="42" Width="42"
+                                Background="Transparent" BorderBrush="#30303E" BorderThickness="1"
+                                CornerRadius="8" Cursor="Hand"
+                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                            <Path Width="10" Height="10" Stretch="Uniform"
+                                  Stroke="#7A7A90" StrokeThickness="1.8" StrokeLineCap="Round"
+                                  Data="M1,1 L9,9 M9,1 L1,9"/>
+                        </Button>
+                    </StackPanel>
+                </Grid>
             </StackPanel>
 
             <!-- HIDDEN ACCOUNT -->
