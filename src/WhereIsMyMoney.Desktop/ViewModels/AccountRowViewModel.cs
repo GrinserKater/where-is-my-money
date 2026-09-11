@@ -21,4 +21,8 @@ public class AccountRowViewModel : ViewModelBase
     public bool IconIsHouse  => Icon == "house";
     public bool IconIsPerson => Icon == "person";
     public bool IconIsApps   => Icon == "apps";
+
+    public string  IconBackground     => Color ?? "#262632";
+    public string  CurrencyForeground => Color ?? "#5A5A6E";
+    public string? RowBackgroundColor => Color is null ? null : "#20" + Color.TrimStart('#');
 }

@@ -107,7 +107,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:AccountRowViewModel}">
                                         <Button Margin="8,1" Padding="8,8,8,8"
-                                                Background="Transparent" BorderThickness="0"
+                                                Background="{Binding RowBackgroundColor}" BorderThickness="0"
                                                 HorizontalAlignment="Stretch"
                                                 HorizontalContentAlignment="Stretch"
                                                 CornerRadius="8" Cursor="Hand"
@@ -129,7 +129,7 @@
                                                 <Border Grid.Column="0"/>
                                                 <!-- Icon -->
                                                 <Border Grid.Column="1" Width="26" Height="26"
-                                                        Background="#262632" CornerRadius="7"
+                                                        Background="{Binding IconBackground}" CornerRadius="7"
                                                         Margin="0,0,9,0">
                                                     <Grid>
                                                         <TextBlock Text="{Binding Icon}" FontSize="14"
@@ -187,7 +187,7 @@
                                                                Foreground="#B8B8CC"
                                                                HorizontalAlignment="Right"/>
                                                     <TextBlock Text="{Binding CurrencyCode}"
-                                                               FontSize="10.5" Foreground="#5A5A6E"
+                                                               FontSize="10.5" Foreground="{Binding CurrencyForeground}"
                                                                HorizontalAlignment="Right"
                                                                Margin="0,1,0,0"/>
                                                 </StackPanel>
