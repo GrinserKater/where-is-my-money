@@ -4,6 +4,7 @@
              xmlns:converters="using:Avalonia.Data.Converters"
              xmlns:localConverters="using:WhereIsMyMoney.Desktop.Converters"
              xmlns:shapes="using:Avalonia.Controls.Shapes"
+             xmlns:models="using:WhereIsMyMoney.Core.Models"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -60,24 +61,27 @@
                     <TextBlock Text="*" FontSize="12" FontWeight="Bold"
                                Foreground="#7C6AF7" VerticalAlignment="Center"/>
                 </StackPanel>
-                <ComboBox ItemsSource="{Binding AvailableCurrencies}"
-                          SelectedItem="{Binding SelectedCurrency}"
-                          PlaceholderText="Select currency"
-                          HorizontalAlignment="Stretch" Height="42"
-                          VerticalContentAlignment="Center"
-                          Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
-                          CornerRadius="8" Foreground="#F0F0F5">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
+                <AutoCompleteBox ItemsSource="{Binding AvailableCurrencies}"
+                                 SelectedItem="{Binding SelectedCurrency}"
+                                 PlaceholderText="Search currency…"
+                                 FilterMode="Contains"
+                                 MinimumPrefixLength="0"
+                                 MinimumPopulateDelay="0"
+                                 HorizontalAlignment="Stretch"
+                                 Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                 CornerRadius="8" Foreground="#F0F0F5"
+                                 GotFocus="CurrencyBox_GotFocus"
+                                 LostFocus="CurrencyBox_LostFocus">
+                    <AutoCompleteBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:Currency">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="{Binding Name}" Foreground="#F0F0F5"/>
-                                <TextBlock Text=" — " Foreground="#F0F0F5"
-                                           IsVisible="{Binding Code, FallbackValue=False, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"/>
+                                <TextBlock Text=" — " Foreground="#F0F0F5"/>
                                 <TextBlock Text="{Binding Code}" Foreground="#F0F0F5"/>
                             </StackPanel>
                         </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
+                    </AutoCompleteBox.ItemTemplate>
+                </AutoCompleteBox>
             </StackPanel>
 
             <!-- INITIAL BALANCE -->

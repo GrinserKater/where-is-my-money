@@ -1,5 +1,10 @@
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using WhereIsMyMoney.Core.Models;
 using WhereIsMyMoney.Desktop.ViewModels;
 
 namespace WhereIsMyMoney.Desktop.Views;
@@ -21,6 +26,31 @@ public partial class AddEditAccountView : UserControl
                     && vm.IsEmojiInputVisible)
                     EmojiTextBox.Focus();
             };
+    }
+
+    private Currency? _savedCurrency;
+
+    private void CurrencyBox_GotFocus(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not AutoCompleteBox acb || DataContext is not AddEditAccountViewModel vm)
+            return;
+
+        _savedCurrency = vm.SelectedCurrency;
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            var innerTextBox = acb.GetVisualDescendants().OfType<TextBox>().FirstOrDefault();
+            if (innerTextBox is null) return;
+            innerTextBox.Text = " ";
+            Dispatcher.UIThread.Post(() => innerTextBox.Text = string.Empty);
+        });
+    }
+
+    private void CurrencyBox_LostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is AddEditAccountViewModel vm && vm.SelectedCurrency is null && _savedCurrency is not null)
+            vm.SelectedCurrency = _savedCurrency;
+        _savedCurrency = null;
     }
 
     private void EmojiTextBox_KeyDown(object? sender, KeyEventArgs e)

@@ -85,5 +85,39 @@
         <Style Selector="Button.iconButton:pressed">
             <Setter Property="Opacity" Value="0.75"/>
         </Style>
+        <Style Selector="AutoCompleteBox">
+            <Setter Property="Background" Value="#1C1C28"/>
+            <Setter Property="BorderBrush" Value="#30303E"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Foreground" Value="#F0F0F5"/>
+        </Style>
+        <Style Selector="AutoCompleteBox /template/ TextBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="#F0F0F5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="FontSize" Value="15"/>
+        </Style>
+        <Style Selector="AutoCompleteBox /template/ ListBox">
+            <Setter Property="Background" Value="#1C1C28"/>
+            <Setter Property="BorderBrush" Value="#2E2E3E"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="4"/>
+        </Style>
+        <Style Selector="AutoCompleteBox /template/ ListBox ListBoxItem">
+            <Setter Property="Foreground" Value="#C8C8DC"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="CornerRadius" Value="5"/>
+        </Style>
+        <Style Selector="AutoCompleteBox /template/ ListBox ListBoxItem:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#25253E"/>
+        </Style>
+        <Style Selector="AutoCompleteBox /template/ ListBox ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="#2D2A50"/>
+        </Style>
     </Application.Styles>
 </Application>
