@@ -11,5 +11,113 @@
 
     <Application.Styles>
         <FluentTheme />
+        <Style Selector=":is(TemplatedControl)">
+            <Setter Property="FontFamily"
+                    Value="avares://WhereIsMyMoney.Desktop/Assets/Fonts#Manrope"/>
+        </Style>
+        <Style Selector="TextBlock">
+            <Setter Property="FontFamily"
+                    Value="avares://WhereIsMyMoney.Desktop/Assets/Fonts#Manrope"/>
+        </Style>
+        <Style Selector="TextBox">
+            <Setter Property="PlaceholderForeground" Value="#404055"/>
+            <Setter Property="FontSize" Value="15"/>
+        </Style>
+        <Style Selector="ComboBox">
+            <Setter Property="PlaceholderForeground" Value="#404055"/>
+            <Setter Property="FontSize" Value="15"/>
+        </Style>
+        <Style Selector="ComboBox /template/ TextBlock">
+            <Setter Property="TextDecorations" Value="{x:Null}"/>
+        </Style>
+        <Style Selector="Button.colorCircle">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Width="{TemplateBinding Width}"
+                            Height="{TemplateBinding Height}">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.colorCircle:pressed /template/ Border">
+            <Setter Property="Opacity" Value="0.85"/>
+        </Style>
+        <Style Selector="ContextMenu">
+            <Setter Property="Background" Value="#1C1C28"/>
+            <Setter Property="BorderBrush" Value="#2E2E3E"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="4"/>
+        </Style>
+        <Style Selector="MenuItem">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#C8C8DC"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="CornerRadius" Value="5"/>
+        </Style>
+        <Style Selector="MenuItem:pointerover">
+            <Setter Property="Background" Value="#25253E"/>
+        </Style>
+        <Style Selector="MenuItem.danger">
+            <Setter Property="Foreground" Value="#EF5350"/>
+        </Style>
+        <Style Selector="Separator">
+            <Setter Property="Background" Value="#2E2E3E"/>
+            <Setter Property="Margin" Value="6,3"/>
+            <Setter Property="Height" Value="1"/>
+        </Style>
+        <Style Selector="Button.iconButton">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter Content="{TemplateBinding Content}"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      Padding="{TemplateBinding Padding}"/>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.iconButton:pressed">
+            <Setter Property="Opacity" Value="0.75"/>
+        </Style>
+        <Style Selector="AutoCompleteBox">
+            <Setter Property="Background" Value="#1C1C28"/>
+            <Setter Property="BorderBrush" Value="#30303E"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Foreground" Value="#F0F0F5"/>
+        </Style>
+        <Style Selector="AutoCompleteBox /template/ TextBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="#F0F0F5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="FontSize" Value="15"/>
+        </Style>
+        <Style Selector="AutoCompleteBox /template/ ListBox">
+            <Setter Property="Background" Value="#1C1C28"/>
+            <Setter Property="BorderBrush" Value="#2E2E3E"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="4"/>
+        </Style>
+        <Style Selector="AutoCompleteBox /template/ ListBox ListBoxItem">
+            <Setter Property="Foreground" Value="#C8C8DC"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="CornerRadius" Value="5"/>
+        </Style>
+        <Style Selector="AutoCompleteBox /template/ ListBox ListBoxItem:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#25253E"/>
+        </Style>
+        <Style Selector="AutoCompleteBox /template/ ListBox ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="#2D2A50"/>
+        </Style>
     </Application.Styles>
 </Application>

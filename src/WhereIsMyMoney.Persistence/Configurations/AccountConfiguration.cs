@@ -1,0 +1,21 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using WhereIsMyMoney.Persistence.Entities;
+
+namespace WhereIsMyMoney.Persistence.Configurations;
+
+public class AccountConfiguration : IEntityTypeConfiguration<AccountEntity>
+{
+    public void Configure(EntityTypeBuilder<AccountEntity> builder)
+    {
+        builder.HasKey(a => a.Id);
+        builder.Property(a => a.Name).HasMaxLength(256).IsRequired();
+        builder.Property(a => a.Icon).HasMaxLength(10);
+        builder.Property(a => a.Color).HasMaxLength(7);
+        builder.Property(a => a.InitialBalance).HasColumnType("TEXT");
+        builder.HasOne(a => a.Currency)
+               .WithMany()
+               .HasForeignKey(a => a.CurrencyCode)
+               .OnDelete(DeleteBehavior.Restrict);
+    }
+}

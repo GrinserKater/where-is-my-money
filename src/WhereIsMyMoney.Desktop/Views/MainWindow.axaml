@@ -1,22 +1,36 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
+        xmlns:views="using:WhereIsMyMoney.Desktop.Views"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="780"
         x:Class="WhereIsMyMoney.Desktop.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Icon="/Assets/avalonia-logo.ico"
-        Title="WhereIsMyMoney.Desktop">
+        Title="Where Is My Money"
+        Width="1200" Height="780"
+        MinWidth="800" MinHeight="560"
+        Background="#141417">
 
     <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
         <vm:MainViewModel />
     </Design.DataContext>
 
-    <TextBox Text="{Binding Greeting}"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center" />
+    <Panel>
+        <!-- Main layout -->
+        <Grid ColumnDefinitions="260,*">
+            <views:AccountsView Grid.Column="0"/>
+            <ContentControl Grid.Column="1"
+                            Content="{Binding CurrentPage}" />
+        </Grid>
+
+        <!-- Overlay layer -->
+        <Panel IsVisible="{Binding IsOverlayVisible}">
+            <Rectangle Fill="#B808080C" />
+            <ContentControl Content="{Binding ActiveOverlay}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+        </Panel>
+    </Panel>
 
 </Window>

@@ -1,0 +1,497 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
+             xmlns:converters="using:Avalonia.Data.Converters"
+             xmlns:localConverters="using:WhereIsMyMoney.Desktop.Converters"
+             xmlns:shapes="using:Avalonia.Controls.Shapes"
+             xmlns:models="using:WhereIsMyMoney.Core.Models"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             x:Class="WhereIsMyMoney.Desktop.Views.AddEditAccountView"
+             x:DataType="vm:AddEditAccountViewModel">
+
+    <Border Background="#252530" CornerRadius="14"
+            Width="520" Padding="28,26,28,28"
+            BoxShadow="0 8 40 0 #50000000">
+        <StackPanel Spacing="0">
+
+            <!-- Header -->
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,24">
+                <TextBlock Text="{Binding Title}"
+                           FontSize="22" FontWeight="Bold" Foreground="#F0F0F5"
+                           VerticalAlignment="Center"/>
+                <Button Grid.Column="1"
+                        Command="{Binding CancelCommand}"
+                        Background="#1C1C28" BorderThickness="0"
+                        Width="30" Height="30" CornerRadius="8"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        Cursor="Hand">
+                    <Path Width="10" Height="10" Stretch="Uniform"
+                          Stroke="#7A7A90" StrokeThickness="1.6" StrokeLineCap="Round"
+                          Data="M1,1 L9,9 M9,1 L1,9"/>
+                </Button>
+            </Grid>
+
+            <!-- NAME -->
+            <StackPanel Spacing="6" Margin="0,0,0,18">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Orientation="Horizontal" Spacing="3">
+                        <TextBlock Text="NAME" FontSize="12" FontWeight="Bold"
+                                   Foreground="#7A7A90" LetterSpacing="0.8" VerticalAlignment="Center"/>
+                        <TextBlock Text="*" FontSize="12" FontWeight="Bold"
+                                   Foreground="#7C6AF7" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="max. 256 characters"
+                               FontSize="12" Foreground="#3A3A50" VerticalAlignment="Center"/>
+                </Grid>
+                <TextBox Text="{Binding Name}"
+                         PlaceholderText="Account name"
+                         Height="42" Padding="12,0"
+                         VerticalContentAlignment="Center"
+                         Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                         CornerRadius="8" Foreground="#F0F0F5"/>
+            </StackPanel>
+
+            <!-- CURRENCY -->
+            <StackPanel Spacing="6" Margin="0,0,0,18">
+                <StackPanel Orientation="Horizontal" Spacing="3">
+                    <TextBlock Text="CURRENCY" FontSize="12" FontWeight="Bold"
+                               Foreground="#7A7A90" LetterSpacing="0.8" VerticalAlignment="Center"/>
+                    <TextBlock Text="*" FontSize="12" FontWeight="Bold"
+                               Foreground="#7C6AF7" VerticalAlignment="Center"/>
+                </StackPanel>
+                <AutoCompleteBox ItemsSource="{Binding AvailableCurrencies}"
+                                 SelectedItem="{Binding SelectedCurrency}"
+                                 PlaceholderText="Search currency…"
+                                 FilterMode="Contains"
+                                 MinimumPrefixLength="0"
+                                 MinimumPopulateDelay="0"
+                                 HorizontalAlignment="Stretch"
+                                 Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                 CornerRadius="8" Foreground="#F0F0F5"
+                                 GotFocus="CurrencyBox_GotFocus"
+                                 LostFocus="CurrencyBox_LostFocus">
+                    <AutoCompleteBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:Currency">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Name}" Foreground="#F0F0F5"/>
+                                <TextBlock Text=" — " Foreground="#F0F0F5"/>
+                                <TextBlock Text="{Binding Code}" Foreground="#F0F0F5"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </AutoCompleteBox.ItemTemplate>
+                </AutoCompleteBox>
+            </StackPanel>
+
+            <!-- INITIAL BALANCE -->
+            <StackPanel Spacing="6" Margin="0,0,0,18">
+                <TextBlock Text="INITIAL BALANCE" FontSize="12" FontWeight="Bold"
+                           Foreground="#7A7A90" LetterSpacing="0.8"/>
+                <TextBox Text="{Binding InitialBalanceText}"
+                         PlaceholderText="0.00"
+                         Height="42" Padding="12,0"
+                         VerticalContentAlignment="Center"
+                         Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                         CornerRadius="8" Foreground="#F0F0F5"/>
+            </StackPanel>
+
+            <!-- ICON -->
+            <StackPanel Spacing="6" Margin="0,0,0,18">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <TextBlock Text="ICON" FontSize="12" FontWeight="Bold"
+                               Foreground="#7A7A90" LetterSpacing="0.8" VerticalAlignment="Center"/>
+                    <TextBlock Text="(optional)" FontSize="13"
+                               Foreground="#5A5A6E" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+
+                    <!-- CARD -->
+                    <Button Width="36" Height="36" Classes="iconButton" Cursor="Hand"
+                            Command="{Binding SelectIconCommand}" CommandParameter="card">
+                        <Grid Width="36" Height="36">
+                            <Border CornerRadius="8" Background="#191920" BorderBrush="#2E2E3A" BorderThickness="1"/>
+                            <Border CornerRadius="8" Background="#1E1A3A" BorderBrush="#7C6AF7" BorderThickness="1.5"
+                                    IsVisible="{Binding Icon, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='card'}"/>
+                            <Viewbox Width="22" Height="22" Stretch="Uniform"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Canvas Width="17" Height="17">
+                                    <Rectangle Canvas.Left="2" Canvas.Top="5" Width="13" Height="8" RadiusX="2" RadiusY="2"
+                                               Stroke="#5A5A6E" StrokeThickness="1.3" Fill="Transparent"/>
+                                    <Line StartPoint="2,7.5" EndPoint="15,7.5" Stroke="#5A5A6E" StrokeThickness="1.3"/>
+                                </Canvas>
+                            </Viewbox>
+                            <Viewbox Width="22" Height="22" Stretch="Uniform"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                                     IsVisible="{Binding Icon, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='card'}">
+                                <Canvas Width="17" Height="17">
+                                    <Rectangle Canvas.Left="2" Canvas.Top="5" Width="13" Height="8" RadiusX="2" RadiusY="2"
+                                               Stroke="#7C6AF7" StrokeThickness="1.3" Fill="Transparent"/>
+                                    <Line StartPoint="2,7.5" EndPoint="15,7.5" Stroke="#7C6AF7" StrokeThickness="1.3"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Grid>
+                    </Button>
+
+                    <!-- HOUSE -->
+                    <Button Width="36" Height="36" Classes="iconButton" Cursor="Hand"
+                            Command="{Binding SelectIconCommand}" CommandParameter="house">
+                        <Grid Width="36" Height="36">
+                            <Border CornerRadius="8" Background="#191920" BorderBrush="#2E2E3A" BorderThickness="1"/>
+                            <Border CornerRadius="8" Background="#1E1A3A" BorderBrush="#7C6AF7" BorderThickness="1.5"
+                                    IsVisible="{Binding Icon, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='house'}"/>
+                            <Viewbox Width="22" Height="22" Stretch="Uniform"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Canvas Width="17" Height="17">
+                                    <Path Data="M2.5,14 V8 L8.5,3 L14.5,8 V14" StrokeJoin="Round"
+                                          Stroke="#5A5A6E" StrokeThickness="1.3" Fill="Transparent"/>
+                                    <Rectangle Canvas.Left="6" Canvas.Top="9.5" Width="5" Height="4.5"
+                                               RadiusX="0.5" RadiusY="0.5"
+                                               Stroke="#5A5A6E" StrokeThickness="1.3" Fill="Transparent"/>
+                                </Canvas>
+                            </Viewbox>
+                            <Viewbox Width="22" Height="22" Stretch="Uniform"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                                     IsVisible="{Binding Icon, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='house'}">
+                                <Canvas Width="17" Height="17">
+                                    <Path Data="M2.5,14 V8 L8.5,3 L14.5,8 V14" StrokeJoin="Round"
+                                          Stroke="#7C6AF7" StrokeThickness="1.3" Fill="Transparent"/>
+                                    <Rectangle Canvas.Left="6" Canvas.Top="9.5" Width="5" Height="4.5"
+                                               RadiusX="0.5" RadiusY="0.5"
+                                               Stroke="#7C6AF7" StrokeThickness="1.3" Fill="Transparent"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Grid>
+                    </Button>
+
+                    <!-- PERSON -->
+                    <Button Width="36" Height="36" Classes="iconButton" Cursor="Hand"
+                            Command="{Binding SelectIconCommand}" CommandParameter="person">
+                        <Grid Width="36" Height="36">
+                            <Border CornerRadius="8" Background="#191920" BorderBrush="#2E2E3A" BorderThickness="1"/>
+                            <Border CornerRadius="8" Background="#1E1A3A" BorderBrush="#7C6AF7" BorderThickness="1.5"
+                                    IsVisible="{Binding Icon, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='person'}"/>
+                            <Viewbox Width="22" Height="22" Stretch="Uniform"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Canvas Width="17" Height="17">
+                                    <Path Data="M3,13 C3,9.5 5,7.5 8.5,7.5 C12,7.5 14,9.5 14,13"
+                                          StrokeLineCap="Round" Stroke="#5A5A6E" StrokeThickness="1.3" Fill="Transparent"/>
+                                    <Ellipse Canvas.Left="6" Canvas.Top="3" Width="5" Height="5"
+                                             Stroke="#5A5A6E" StrokeThickness="1.3" Fill="Transparent"/>
+                                </Canvas>
+                            </Viewbox>
+                            <Viewbox Width="22" Height="22" Stretch="Uniform"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                                     IsVisible="{Binding Icon, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='person'}">
+                                <Canvas Width="17" Height="17">
+                                    <Path Data="M3,13 C3,9.5 5,7.5 8.5,7.5 C12,7.5 14,9.5 14,13"
+                                          StrokeLineCap="Round" Stroke="#7C6AF7" StrokeThickness="1.3" Fill="Transparent"/>
+                                    <Ellipse Canvas.Left="6" Canvas.Top="3" Width="5" Height="5"
+                                             Stroke="#7C6AF7" StrokeThickness="1.3" Fill="Transparent"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Grid>
+                    </Button>
+
+                    <!-- APPS -->
+                    <Button Width="36" Height="36" Classes="iconButton" Cursor="Hand"
+                            Command="{Binding SelectIconCommand}" CommandParameter="apps">
+                        <Grid Width="36" Height="36">
+                            <Border CornerRadius="8" Background="#191920" BorderBrush="#2E2E3A" BorderThickness="1"/>
+                            <Border CornerRadius="8" Background="#1E1A3A" BorderBrush="#7C6AF7" BorderThickness="1.5"
+                                    IsVisible="{Binding Icon, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='apps'}"/>
+                            <Viewbox Width="22" Height="22" Stretch="Uniform"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Canvas Width="17" Height="17">
+                                    <Rectangle Canvas.Left="2.5" Canvas.Top="2.5" Width="5" Height="5" RadiusX="1.5" RadiusY="1.5"
+                                               Stroke="#5A5A6E" StrokeThickness="1.3" Fill="Transparent"/>
+                                    <Rectangle Canvas.Left="9.5" Canvas.Top="2.5" Width="5" Height="5" RadiusX="1.5" RadiusY="1.5"
+                                               Stroke="#5A5A6E" StrokeThickness="1.3" Fill="Transparent"/>
+                                    <Rectangle Canvas.Left="2.5" Canvas.Top="9.5" Width="5" Height="5" RadiusX="1.5" RadiusY="1.5"
+                                               Stroke="#5A5A6E" StrokeThickness="1.3" Fill="Transparent"/>
+                                    <Rectangle Canvas.Left="9.5" Canvas.Top="9.5" Width="5" Height="5" RadiusX="1.5" RadiusY="1.5"
+                                               Stroke="#5A5A6E" StrokeThickness="1.3" Fill="Transparent"/>
+                                </Canvas>
+                            </Viewbox>
+                            <Viewbox Width="22" Height="22" Stretch="Uniform"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                                     IsVisible="{Binding Icon, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='apps'}">
+                                <Canvas Width="17" Height="17">
+                                    <Rectangle Canvas.Left="2.5" Canvas.Top="2.5" Width="5" Height="5" RadiusX="1.5" RadiusY="1.5"
+                                               Stroke="#7C6AF7" StrokeThickness="1.3" Fill="Transparent"/>
+                                    <Rectangle Canvas.Left="9.5" Canvas.Top="2.5" Width="5" Height="5" RadiusX="1.5" RadiusY="1.5"
+                                               Stroke="#7C6AF7" StrokeThickness="1.3" Fill="Transparent"/>
+                                    <Rectangle Canvas.Left="2.5" Canvas.Top="9.5" Width="5" Height="5" RadiusX="1.5" RadiusY="1.5"
+                                               Stroke="#7C6AF7" StrokeThickness="1.3" Fill="Transparent"/>
+                                    <Rectangle Canvas.Left="9.5" Canvas.Top="9.5" Width="5" Height="5" RadiusX="1.5" RadiusY="1.5"
+                                               Stroke="#7C6AF7" StrokeThickness="1.3" Fill="Transparent"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Grid>
+                    </Button>
+
+                    <!-- EMOJI (+) -->
+                    <Button Width="36" Height="36" Classes="iconButton" Cursor="Hand"
+                            Command="{Binding OpenEmojiInputCommand}">
+                        <Grid Width="36" Height="36">
+                            <Rectangle Width="34" Height="34" RadiusX="7" RadiusY="7"
+                                       Stroke="#2E2E3A" StrokeThickness="1" StrokeDashArray="3,2.5" Fill="Transparent"
+                                       IsVisible="{Binding IsEmojiIconSelected, Converter={x:Static converters:BoolConverters.Not}}"/>
+                            <Border CornerRadius="8" Background="#1E1A3A" BorderBrush="#7C6AF7" BorderThickness="1.5"
+                                    IsVisible="{Binding IsEmojiIconSelected}"/>
+                            <Path Width="13" Height="13" Stretch="None"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Stroke="#5A5A6E" StrokeThickness="1.6" StrokeLineCap="Round"
+                                  Data="M6.5,1.5 V11.5 M1.5,6.5 H11.5"
+                                  IsVisible="{Binding IsEmojiIconSelected, Converter={x:Static converters:BoolConverters.Not}}"/>
+                            <TextBlock Text="{Binding Icon}" FontSize="18"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       IsVisible="{Binding IsEmojiIconSelected}"/>
+                        </Grid>
+                    </Button>
+
+                </StackPanel>
+                <!-- Emoji input -->
+                <StackPanel Spacing="4" Margin="0,4,0,0"
+                            IsVisible="{Binding IsEmojiInputVisible}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBox x:Name="EmojiTextBox"
+                                 Text="{Binding EmojiInput}"
+                                 PlaceholderText="Paste any emoji here"
+                                 Width="124" Height="36"
+                                 Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                 CornerRadius="8" Foreground="#F0F0F5" FontSize="14"
+                                 Padding="10,0" VerticalContentAlignment="Center"
+                                 KeyDown="EmojiTextBox_KeyDown"/>
+                        <Button Command="{Binding ConfirmEmojiCommand}"
+                                Height="36" Width="36"
+                                Background="#3ECFB2" BorderThickness="0"
+                                CornerRadius="8" Cursor="Hand"
+                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                            <Path Width="11" Height="8" Stretch="Uniform"
+                                  Stroke="#7A7A90" StrokeThickness="1.8"
+                                  StrokeLineCap="Round" StrokeJoin="Round"
+                                  Data="M1,4 L4.5,7.5 L10,1"/>
+                        </Button>
+                        <Button Command="{Binding CancelEmojiInputCommand}"
+                                Height="36" Width="36"
+                                Background="Transparent" BorderBrush="#30303E" BorderThickness="1"
+                                CornerRadius="8" Cursor="Hand"
+                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                            <Path Width="10" Height="10" Stretch="Uniform"
+                                  Stroke="#7A7A90" StrokeThickness="1.8" StrokeLineCap="Round"
+                                  Data="M1,1 L9,9 M9,1 L1,9"/>
+                        </Button>
+                    </StackPanel>
+                    <TextBlock Text="{Binding EmojiError}"
+                               IsVisible="{Binding EmojiError, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
+                               FontSize="12" Foreground="#EF5350"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- COLOR -->
+            <StackPanel Spacing="6" Margin="0,0,0,18">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <TextBlock Text="COLOUR" FontSize="12" FontWeight="Bold"
+                               Foreground="#7A7A90" LetterSpacing="0.8" VerticalAlignment="Center"/>
+                    <TextBlock Text="(optional)" FontSize="13"
+                               Foreground="#5A5A6E" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <!-- No color — circle with diagonal slash + selection ring -->
+                    <Canvas Width="34" Height="34" ClipToBounds="False">
+                        <Ellipse Canvas.Left="-2" Canvas.Top="-2"
+                                 Width="38" Height="38"
+                                 Stroke="White" StrokeThickness="2"
+                                 Fill="Transparent"
+                                 IsVisible="{Binding IsNoColorSelected}"/>
+                        <Button Canvas.Left="0" Canvas.Top="0" Classes="colorCircle"
+                                Width="34" Height="34" CornerRadius="17" Cursor="Hand"
+                                Command="{Binding SelectColorCommand}" CommandParameter=""
+                                Background="Transparent" BorderThickness="0" Padding="0"
+                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                            <Grid Width="30" Height="30">
+                                <Path Stroke="#7A7A90" StrokeThickness="1.5" Fill="#252530">
+                                    <Path.Data>
+                                        <EllipseGeometry Center="15,15" RadiusX="14" RadiusY="14"/>
+                                    </Path.Data>
+                                </Path>
+                                <Path Stroke="#7A7A90" StrokeThickness="1.5" StrokeLineCap="Round">
+                                    <Path.Data>
+                                        <LineGeometry StartPoint="9,9" EndPoint="21,21"/>
+                                    </Path.Data>
+                                </Path>
+                            </Grid>
+                        </Button>
+                    </Canvas>
+                    <Canvas Width="34" Height="34" ClipToBounds="False">
+                        <Ellipse Canvas.Left="-2" Canvas.Top="-2" Width="38" Height="38"
+                                 Stroke="White" StrokeThickness="2" Fill="Transparent"
+                                 IsVisible="{Binding Color, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='#7C6AF7'}"/>
+                        <Button Canvas.Left="0" Canvas.Top="0" Classes="colorCircle"
+                                Width="34" Height="34" CornerRadius="17" Cursor="Hand"
+                                Command="{Binding SelectColorCommand}" CommandParameter="#7C6AF7"
+                                Background="#7C6AF7" BorderThickness="0"/>
+                    </Canvas>
+                    <Canvas Width="34" Height="34" ClipToBounds="False">
+                        <Ellipse Canvas.Left="-2" Canvas.Top="-2" Width="38" Height="38"
+                                 Stroke="White" StrokeThickness="2" Fill="Transparent"
+                                 IsVisible="{Binding Color, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='#5B8CF5'}"/>
+                        <Button Canvas.Left="0" Canvas.Top="0" Classes="colorCircle"
+                                Width="34" Height="34" CornerRadius="17" Cursor="Hand"
+                                Command="{Binding SelectColorCommand}" CommandParameter="#5B8CF5"
+                                Background="#5B8CF5" BorderThickness="0"/>
+                    </Canvas>
+                    <Canvas Width="34" Height="34" ClipToBounds="False">
+                        <Ellipse Canvas.Left="-2" Canvas.Top="-2" Width="38" Height="38"
+                                 Stroke="White" StrokeThickness="2" Fill="Transparent"
+                                 IsVisible="{Binding Color, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='#3ECFB2'}"/>
+                        <Button Canvas.Left="0" Canvas.Top="0" Classes="colorCircle"
+                                Width="34" Height="34" CornerRadius="17" Cursor="Hand"
+                                Command="{Binding SelectColorCommand}" CommandParameter="#3ECFB2"
+                                Background="#3ECFB2" BorderThickness="0"/>
+                    </Canvas>
+                    <Canvas Width="34" Height="34" ClipToBounds="False">
+                        <Ellipse Canvas.Left="-2" Canvas.Top="-2" Width="38" Height="38"
+                                 Stroke="White" StrokeThickness="2" Fill="Transparent"
+                                 IsVisible="{Binding Color, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='#4CAF50'}"/>
+                        <Button Canvas.Left="0" Canvas.Top="0" Classes="colorCircle"
+                                Width="34" Height="34" CornerRadius="17" Cursor="Hand"
+                                Command="{Binding SelectColorCommand}" CommandParameter="#4CAF50"
+                                Background="#4CAF50" BorderThickness="0"/>
+                    </Canvas>
+                    <Canvas Width="34" Height="34" ClipToBounds="False">
+                        <Ellipse Canvas.Left="-2" Canvas.Top="-2" Width="38" Height="38"
+                                 Stroke="White" StrokeThickness="2" Fill="Transparent"
+                                 IsVisible="{Binding Color, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='#F5C542'}"/>
+                        <Button Canvas.Left="0" Canvas.Top="0" Classes="colorCircle"
+                                Width="34" Height="34" CornerRadius="17" Cursor="Hand"
+                                Command="{Binding SelectColorCommand}" CommandParameter="#F5C542"
+                                Background="#F5C542" BorderThickness="0"/>
+                    </Canvas>
+                    <Canvas Width="34" Height="34" ClipToBounds="False">
+                        <Ellipse Canvas.Left="-2" Canvas.Top="-2" Width="38" Height="38"
+                                 Stroke="White" StrokeThickness="2" Fill="Transparent"
+                                 IsVisible="{Binding Color, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='#F5822A'}"/>
+                        <Button Canvas.Left="0" Canvas.Top="0" Classes="colorCircle"
+                                Width="34" Height="34" CornerRadius="17" Cursor="Hand"
+                                Command="{Binding SelectColorCommand}" CommandParameter="#F5822A"
+                                Background="#F5822A" BorderThickness="0"/>
+                    </Canvas>
+                    <Canvas Width="34" Height="34" ClipToBounds="False">
+                        <Ellipse Canvas.Left="-2" Canvas.Top="-2" Width="38" Height="38"
+                                 Stroke="White" StrokeThickness="2" Fill="Transparent"
+                                 IsVisible="{Binding Color, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='#EF5350'}"/>
+                        <Button Canvas.Left="0" Canvas.Top="0" Classes="colorCircle"
+                                Width="34" Height="34" CornerRadius="17" Cursor="Hand"
+                                Command="{Binding SelectColorCommand}" CommandParameter="#EF5350"
+                                Background="#EF5350" BorderThickness="0"/>
+                    </Canvas>
+                    <Canvas Width="34" Height="34" ClipToBounds="False">
+                        <Ellipse Canvas.Left="-2" Canvas.Top="-2" Width="38" Height="38"
+                                 Stroke="White" StrokeThickness="2" Fill="Transparent"
+                                 IsVisible="{Binding Color, Converter={x:Static localConverters:StringEqualsConverter.Instance}, ConverterParameter='#C96FDD'}"/>
+                        <Button Canvas.Left="0" Canvas.Top="0" Classes="colorCircle"
+                                Width="34" Height="34" CornerRadius="17" Cursor="Hand"
+                                Command="{Binding SelectColorCommand}" CommandParameter="#C96FDD"
+                                Background="#C96FDD" BorderThickness="0"/>
+                    </Canvas>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- GROUP -->
+            <StackPanel Spacing="6" Margin="0,0,0,18">
+                <TextBlock Text="GROUP" FontSize="12" FontWeight="Bold"
+                           Foreground="#7A7A90" LetterSpacing="0.8"/>
+                <Grid ColumnDefinitions="*,Auto">
+                    <AutoCompleteBox x:Name="GroupBox"
+                                     Grid.Column="0"
+                                     ItemsSource="{Binding AvailableGroups}"
+                                     SelectedItem="{Binding SelectedGroup}"
+                                     PlaceholderText="No group (or type new name…)"
+                                     FilterMode="Contains"
+                                     MinimumPrefixLength="0"
+                                     MinimumPopulateDelay="0"
+                                     HorizontalAlignment="Stretch"
+                                     Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                     CornerRadius="8" Foreground="#F0F0F5"
+                                     GotFocus="GroupBox_GotFocus"
+                                     LostFocus="GroupBox_LostFocus">
+                        <AutoCompleteBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:AccountGroup">
+                                <TextBlock Text="{Binding Name}" Foreground="#F0F0F5"/>
+                            </DataTemplate>
+                        </AutoCompleteBox.ItemTemplate>
+                    </AutoCompleteBox>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="6,0,0,0"
+                                VerticalAlignment="Center"
+                                IsVisible="{Binding IsGroupChanged}">
+                        <Button Command="{Binding ConfirmGroupCommand}"
+                                Height="42" Width="42"
+                                Background="#3ECFB2" BorderThickness="0"
+                                CornerRadius="8" Cursor="Hand"
+                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                            <Path Width="11" Height="8" Stretch="Uniform"
+                                  Stroke="#1A1A28" StrokeThickness="1.8"
+                                  StrokeLineCap="Round" StrokeJoin="Round"
+                                  Data="M1,4 L4.5,7.5 L10,1"/>
+                        </Button>
+                        <Button Command="{Binding CancelGroupCommand}"
+                                Height="42" Width="42"
+                                Background="Transparent" BorderBrush="#30303E" BorderThickness="1"
+                                CornerRadius="8" Cursor="Hand"
+                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                            <Path Width="10" Height="10" Stretch="Uniform"
+                                  Stroke="#7A7A90" StrokeThickness="1.8" StrokeLineCap="Round"
+                                  Data="M1,1 L9,9 M9,1 L1,9"/>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+
+            <!-- HIDDEN ACCOUNT -->
+            <Border Padding="0,14,0,14" Margin="0,0,0,24"
+                    BorderBrush="#2E2E3E" BorderThickness="0,1,0,1">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="3" VerticalAlignment="Center">
+                        <TextBlock Text="Hidden account"
+                                   FontSize="14" FontWeight="SemiBold" Foreground="#F0F0F5"/>
+                        <TextBlock Text="Not shown in the main account list"
+                                   FontSize="12" Foreground="#5A5A6E"/>
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1"
+                                  IsChecked="{Binding IsHidden}"
+                                  OffContent="" OnContent=""
+                                  VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+
+            <!-- SAVE ERROR -->
+            <TextBlock Text="{Binding SaveError}"
+                       IsVisible="{Binding SaveError, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
+                       FontSize="13" Foreground="#EF5350"
+                       Margin="0,0,0,10" TextWrapping="Wrap"/>
+
+            <!-- BUTTONS -->
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                <Button Grid.Column="1"
+                        Command="{Binding CancelCommand}"
+                        Content="Cancel"
+                        Height="40" Padding="20,0"
+                        Background="Transparent" BorderBrush="#30303E" BorderThickness="1"
+                        CornerRadius="8" Foreground="#B0B0C8" Cursor="Hand"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                <Button Grid.Column="2"
+                        Command="{Binding SaveCommand}"
+                        Content="Save"
+                        Height="40" Padding="28,0"
+                        Background="#7C6AF7" BorderThickness="0"
+                        CornerRadius="8" Foreground="White" FontWeight="SemiBold"
+                        Cursor="Hand"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            </Grid>
+
+        </StackPanel>
+    </Border>
+
+</UserControl>

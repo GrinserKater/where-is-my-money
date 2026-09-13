@@ -3,6 +3,7 @@
     <Project Path="src/WhereIsMyMoney.Core/WhereIsMyMoney.Core.csproj" />
     <Project Path="src/WhereIsMyMoney.Desktop/WhereIsMyMoney.Desktop.csproj" />
     <Project Path="src/WhereIsMyMoney.Persistence/WhereIsMyMoney.Persistence.csproj" />
+    <Project Path="src/WhereIsMyMoney.Shared/WhereIsMyMoney.Shared.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WhereIsMyMoney.Core.Tests/WhereIsMyMoney.Core.Tests.csproj" />
