@@ -10,4 +10,5 @@ public interface IAccountAgent
     Task<Result> AddAccountAsync(Account account);
     Task<Result> UpdateAccountAsync(Account account);
     Task<Result> DeleteAccountAsync(Account account);
+    Task<Result> ReorderAccountsAsync(IReadOnlyList<Account> accounts);
 }

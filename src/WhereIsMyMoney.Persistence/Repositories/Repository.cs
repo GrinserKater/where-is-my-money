@@ -72,6 +72,21 @@ public class Repository<T>(AppDbContext context) where T : class
         }
     }
 
+    public async Task<Result> UpdateRangeAsync(IEnumerable<T> entities)
+    {
+        try
+        {
+            context.ChangeTracker.Clear();
+            Set.UpdateRange(entities);
+            await context.SaveChangesAsync();
+            return Result.Success();
+        }
+        catch (Exception ex)
+        {
+            return Result.Failure(new PersistenceException("Failed to update entities.", ex));
+        }
+    }
+
     public async Task<Result> DeleteAsync(T entity)
     {
         try

@@ -34,4 +34,7 @@ public class AccountAgent(AccountRepository repository) : IAccountAgent
 
     public async Task<Result> DeleteAccountAsync(Account account) =>
         await repository.DeleteAsync(account.ToEntity());
+
+    public async Task<Result> ReorderAccountsAsync(IReadOnlyList<Account> accounts) =>
+        await repository.UpdateRangeAsync(accounts.Select(a => a.ToEntity()));
 }
