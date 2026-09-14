@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WhereIsMyMoney.Core.Agents;
 using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Desktop.Services;
 
 namespace WhereIsMyMoney.Desktop.ViewModels;
 
@@ -11,12 +12,14 @@ public partial class MainViewModel(
     IAccountGroupAgent groupAgent,
     ICurrencyAgent currencyAgent) : ViewModelBase
 {
-    private readonly IAccountAgent      _accountAgent = accountAgent;
-    private readonly IAccountGroupAgent _groupAgent   = groupAgent;
+    private readonly IAccountAgent      _accountAgent  = accountAgent;
+    private readonly IAccountGroupAgent _groupAgent    = groupAgent;
     private readonly ICurrencyAgent     _currencyAgent = currencyAgent;
 
     private IReadOnlyList<Currency>     _availableCurrencies = [];
     private IReadOnlyList<AccountGroup> _availableGroups     = [];
+
+    private readonly UiPreferencesStore _uiPrefsStore = new();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOverlayVisible))]
@@ -42,6 +45,18 @@ public partial class MainViewModel(
     [ObservableProperty]
     public partial string NewGroupName { get; set; } = string.Empty;
 
+    [ObservableProperty]
+    public partial bool HasHiddenAccounts { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasArchivedAccounts { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsHiddenSectionExpanded { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsArchivedSectionExpanded { get; set; }
+
     public bool IsNotAddingGroup => !IsAddingGroup;
 
     public string NetWealthDisplay => $"{NetWealth:N2}";
@@ -50,7 +65,9 @@ public partial class MainViewModel(
     [ObservableProperty]
     public partial string? Error { get; set; }
 
-    public ObservableCollection<AccountGroupViewModel> Groups { get; } = [];
+    public ObservableCollection<AccountGroupViewModel>  Groups          { get; } = [];
+    public ObservableCollection<AccountRowViewModel>    HiddenAccounts  { get; } = [];
+    public ObservableCollection<AccountRowViewModel>    ArchivedAccounts { get; } = [];
 
     [RelayCommand]
     private void OpenAddAccount()
@@ -73,19 +90,10 @@ public partial class MainViewModel(
     private void SelectAccount(AccountRowViewModel account) => SelectedAccount = account;
 
     [RelayCommand]
-    private async Task DeleteAccountAsync(AccountRowViewModel accountRow)
+    private async Task DeleteAccountAsync(AccountRowViewModel row)
     {
         Error = null;
-        var result = await _accountAgent.DeleteAccountAsync(new Account
-        {
-            Id = accountRow.Id,
-            Name = accountRow.Name,
-            Currency = new Currency { Code = accountRow.CurrencyCode },
-            InitialBalance = accountRow.Balance,
-            Color = accountRow.Color,
-            Icon = accountRow.Icon,
-            IsHidden = accountRow.IsHidden,
-        });
+        var result = await _accountAgent.DeleteAccountAsync(ToAccount(row));
         if (result.IsSuccess)
             await LoadAsync();
         else
@@ -93,10 +101,10 @@ public partial class MainViewModel(
     }
 
     [RelayCommand]
-    private async Task OpenEditAccountAsync(AccountRowViewModel accountRow)
+    private async Task OpenEditAccountAsync(AccountRowViewModel row)
     {
         Error = null;
-        var result = await _accountAgent.FetchAccountByIdAsync(accountRow.Id);
+        var result = await _accountAgent.FetchAccountByIdAsync(row.Id);
         if (!result.IsSuccess || result.Value is null) return;
 
         ActiveOverlay = new AddEditAccountViewModel(
@@ -107,6 +115,48 @@ public partial class MainViewModel(
             _availableCurrencies,
             result.Value);
     }
+
+    [RelayCommand]
+    private async Task HideAccountAsync(AccountRowViewModel row)
+    {
+        Error = null;
+        var result = await _accountAgent.UpdateAccountAsync(ToAccount(row) with { IsHidden = true });
+        if (result.IsSuccess) await LoadAsync();
+        else Error = "Failed to hide account. Please try again.";
+    }
+
+    [RelayCommand]
+    private async Task UnhideAccountAsync(AccountRowViewModel row)
+    {
+        Error = null;
+        var result = await _accountAgent.UpdateAccountAsync(ToAccount(row) with { IsHidden = false });
+        if (result.IsSuccess) await LoadAsync();
+        else Error = "Failed to show account. Please try again.";
+    }
+
+    [RelayCommand]
+    private async Task ArchiveAccountAsync(AccountRowViewModel row)
+    {
+        Error = null;
+        var result = await _accountAgent.UpdateAccountAsync(ToAccount(row) with { IsArchived = true });
+        if (result.IsSuccess) await LoadAsync();
+        else Error = "Failed to archive account. Please try again.";
+    }
+
+    [RelayCommand]
+    private async Task UnarchiveAccountAsync(AccountRowViewModel row)
+    {
+        Error = null;
+        var result = await _accountAgent.UpdateAccountAsync(ToAccount(row) with { IsArchived = false });
+        if (result.IsSuccess) await LoadAsync();
+        else Error = "Failed to unarchive account. Please try again.";
+    }
+
+    [RelayCommand]
+    private void ToggleHiddenSection() => IsHiddenSectionExpanded = !IsHiddenSectionExpanded;
+
+    [RelayCommand]
+    private void ToggleArchivedSection() => IsArchivedSectionExpanded = !IsArchivedSectionExpanded;
 
     [RelayCommand]
     private void StartAddGroup()
@@ -159,24 +209,74 @@ public partial class MainViewModel(
         var dbGroups = groupsResult.IsSuccess ? groupsResult.Value! : [];
         _availableGroups = dbGroups;
 
-        var accountsByGroup = accounts.ToLookup(a => a.Group?.Id);
+        var activeAccounts   = accounts.Where(a => !a.IsHidden && !a.IsArchived).ToList();
+        var hiddenAccounts   = accounts.Where(a => a.IsHidden).ToList();
+        var archivedAccounts = accounts.Where(a => a.IsArchived && !a.IsHidden).ToList();
+
+        var activeByGroup = activeAccounts.ToLookup(a => a.Group?.Id);
+
+        // First load: read from file. Subsequent loads: use current in-memory state.
+        bool isFirstLoad = Groups.Count == 0;
+        HashSet<Guid> collapsedGroupIds;
+        if (isFirstLoad)
+        {
+            var prefs = _uiPrefsStore.Load();
+            collapsedGroupIds         = prefs.CollapsedGroupIds;
+            IsHiddenSectionExpanded   = prefs.IsHiddenSectionExpanded;
+            IsArchivedSectionExpanded = prefs.IsArchivedSectionExpanded;
+        }
+        else
+        {
+            collapsedGroupIds = Groups
+                .Where(g => !g.IsExpanded)
+                .Select(g => g.Id)
+                .ToHashSet();
+        }
+
+        var previouslyHadHidden   = HasHiddenAccounts;
+        var previouslyHadArchived = HasArchivedAccounts;
 
         Groups.Clear();
 
         var ungrouped = new AccountGroupViewModel { Id = Guid.Empty, Name = "Ungrouped" };
-        foreach (var account in accountsByGroup[null])
+        ungrouped.IsExpanded = !collapsedGroupIds.Contains(Guid.Empty);
+        ungrouped.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(AccountGroupViewModel.IsExpanded))
+                SaveUiPreferences();
+        };
+        foreach (var account in activeByGroup[null].OrderBy(a => a.SortOrder))
             ungrouped.Accounts.Add(ToRow(account));
         Groups.Add(ungrouped);
 
         foreach (var group in dbGroups.OrderBy(g => g.SortOrder).ThenBy(g => g.Name))
         {
             var vm = CreateGroupVm(group);
-            foreach (var account in accountsByGroup[group.Id])
+            vm.IsExpanded = !collapsedGroupIds.Contains(group.Id);
+            foreach (var account in activeByGroup[group.Id].OrderBy(a => a.SortOrder))
                 vm.Accounts.Add(ToRow(account));
             Groups.Add(vm);
         }
 
-        NetWealth = accounts.Sum(a => a.InitialBalance);
+        HiddenAccounts.Clear();
+        foreach (var account in hiddenAccounts.OrderBy(a => a.SortOrder))
+            HiddenAccounts.Add(ToRow(account));
+
+        ArchivedAccounts.Clear();
+        foreach (var account in archivedAccounts.OrderBy(a => a.SortOrder))
+            ArchivedAccounts.Add(ToRow(account));
+
+        HasHiddenAccounts   = HiddenAccounts.Count  > 0;
+        HasArchivedAccounts = ArchivedAccounts.Count > 0;
+
+        // Auto-expand section only the first time an account lands there (not on startup)
+        if (!isFirstLoad)
+        {
+            if (!previouslyHadHidden   && HasHiddenAccounts)   IsHiddenSectionExpanded   = true;
+            if (!previouslyHadArchived && HasArchivedAccounts) IsArchivedSectionExpanded = true;
+        }
+
+        NetWealth = accounts.Where(a => !a.IsArchived).Sum(a => a.InitialBalance);
     }
 
     private AccountGroupViewModel CreateGroupVm(AccountGroup group)
@@ -184,7 +284,25 @@ public partial class MainViewModel(
         var vm = new AccountGroupViewModel { Id = group.Id, Name = group.Name };
         vm.OnRenameConfirmed = (g, name) => _ = RenameGroupAsync(g, name);
         vm.OnDeleteRequested = g => _ = DeleteGroupAsync(g);
+        vm.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(AccountGroupViewModel.IsExpanded))
+                SaveUiPreferences();
+        };
         return vm;
+    }
+
+    partial void OnIsHiddenSectionExpandedChanged(bool value)   => SaveUiPreferences();
+    partial void OnIsArchivedSectionExpandedChanged(bool value) => SaveUiPreferences();
+
+    private void SaveUiPreferences()
+    {
+        _uiPrefsStore.Save(new UiPreferences
+        {
+            CollapsedGroupIds         = Groups.Where(g => !g.IsExpanded).Select(g => g.Id).ToHashSet(),
+            IsHiddenSectionExpanded   = IsHiddenSectionExpanded,
+            IsArchivedSectionExpanded = IsArchivedSectionExpanded,
+        });
     }
 
     private async Task RenameGroupAsync(AccountGroupViewModel vm, string newName)
@@ -211,16 +329,47 @@ public partial class MainViewModel(
     {
         var row = new AccountRowViewModel
         {
-            Id = account.Id,
-            Name = account.Name,
+            Id           = account.Id,
+            Name         = account.Name,
             CurrencyCode = account.Currency.Code,
-            Balance = account.InitialBalance,
-            Icon = account.Icon,
-            Color = account.Color,
-            IsHidden = account.IsHidden,
+            Balance      = account.InitialBalance,
+            Icon         = account.Icon,
+            Color        = account.Color,
+            IsHidden     = account.IsHidden,
+            IsArchived   = account.IsArchived,
+            SortOrder    = account.SortOrder,
+            GroupId      = account.Group?.Id,
         };
-        row.EditCommand   = new RelayCommand(() => OpenEditAccountCommand.Execute(row));
-        row.DeleteCommand = new RelayCommand(() => DeleteAccountCommand.Execute(row));
+        row.EditCommand      = new RelayCommand(() => OpenEditAccountCommand.Execute(row));
+        row.DeleteCommand    = new RelayCommand(() => DeleteAccountCommand.Execute(row));
+        row.HideCommand      = new RelayCommand(() => HideAccountCommand.Execute(row));
+        row.UnhideCommand    = new RelayCommand(() => UnhideAccountCommand.Execute(row));
+        row.ArchiveCommand   = new RelayCommand(() => ArchiveAccountCommand.Execute(row));
+        row.UnarchiveCommand = new RelayCommand(() => UnarchiveAccountCommand.Execute(row));
         return row;
     }
+
+    public async Task ReorderGroupAccountsAsync(IReadOnlyList<AccountRowViewModel> reordered)
+    {
+        var accounts = reordered
+            .Select((row, idx) => ToAccount(row) with { SortOrder = idx })
+            .ToList();
+        var result = await _accountAgent.ReorderAccountsAsync(accounts);
+        if (result.IsSuccess) await LoadAsync();
+        else Error = "Failed to reorder accounts. Please try again.";
+    }
+
+    private static Account ToAccount(AccountRowViewModel row) => new()
+    {
+        Id             = row.Id,
+        Name           = row.Name,
+        Currency       = new Currency { Code = row.CurrencyCode },
+        InitialBalance = row.Balance,
+        Color          = row.Color,
+        Icon           = row.Icon,
+        IsHidden       = row.IsHidden,
+        IsArchived     = row.IsArchived,
+        SortOrder      = row.SortOrder,
+        Group          = row.GroupId.HasValue ? new AccountGroup { Id = row.GroupId.Value } : null,
+    };
 }

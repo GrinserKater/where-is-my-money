@@ -4,15 +4,23 @@ namespace WhereIsMyMoney.Desktop.ViewModels;
 
 public class AccountRowViewModel : ViewModelBase
 {
-    public required Guid Id { get; init; }
-    public required string Name { get; init; }
-    public required string CurrencyCode { get; init; }
-    public required decimal Balance { get; init; }
-    public string? Color { get; init; }
-    public string? Icon { get; init; }
-    public bool IsHidden { get; init; }
-    public ICommand? EditCommand { get; set; }
-    public ICommand? DeleteCommand { get; set; }
+    public required Guid    Id           { get; init; }
+    public required string  Name         { get; init; }
+    public required string  CurrencyCode { get; init; }
+    public required decimal Balance      { get; init; }
+    public string? Color      { get; init; }
+    public string? Icon       { get; init; }
+    public bool    IsHidden   { get; init; }
+    public bool    IsArchived { get; init; }
+    public int     SortOrder  { get; init; }
+    public Guid?   GroupId    { get; init; }
+
+    public ICommand? EditCommand      { get; set; }
+    public ICommand? DeleteCommand    { get; set; }
+    public ICommand? HideCommand      { get; set; }
+    public ICommand? UnhideCommand    { get; set; }
+    public ICommand? ArchiveCommand   { get; set; }
+    public ICommand? UnarchiveCommand { get; set; }
 
     private static readonly HashSet<string> PredefinedIcons = ["card", "house", "person", "apps"];
     public bool IconIsNone   => Icon is null;
