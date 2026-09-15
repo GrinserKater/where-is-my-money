@@ -1,0 +1,28 @@
+namespace WhereIsMyMoney.Persistence.Entities;
+
+public class TransactionEntity
+{
+    public Guid           Id                     { get; set; }
+    public Guid           AccountId              { get; set; }
+    public string         Type                   { get; set; } = string.Empty;
+    public decimal        Amount                 { get; set; }
+    public decimal        ConvertedAmount        { get; set; }
+    public string         CurrencyCode           { get; set; } = string.Empty;
+    public string         AccountCurrencyCode    { get; set; } = string.Empty;
+    public decimal        ExchangeRate           { get; set; } = 1m;
+    public string?        Description            { get; set; }
+    public string?        Note                   { get; set; }
+    public DateTimeOffset TransactionDate        { get; set; }
+    public long           TransactionDateTicks   { get; set; }
+    public Guid?          LinkedTransactionId    { get; set; }
+    public Guid?          CategoryId             { get; set; }
+    public Guid?          PayeeId                { get; set; }
+    public string?        Color                  { get; set; }
+    public bool           IsScheduled            { get; set; }
+    public bool           ApplyAtTransactionDate { get; set; }
+    public DateTimeOffset CreatedAt              { get; set; }
+    public DateTimeOffset UpdatedAt              { get; set; }
+
+    public AccountEntity  Account  { get; set; } = null!;
+    public CurrencyEntity Currency { get; set; } = null!;
+}

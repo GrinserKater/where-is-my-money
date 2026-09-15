@@ -5,9 +5,10 @@ namespace WhereIsMyMoney.Persistence;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
-    public DbSet<CurrencyEntity> Currencies => Set<CurrencyEntity>();
+    public DbSet<CurrencyEntity>     Currencies    => Set<CurrencyEntity>();
     public DbSet<AccountGroupEntity> AccountGroups => Set<AccountGroupEntity>();
-    public DbSet<AccountEntity> Accounts => Set<AccountEntity>();
+    public DbSet<AccountEntity>      Accounts      => Set<AccountEntity>();
+    public DbSet<TransactionEntity>  Transactions  => Set<TransactionEntity>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

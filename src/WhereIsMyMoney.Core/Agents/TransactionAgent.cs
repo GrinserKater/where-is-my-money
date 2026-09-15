@@ -1,0 +1,64 @@
+using WhereIsMyMoney.Core.Mapping;
+using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Persistence.Repositories;
+using WhereIsMyMoney.Shared.Results;
+
+namespace WhereIsMyMoney.Core.Agents;
+
+public class TransactionAgent(TransactionRepository repository) : ITransactionAgent
+{
+    public async Task<Result<IReadOnlyList<Transaction>>> FetchByAccountAsync(Guid accountId)
+    {
+        var result = await repository.FetchByAccountAsync(accountId);
+        if (!result.IsSuccess)
+            return Result<IReadOnlyList<Transaction>>.Failure(result.Error!);
+        return Result<IReadOnlyList<Transaction>>.Success(
+            result.Value!.Select(e => e.ToModel()).ToList());
+    }
+
+    public async Task<Result<IReadOnlyList<Transaction>>> FetchPagedByAccountAsync(
+        Guid accountId, int skip, int take)
+    {
+        var result = await repository.FetchPagedByAccountAsync(accountId, skip, take);
+        if (!result.IsSuccess)
+            return Result<IReadOnlyList<Transaction>>.Failure(result.Error!);
+        return Result<IReadOnlyList<Transaction>>.Success(
+            result.Value!.Select(e => e.ToModel()).ToList());
+    }
+
+    public async Task<Result<Transaction?>> FetchByIdAsync(Guid id)
+    {
+        var result = await repository.FetchByIdWithCurrencyAsync(id);
+        if (!result.IsSuccess)
+            return Result<Transaction?>.Failure(result.Error!);
+        return Result<Transaction?>.Success(result.Value?.ToModel());
+    }
+
+    public async Task<Result> AddAsync(Transaction transaction) =>
+        await repository.AddAsync(transaction.ToEntity());
+
+    public async Task<Result> UpdateAsync(Transaction transaction) =>
+        await repository.UpdateAsync((transaction with { UpdatedAt = DateTimeOffset.UtcNow }).ToEntity());
+
+    public async Task<Result> DeleteAsync(Transaction transaction)
+    {
+        if (transaction.LinkedTransactionId.HasValue)
+        {
+            var linked = await repository.GetByIdAsync(
+                t => t.Id == transaction.LinkedTransactionId.Value);
+            if (linked.IsSuccess && linked.Value is not null)
+            {
+                var deleteLinked = await repository.DeleteAsync(linked.Value);
+                if (!deleteLinked.IsSuccess) return deleteLinked;
+            }
+        }
+        return await repository.DeleteAsync(transaction.ToEntity());
+    }
+
+    public async Task<Result> AddTransferAsync(Transaction debit, Transaction credit)
+    {
+        var addDebit = await repository.AddAsync(debit.ToEntity());
+        if (!addDebit.IsSuccess) return addDebit;
+        return await repository.AddAsync(credit.ToEntity());
+    }
+}
