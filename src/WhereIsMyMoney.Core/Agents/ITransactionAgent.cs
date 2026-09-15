@@ -1,0 +1,15 @@
+using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Shared.Results;
+
+namespace WhereIsMyMoney.Core.Agents;
+
+public interface ITransactionAgent
+{
+    Task<Result<IReadOnlyList<Transaction>>> FetchByAccountAsync(Guid accountId);
+    Task<Result<IReadOnlyList<Transaction>>> FetchPagedByAccountAsync(Guid accountId, int skip, int take);
+    Task<Result<Transaction?>>               FetchByIdAsync(Guid id);
+    Task<Result>                             AddAsync(Transaction transaction);
+    Task<Result>                             UpdateAsync(Transaction transaction);
+    Task<Result>                             DeleteAsync(Transaction transaction);
+    Task<Result>                             AddTransferAsync(Transaction debit, Transaction credit);
+}

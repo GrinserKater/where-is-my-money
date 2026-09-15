@@ -1,0 +1,26 @@
+namespace WhereIsMyMoney.Core.Models;
+
+public record Transaction
+{
+    public static readonly Transaction Empty = new();
+
+    public Guid            Id                     { get; init; }
+    public Guid            AccountId              { get; init; }
+    public TransactionType Type                   { get; init; }
+    public decimal         Amount                 { get; init; }
+    public decimal         ConvertedAmount        { get; init; }
+    public Currency        Currency               { get; init; } = Currency.Empty;
+    public string          AccountCurrencyCode    { get; init; } = string.Empty;
+    public decimal         ExchangeRate           { get; init; } = 1m;
+    public string?         Description            { get; init; }
+    public string?         Note                   { get; init; }
+    public DateTimeOffset  TransactionDate        { get; init; }
+    public Guid?           LinkedTransactionId    { get; init; }
+    public Guid?           CategoryId             { get; init; }
+    public Guid?           PayeeId                { get; init; }
+    public string?         Color                  { get; init; }
+    public bool            IsScheduled            { get; init; }
+    public bool            ApplyAtTransactionDate { get; init; }
+    public DateTimeOffset  CreatedAt              { get; init; }
+    public DateTimeOffset  UpdatedAt              { get; init; }
+}

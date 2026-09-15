@@ -103,6 +103,89 @@ namespace WhereIsMyMoney.Persistence.Migrations
                     b.ToTable("Currencies");
                 });
 
+            modelBuilder.Entity("WhereIsMyMoney.Persistence.Entities.TransactionEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AccountCurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("ApplyAtTransactionDate")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Color")
+                        .HasMaxLength(7)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("ConvertedAmount")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(512)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("ExchangeRate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsScheduled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("LinkedTransactionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(2048)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("PayeeId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("TransactionDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("TransactionDateTicks")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("CurrencyCode");
+
+                    b.ToTable("Transactions", t =>
+                        {
+                            t.HasCheckConstraint("CK_Transactions_Type", "Type IN ('Income', 'Expense', 'Transfer', 'BalanceAdjustment')");
+                        });
+                });
+
             modelBuilder.Entity("WhereIsMyMoney.Persistence.Entities.AccountEntity", b =>
                 {
                     b.HasOne("WhereIsMyMoney.Persistence.Entities.CurrencyEntity", "Currency")
@@ -119,6 +202,25 @@ namespace WhereIsMyMoney.Persistence.Migrations
                     b.Navigation("Currency");
 
                     b.Navigation("Group");
+                });
+
+            modelBuilder.Entity("WhereIsMyMoney.Persistence.Entities.TransactionEntity", b =>
+                {
+                    b.HasOne("WhereIsMyMoney.Persistence.Entities.AccountEntity", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WhereIsMyMoney.Persistence.Entities.CurrencyEntity", "Currency")
+                        .WithMany()
+                        .HasForeignKey("CurrencyCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+
+                    b.Navigation("Currency");
                 });
 
             modelBuilder.Entity("WhereIsMyMoney.Persistence.Entities.AccountGroupEntity", b =>

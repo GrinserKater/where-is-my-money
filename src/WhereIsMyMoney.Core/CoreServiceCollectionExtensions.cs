@@ -15,6 +15,7 @@ public static class CoreServiceCollectionExtensions
             services.AddScoped<IAccountAgent, AccountAgent>();
             services.AddScoped<IAccountGroupAgent, AccountGroupAgent>();
             services.AddScoped<ICurrencyAgent, CurrencyAgent>();
+            services.AddScoped<ITransactionAgent, TransactionAgent>();
 
             return services;
         }

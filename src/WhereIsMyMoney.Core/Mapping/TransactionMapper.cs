@@ -1,0 +1,60 @@
+using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Persistence.Entities;
+
+namespace WhereIsMyMoney.Core.Mapping;
+
+public static class TransactionMapper
+{
+    extension(TransactionEntity entity)
+    {
+        public Transaction ToModel() => new()
+        {
+            Id                     = entity.Id,
+            AccountId              = entity.AccountId,
+            Type                   = Enum.Parse<TransactionType>(entity.Type),
+            Amount                 = entity.Amount,
+            ConvertedAmount        = entity.ConvertedAmount,
+            Currency               = entity.Currency.ToModel(),
+            AccountCurrencyCode    = entity.AccountCurrencyCode,
+            ExchangeRate           = entity.ExchangeRate,
+            Description            = entity.Description,
+            Note                   = entity.Note,
+            TransactionDate        = entity.TransactionDate,
+            LinkedTransactionId    = entity.LinkedTransactionId,
+            CategoryId             = entity.CategoryId,
+            PayeeId                = entity.PayeeId,
+            Color                  = entity.Color,
+            IsScheduled            = entity.IsScheduled,
+            ApplyAtTransactionDate = entity.ApplyAtTransactionDate,
+            CreatedAt              = entity.CreatedAt,
+            UpdatedAt              = entity.UpdatedAt,
+        };
+    }
+
+    extension(Transaction model)
+    {
+        public TransactionEntity ToEntity() => new()
+        {
+            Id                     = model.Id,
+            AccountId              = model.AccountId,
+            Type                   = model.Type.ToString(),
+            Amount                 = model.Amount,
+            ConvertedAmount        = model.ConvertedAmount,
+            CurrencyCode           = model.Currency.Code,
+            AccountCurrencyCode    = model.AccountCurrencyCode,
+            ExchangeRate           = model.ExchangeRate,
+            Description            = model.Description,
+            Note                   = model.Note,
+            TransactionDate        = model.TransactionDate,
+            TransactionDateTicks   = model.TransactionDate.UtcTicks,
+            LinkedTransactionId    = model.LinkedTransactionId,
+            CategoryId             = model.CategoryId,
+            PayeeId                = model.PayeeId,
+            Color                  = model.Color,
+            IsScheduled            = model.IsScheduled,
+            ApplyAtTransactionDate = model.ApplyAtTransactionDate,
+            CreatedAt              = model.CreatedAt,
+            UpdatedAt              = model.UpdatedAt,
+        };
+    }
+}
