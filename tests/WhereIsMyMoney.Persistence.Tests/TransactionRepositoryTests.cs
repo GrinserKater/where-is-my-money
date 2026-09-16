@@ -57,6 +57,7 @@ public class TransactionRepositoryTests : IDisposable
             ExchangeRate         = 1m,
             TransactionDate      = txDate,
             TransactionDateTicks = txDate.UtcTicks,
+            IsDebit              = false,
             CreatedAt            = DateTimeOffset.UtcNow,
             UpdatedAt            = DateTimeOffset.UtcNow,
         };

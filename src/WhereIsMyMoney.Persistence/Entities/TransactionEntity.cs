@@ -18,6 +18,7 @@ public class TransactionEntity
     public Guid?          CategoryId             { get; set; }
     public Guid?          PayeeId                { get; set; }
     public string?        Color                  { get; set; }
+    public bool           IsDebit                { get; set; }
     public bool           IsScheduled            { get; set; }
     public bool           ApplyAtTransactionDate { get; set; }
     public DateTimeOffset CreatedAt              { get; set; }

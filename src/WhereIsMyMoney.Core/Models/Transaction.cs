@@ -19,6 +19,7 @@ public record Transaction
     public Guid?           CategoryId             { get; init; }
     public Guid?           PayeeId                { get; init; }
     public string?         Color                  { get; init; }
+    public bool            IsDebit                { get; init; }
     public bool            IsScheduled            { get; init; }
     public bool            ApplyAtTransactionDate { get; init; }
     public DateTimeOffset  CreatedAt              { get; init; }

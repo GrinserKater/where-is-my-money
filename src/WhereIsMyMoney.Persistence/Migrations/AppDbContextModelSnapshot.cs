@@ -147,6 +147,9 @@ namespace WhereIsMyMoney.Persistence.Migrations
                     b.Property<decimal>("ExchangeRate")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsDebit")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsScheduled")
                         .HasColumnType("INTEGER");
 
