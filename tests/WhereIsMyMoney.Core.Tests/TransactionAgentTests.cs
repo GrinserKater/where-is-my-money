@@ -49,7 +49,8 @@ public class TransactionAgentTests : IDisposable
         TransactionType type      = TransactionType.Income,
         DateTimeOffset? date      = null,
         Guid?           accountId = null,
-        Guid?           linkedId  = null) => new()
+        Guid?           linkedId  = null,
+        bool?           isDebit   = null) => new()
     {
         Id                  = Guid.CreateVersion7(),
         AccountId           = accountId ?? _accountId,
@@ -61,6 +62,7 @@ public class TransactionAgentTests : IDisposable
         ExchangeRate        = 1m,
         TransactionDate     = date ?? DateTimeOffset.UtcNow,
         LinkedTransactionId = linkedId,
+        IsDebit             = isDebit ?? (type == TransactionType.Expense),
         CreatedAt           = DateTimeOffset.UtcNow,
         UpdatedAt           = DateTimeOffset.UtcNow,
     };
@@ -182,8 +184,8 @@ public class TransactionAgentTests : IDisposable
     {
         var debitId  = Guid.CreateVersion7();
         var creditId = Guid.CreateVersion7();
-        var debit    = BuildTransaction(TransactionType.Transfer, linkedId: creditId) with { Id = debitId };
-        var credit   = BuildTransaction(TransactionType.Transfer, linkedId: debitId,  accountId: _otherAccountId) with { Id = creditId };
+        var debit    = BuildTransaction(TransactionType.Transfer, linkedId: creditId, isDebit: true)  with { Id = debitId };
+        var credit   = BuildTransaction(TransactionType.Transfer, linkedId: debitId,  accountId: _otherAccountId, isDebit: false) with { Id = creditId };
 
         var result = await _agent.AddTransferAsync(debit, credit);
 
@@ -200,8 +202,8 @@ public class TransactionAgentTests : IDisposable
     {
         var debitId  = Guid.CreateVersion7();
         var creditId = Guid.CreateVersion7();
-        var debit    = BuildTransaction(TransactionType.Transfer, linkedId: creditId) with { Id = debitId };
-        var credit   = BuildTransaction(TransactionType.Transfer, linkedId: debitId,  accountId: _otherAccountId) with { Id = creditId };
+        var debit    = BuildTransaction(TransactionType.Transfer, linkedId: creditId, isDebit: true)  with { Id = debitId };
+        var credit   = BuildTransaction(TransactionType.Transfer, linkedId: debitId,  accountId: _otherAccountId, isDebit: false) with { Id = creditId };
         await _agent.AddTransferAsync(debit, credit);
         _context.ChangeTracker.Clear();
 

@@ -10,11 +10,13 @@ namespace WhereIsMyMoney.Desktop.ViewModels;
 public partial class MainViewModel(
     IAccountAgent accountAgent,
     IAccountGroupAgent groupAgent,
-    ICurrencyAgent currencyAgent) : ViewModelBase
+    ICurrencyAgent currencyAgent,
+    ITransactionAgent transactionAgent) : ViewModelBase
 {
-    private readonly IAccountAgent      _accountAgent  = accountAgent;
-    private readonly IAccountGroupAgent _groupAgent    = groupAgent;
-    private readonly ICurrencyAgent     _currencyAgent = currencyAgent;
+    private readonly IAccountAgent      _accountAgent      = accountAgent;
+    private readonly IAccountGroupAgent _groupAgent        = groupAgent;
+    private readonly ICurrencyAgent     _currencyAgent     = currencyAgent;
+    private readonly ITransactionAgent  _transactionAgent  = transactionAgent;
 
     private IReadOnlyList<Currency>     _availableCurrencies = [];
     private IReadOnlyList<AccountGroup> _availableGroups     = [];
@@ -87,7 +89,16 @@ public partial class MainViewModel(
     private void ToggleNetWealthVisibility() => IsNetWealthVisible = !IsNetWealthVisible;
 
     [RelayCommand]
-    private void SelectAccount(AccountRowViewModel account) => SelectedAccount = account;
+    private async Task SelectAccount(AccountRowViewModel account)
+    {
+        SelectedAccount = account;
+        var page = new TransactionListViewModel(
+            account.Id, account.Name, account.CurrencyCode,
+            account.Balance, account.IsArchived,
+            _transactionAgent);
+        CurrentPage = page;
+        await page.LoadAsync();
+    }
 
     [RelayCommand]
     private async Task DeleteAccountAsync(AccountRowViewModel row)
@@ -277,6 +288,16 @@ public partial class MainViewModel(
         }
 
         NetWealth = accounts.Where(a => !a.IsArchived).Sum(a => a.InitialBalance);
+
+        if (SelectedAccount is not null && CurrentPage is TransactionListViewModel)
+        {
+            var id       = SelectedAccount.Id;
+            var freshRow = Groups.SelectMany(g => g.Accounts).FirstOrDefault(r => r.Id == id)
+                           ?? HiddenAccounts.FirstOrDefault(r => r.Id == id)
+                           ?? ArchivedAccounts.FirstOrDefault(r => r.Id == id);
+            if (freshRow is not null)
+                await SelectAccount(freshRow);
+        }
     }
 
     private AccountGroupViewModel CreateGroupVm(AccountGroup group)
