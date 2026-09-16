@@ -416,7 +416,9 @@
                                         HorizontalContentAlignment="Stretch"
                                         CornerRadius="8" Cursor="Hand"
                                         Opacity="0.5"
-                                        ToolTip.Tip="{Binding Name}">
+                                        ToolTip.Tip="{Binding Name}"
+                                        Command="{Binding $parent[UserControl].DataContext.SelectAccountCommand}"
+                                        CommandParameter="{Binding}">
                                     <Button.ContextMenu>
                                         <ContextMenu>
                                             <MenuItem Header="Unarchive"

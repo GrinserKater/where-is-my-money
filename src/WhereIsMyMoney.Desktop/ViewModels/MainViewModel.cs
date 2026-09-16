@@ -288,6 +288,16 @@ public partial class MainViewModel(
         }
 
         NetWealth = accounts.Where(a => !a.IsArchived).Sum(a => a.InitialBalance);
+
+        if (SelectedAccount is not null && CurrentPage is TransactionListViewModel)
+        {
+            var id       = SelectedAccount.Id;
+            var freshRow = Groups.SelectMany(g => g.Accounts).FirstOrDefault(r => r.Id == id)
+                           ?? HiddenAccounts.FirstOrDefault(r => r.Id == id)
+                           ?? ArchivedAccounts.FirstOrDefault(r => r.Id == id);
+            if (freshRow is not null)
+                await SelectAccount(freshRow);
+        }
     }
 
     private AccountGroupViewModel CreateGroupVm(AccountGroup group)
