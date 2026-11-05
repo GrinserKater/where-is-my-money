@@ -1,9 +1,12 @@
+using System.Windows.Input;
 using WhereIsMyMoney.Core.Models;
 
 namespace WhereIsMyMoney.Desktop.ViewModels;
 
 public class TransactionRowViewModel : ViewModelBase
 {
+    public Guid        Id                  { get; }
+    public Transaction OriginalTransaction { get; }
     public string DateDisplay    { get; }
     public string Description    { get; }
     public string AmountDisplay  { get; }
@@ -12,8 +15,12 @@ public class TransactionRowViewModel : ViewModelBase
     public string TypeColor      { get; }
     public string TypeBackground { get; }
 
+    public ICommand? DeleteCommand { get; set; }
+
     public TransactionRowViewModel(Transaction tx, string accountCurrencyCode)
     {
+        Id                  = tx.Id;
+        OriginalTransaction = tx;
         DateDisplay    = tx.TransactionDate.LocalDateTime.ToString("dd MMM yyyy");
         Description    = tx.Description ?? string.Empty;
         AmountDisplay  = $"{(tx.IsDebit ? "-" : "+")}{tx.ConvertedAmount:N2} {accountCurrencyCode}";

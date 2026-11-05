@@ -91,11 +91,13 @@ public partial class MainViewModel(
     [RelayCommand]
     private async Task SelectAccount(AccountRowViewModel account)
     {
+        ActiveOverlay = null;
         SelectedAccount = account;
         var page = new TransactionListViewModel(
             account.Id, account.Name, account.CurrencyCode,
             account.InitialBalance, account.IsArchived,
             _transactionAgent, _currencyAgent,
+            showOverlay: vm => ActiveOverlay = vm,
             onDataChanged: balance => { if (SelectedAccount is not null) SelectedAccount.Balance = balance; });
         CurrentPage = page;
         await page.LoadAsync();

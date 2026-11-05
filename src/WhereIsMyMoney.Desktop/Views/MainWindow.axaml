@@ -16,6 +16,10 @@
         <vm:MainViewModel />
     </Design.DataContext>
 
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding CloseOverlayCommand}"/>
+    </Window.KeyBindings>
+
     <Panel>
         <!-- Main layout -->
         <Grid ColumnDefinitions="260,*">

@@ -1,12 +1,17 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
+             xmlns:converters="using:Avalonia.Data.Converters"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
              x:Class="WhereIsMyMoney.Desktop.Views.TransactionListView"
              x:DataType="vm:TransactionListViewModel"
              Background="#141417">
+
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoDeleteCommand}"/>
+    </UserControl.KeyBindings>
 
     <Panel>
 
@@ -74,7 +79,14 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:TransactionRowViewModel}">
                                 <Border Margin="0,2" Padding="14,12" CornerRadius="10"
-                                        Background="#1A1A24">
+                                        Background="#1A1A24" Classes="txRow">
+                                    <Border.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Delete transaction"
+                                                      Command="{Binding DeleteCommand}"
+                                                      Foreground="#EF5350"/>
+                                        </ContextMenu>
+                                    </Border.ContextMenu>
                                     <Grid ColumnDefinitions="56,*,Auto">
 
                                         <!-- Type badge + date -->
@@ -103,13 +115,25 @@
                                                    VerticalAlignment="Center"
                                                    Margin="14,0,12,0"/>
 
-                                        <!-- Amount -->
-                                        <TextBlock Grid.Column="2"
-                                                   Text="{Binding AmountDisplay}"
-                                                   FontSize="13.5" FontWeight="SemiBold"
-                                                   Foreground="{Binding AmountColor}"
-                                                   VerticalAlignment="Center"
-                                                   HorizontalAlignment="Right"/>
+                                        <!-- Amount + menu button -->
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding AmountDisplay}"
+                                                       FontSize="13.5" FontWeight="SemiBold"
+                                                       Foreground="{Binding AmountColor}"
+                                                       VerticalAlignment="Center"/>
+                                            <Button Width="34" Height="34" Padding="0"
+                                                    Background="Transparent" BorderThickness="0"
+                                                    CornerRadius="6" Cursor="Hand"
+                                                    HorizontalContentAlignment="Center"
+                                                    VerticalContentAlignment="Center"
+                                                    Click="OnMenuButtonClick"
+                                                    IsVisible="{Binding DeleteCommand, Converter={x:Static converters:ObjectConverters.IsNotNull}}">
+                                                <TextBlock Text="···" FontSize="18"
+                                                           Foreground="#6A6A80"
+                                                           VerticalAlignment="Center"/>
+                                            </Button>
+                                        </StackPanel>
 
                                     </Grid>
                                 </Border>
@@ -121,17 +145,6 @@
             </Grid>
 
         </Grid>
-
-        <!-- Overlay -->
-        <Panel IsVisible="{Binding IsOverlayVisible}"
-               Background="#A0000000">
-            <ScrollViewer HorizontalScrollBarVisibility="Disabled"
-                          VerticalScrollBarVisibility="Auto">
-                <ContentControl Content="{Binding ActiveOverlay}"
-                                HorizontalAlignment="Center"
-                                Margin="0,28,0,28"/>
-            </ScrollViewer>
-        </Panel>
 
     </Panel>
 
