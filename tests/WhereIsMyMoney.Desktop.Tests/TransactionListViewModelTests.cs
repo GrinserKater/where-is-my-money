@@ -59,8 +59,14 @@ public class TransactionListViewModelTests : IDisposable
         UpdatedAt           = DateTimeOffset.UtcNow,
     };
 
-    private TransactionListViewModel CreateVm(decimal initialBalance = 0m, bool isArchived = false) =>
-        new(_accountId, "Main", "EUR", initialBalance, isArchived, _agent, null!, showOverlay: _ => { });
+    private TransactionListViewModel CreateVm(
+        decimal initialBalance = 0m,
+        bool isArchived = false,
+        Action<ViewModelBase?>? showOverlay = null,
+        Action<decimal>? onDataChanged = null) =>
+        new(_accountId, "Main", "EUR", initialBalance, isArchived, _agent, null!,
+            showOverlay: showOverlay ?? (_ => { }),
+            onDataChanged: onDataChanged);
 
     [Fact]
     public async Task LoadAsync_SetsIsEmpty_WhenNoTransactions()
@@ -105,5 +111,143 @@ public class TransactionListViewModelTests : IDisposable
     {
         Assert.True(CreateVm(isArchived: true).IsReadOnly);
         Assert.False(CreateVm(isArchived: false).IsReadOnly);
+    }
+
+    [Fact]
+    public async Task LoadAsync_NonArchivedAccount_SetsDeleteCommandOnRows()
+    {
+        await _agent.AddAsync(BuildTransaction());
+        _context.ChangeTracker.Clear();
+
+        var vm = CreateVm();
+        await vm.LoadAsync();
+
+        Assert.All(vm.Transactions, row => Assert.NotNull(row.DeleteCommand));
+    }
+
+    [Fact]
+    public async Task LoadAsync_ArchivedAccount_DeleteCommandIsNullOnRows()
+    {
+        await _agent.AddAsync(BuildTransaction());
+        _context.ChangeTracker.Clear();
+
+        var vm = CreateVm(isArchived: true);
+        await vm.LoadAsync();
+
+        Assert.All(vm.Transactions, row => Assert.Null(row.DeleteCommand));
+    }
+
+    [Fact]
+    public async Task RequestDeleteTransaction_ShowsConfirmDeleteOverlay()
+    {
+        await _agent.AddAsync(BuildTransaction());
+        _context.ChangeTracker.Clear();
+
+        ViewModelBase? capturedOverlay = null;
+        var vm = CreateVm(showOverlay: v => capturedOverlay = v);
+        await vm.LoadAsync();
+
+        vm.Transactions.First().DeleteCommand!.Execute(null);
+
+        Assert.IsType<ConfirmDeleteTransactionViewModel>(capturedOverlay);
+    }
+
+    [Fact]
+    public async Task RequestDeleteTransaction_CancelCommand_ClosesOverlay()
+    {
+        await _agent.AddAsync(BuildTransaction());
+        _context.ChangeTracker.Clear();
+
+        var overlayHistory = new List<ViewModelBase?>();
+        var vm = CreateVm(showOverlay: v => overlayHistory.Add(v));
+        await vm.LoadAsync();
+
+        vm.Transactions.First().DeleteCommand!.Execute(null);
+        var confirmVm = Assert.IsType<ConfirmDeleteTransactionViewModel>(overlayHistory.Last());
+        confirmVm.CancelCommand.Execute(null);
+
+        Assert.Null(overlayHistory.Last());
+    }
+
+    [Fact]
+    public async Task DeleteTransaction_RemovesTransactionFromList()
+    {
+        await _agent.AddAsync(BuildTransaction());
+        _context.ChangeTracker.Clear();
+
+        var overlayHistory = new List<ViewModelBase?>();
+        var vm = CreateVm(showOverlay: v => overlayHistory.Add(v));
+        await vm.LoadAsync();
+        Assert.Single(vm.Transactions);
+
+        vm.Transactions.First().DeleteCommand!.Execute(null);
+        Assert.IsType<ConfirmDeleteTransactionViewModel>(overlayHistory.Last());
+        ((ConfirmDeleteTransactionViewModel)overlayHistory.Last()!).ConfirmCommand.Execute(null);
+        await Task.Delay(200);
+
+        Assert.Empty(vm.Transactions);
+        Assert.True(vm.IsEmpty);
+    }
+
+    [Fact]
+    public async Task DeleteTransaction_UpdatesBalance()
+    {
+        await _agent.AddAsync(BuildTransaction(isDebit: true, amount: 50m));
+        _context.ChangeTracker.Clear();
+
+        var overlayHistory = new List<ViewModelBase?>();
+        var vm = CreateVm(initialBalance: 1000m, showOverlay: v => overlayHistory.Add(v));
+        await vm.LoadAsync();
+        Assert.Equal(950m, vm.Balance);
+
+        vm.Transactions.First().DeleteCommand!.Execute(null);
+        ((ConfirmDeleteTransactionViewModel)overlayHistory.Last()!).ConfirmCommand.Execute(null);
+        await Task.Delay(200);
+
+        Assert.Equal(1000m, vm.Balance);
+    }
+
+    [Fact]
+    public async Task DeleteTransaction_InvokesOnDataChangedWithNewBalance()
+    {
+        await _agent.AddAsync(BuildTransaction(isDebit: false, amount: 200m));
+        _context.ChangeTracker.Clear();
+
+        decimal? reportedBalance = null;
+        var overlayHistory = new List<ViewModelBase?>();
+        var vm = CreateVm(initialBalance: 500m,
+            showOverlay: v => overlayHistory.Add(v),
+            onDataChanged: b => reportedBalance = b);
+        await vm.LoadAsync();
+        Assert.Equal(700m, vm.Balance);
+
+        vm.Transactions.First().DeleteCommand!.Execute(null);
+        ((ConfirmDeleteTransactionViewModel)overlayHistory.Last()!).ConfirmCommand.Execute(null);
+        await Task.Delay(200);
+
+        Assert.Equal(500m, reportedBalance);
+    }
+
+    [Fact]
+    public async Task UndoDelete_AfterDelete_RestoresTransactionAndBalance()
+    {
+        await _agent.AddAsync(BuildTransaction(isDebit: true, amount: 80m));
+        _context.ChangeTracker.Clear();
+
+        var overlayHistory = new List<ViewModelBase?>();
+        var vm = CreateVm(initialBalance: 1000m, showOverlay: v => overlayHistory.Add(v));
+        await vm.LoadAsync();
+        Assert.Equal(920m, vm.Balance);
+
+        vm.Transactions.First().DeleteCommand!.Execute(null);
+        ((ConfirmDeleteTransactionViewModel)overlayHistory.Last()!).ConfirmCommand.Execute(null);
+        await Task.Delay(200);
+        Assert.Empty(vm.Transactions);
+        Assert.Equal(1000m, vm.Balance);
+
+        await vm.UndoDeleteCommand.ExecuteAsync(null);
+
+        Assert.Single(vm.Transactions);
+        Assert.Equal(920m, vm.Balance);
     }
 }

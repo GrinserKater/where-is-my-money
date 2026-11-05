@@ -48,11 +48,11 @@ public class TransactionRowViewModelTests
     }
 
     [Fact]
-    public void Description_FallsBackToTypeLabel_WhenNull()
+    public void Description_IsEmpty_WhenNull()
     {
         var vm = new TransactionRowViewModel(
             BuildTransaction(TransactionType.Income, description: null), "EUR");
 
-        Assert.Equal("INC", vm.Description);
+        Assert.Equal("", vm.Description);
     }
 }
