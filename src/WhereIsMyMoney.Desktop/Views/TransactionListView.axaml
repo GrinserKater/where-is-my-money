@@ -9,10 +9,6 @@
              x:DataType="vm:TransactionListViewModel"
              Background="#141417">
 
-    <UserControl.KeyBindings>
-        <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoDeleteCommand}"/>
-    </UserControl.KeyBindings>
-
     <Panel>
 
         <Grid RowDefinitions="Auto,*">

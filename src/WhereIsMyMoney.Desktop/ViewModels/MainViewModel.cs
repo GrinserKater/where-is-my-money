@@ -86,6 +86,13 @@ public partial class MainViewModel(
     private void CloseOverlay() => ActiveOverlay = null;
 
     [RelayCommand]
+    private async Task UndoTransactionDelete()
+    {
+        if (CurrentPage is TransactionListViewModel vm)
+            await vm.UndoDeleteCommand.ExecuteAsync(null);
+    }
+
+    [RelayCommand]
     private void ToggleNetWealthVisibility() => IsNetWealthVisible = !IsNetWealthVisible;
 
     [RelayCommand]
