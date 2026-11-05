@@ -26,4 +26,5 @@ public class TransactionEntity
 
     public AccountEntity  Account  { get; set; } = null!;
     public CurrencyEntity Currency { get; set; } = null!;
+    
 }

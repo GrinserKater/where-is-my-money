@@ -61,4 +61,25 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
                 new PersistenceException("Failed to fetch transaction.", ex));
         }
     }
+
+    public async Task<Result<IReadOnlyDictionary<Guid, decimal>>> FetchTransactionSumsByAccountAsync()
+    {
+        try
+        {
+            var sums = await Set.AsNoTracking()
+                .GroupBy(t => t.AccountId)
+                .Select(g => new
+                {
+                    AccountId = g.Key,
+                    Sum       = g.Sum(t => t.IsDebit ? -t.ConvertedAmount : t.ConvertedAmount)
+                })
+                .ToDictionaryAsync(x => x.AccountId, x => x.Sum);
+            return Result<IReadOnlyDictionary<Guid, decimal>>.Success(sums);
+        }
+        catch (Exception ex)
+        {
+            return Result<IReadOnlyDictionary<Guid, decimal>>.Failure(
+                new PersistenceException("Failed to fetch transaction sums.", ex));
+        }
+    }
 }

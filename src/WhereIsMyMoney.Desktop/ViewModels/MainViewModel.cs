@@ -94,8 +94,9 @@ public partial class MainViewModel(
         SelectedAccount = account;
         var page = new TransactionListViewModel(
             account.Id, account.Name, account.CurrencyCode,
-            account.Balance, account.IsArchived,
-            _transactionAgent);
+            account.InitialBalance, account.IsArchived,
+            _transactionAgent, _currencyAgent,
+            onDataChanged: balance => { if (SelectedAccount is not null) SelectedAccount.Balance = balance; });
         CurrentPage = page;
         await page.LoadAsync();
     }
@@ -210,6 +211,10 @@ public partial class MainViewModel(
         var groupsResult     = await _groupAgent.FetchAllAsync();
         var accountsResult   = await _accountAgent.FetchAllAccountsAsync();
         var currenciesResult = await _currencyAgent.FetchAllCurrenciesAsync();
+        var txSumsResult     = await _transactionAgent.FetchTransactionSumsByAccountAsync();
+        var txSums           = txSumsResult.IsSuccess
+            ? txSumsResult.Value!
+            : (IReadOnlyDictionary<Guid, decimal>)new Dictionary<Guid, decimal>();
 
         if (currenciesResult.IsSuccess)
             _availableCurrencies = currenciesResult.Value!;
@@ -257,7 +262,7 @@ public partial class MainViewModel(
                 SaveUiPreferences();
         };
         foreach (var account in activeByGroup[null].OrderBy(a => a.SortOrder))
-            ungrouped.Accounts.Add(ToRow(account));
+            ungrouped.Accounts.Add(ToRow(account, txSums));
         Groups.Add(ungrouped);
 
         foreach (var group in dbGroups.OrderBy(g => g.SortOrder).ThenBy(g => g.Name))
@@ -265,17 +270,17 @@ public partial class MainViewModel(
             var vm = CreateGroupVm(group);
             vm.IsExpanded = !collapsedGroupIds.Contains(group.Id);
             foreach (var account in activeByGroup[group.Id].OrderBy(a => a.SortOrder))
-                vm.Accounts.Add(ToRow(account));
+                vm.Accounts.Add(ToRow(account, txSums));
             Groups.Add(vm);
         }
 
         HiddenAccounts.Clear();
         foreach (var account in hiddenAccounts.OrderBy(a => a.SortOrder))
-            HiddenAccounts.Add(ToRow(account));
+            HiddenAccounts.Add(ToRow(account, txSums));
 
         ArchivedAccounts.Clear();
         foreach (var account in archivedAccounts.OrderBy(a => a.SortOrder))
-            ArchivedAccounts.Add(ToRow(account));
+            ArchivedAccounts.Add(ToRow(account, txSums));
 
         HasHiddenAccounts   = HiddenAccounts.Count  > 0;
         HasArchivedAccounts = ArchivedAccounts.Count > 0;
@@ -287,7 +292,8 @@ public partial class MainViewModel(
             if (!previouslyHadArchived && HasArchivedAccounts) IsArchivedSectionExpanded = true;
         }
 
-        NetWealth = accounts.Where(a => !a.IsArchived).Sum(a => a.InitialBalance);
+        NetWealth = accounts.Where(a => !a.IsArchived)
+            .Sum(a => a.InitialBalance + txSums.GetValueOrDefault(a.Id, 0m));
 
         if (SelectedAccount is not null && CurrentPage is TransactionListViewModel)
         {
@@ -346,15 +352,16 @@ public partial class MainViewModel(
             Error = "Failed to delete group. Please try again.";
     }
 
-    private AccountRowViewModel ToRow(Account account)
+    private AccountRowViewModel ToRow(Account account, IReadOnlyDictionary<Guid, decimal> txSums)
     {
         var row = new AccountRowViewModel
         {
-            Id           = account.Id,
-            Name         = account.Name,
-            CurrencyCode = account.Currency.Code,
-            Balance      = account.InitialBalance,
-            Icon         = account.Icon,
+            Id             = account.Id,
+            Name           = account.Name,
+            CurrencyCode   = account.Currency.Code,
+            InitialBalance = account.InitialBalance,
+            Balance        = account.InitialBalance + txSums.GetValueOrDefault(account.Id, 0m),
+            Icon           = account.Icon,
             Color        = account.Color,
             IsHidden     = account.IsHidden,
             IsArchived   = account.IsArchived,
@@ -385,7 +392,7 @@ public partial class MainViewModel(
         Id             = row.Id,
         Name           = row.Name,
         Currency       = new Currency { Code = row.CurrencyCode },
-        InitialBalance = row.Balance,
+        InitialBalance = row.InitialBalance,
         Color          = row.Color,
         Icon           = row.Icon,
         IsHidden       = row.IsHidden,

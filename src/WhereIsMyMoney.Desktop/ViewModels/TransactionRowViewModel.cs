@@ -15,7 +15,7 @@ public class TransactionRowViewModel : ViewModelBase
     public TransactionRowViewModel(Transaction tx, string accountCurrencyCode)
     {
         DateDisplay    = tx.TransactionDate.LocalDateTime.ToString("dd MMM yyyy");
-        Description    = string.IsNullOrWhiteSpace(tx.Description) ? LabelFor(tx.Type) : tx.Description;
+        Description    = tx.Description ?? string.Empty;
         AmountDisplay  = $"{(tx.IsDebit ? "-" : "+")}{tx.ConvertedAmount:N2} {accountCurrencyCode}";
         AmountColor    = tx.IsDebit ? "#EF5350" : "#4CAF50";
         TypeLabel      = LabelFor(tx.Type);

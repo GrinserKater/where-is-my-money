@@ -60,7 +60,7 @@ public class TransactionListViewModelTests : IDisposable
     };
 
     private TransactionListViewModel CreateVm(decimal initialBalance = 0m, bool isArchived = false) =>
-        new(_accountId, "Main", "EUR", initialBalance, isArchived, _agent);
+        new(_accountId, "Main", "EUR", initialBalance, isArchived, _agent, null!);
 
     [Fact]
     public async Task LoadAsync_SetsIsEmpty_WhenNoTransactions()

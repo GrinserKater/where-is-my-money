@@ -34,6 +34,9 @@ public class TransactionAgent(TransactionRepository repository) : ITransactionAg
         return Result<Transaction?>.Success(result.Value?.ToModel());
     }
 
+    public Task<Result<IReadOnlyDictionary<Guid, decimal>>> FetchTransactionSumsByAccountAsync() =>
+        repository.FetchTransactionSumsByAccountAsync();
+
     public async Task<Result> AddAsync(Transaction transaction) =>
         await repository.AddAsync(transaction.ToEntity());
 

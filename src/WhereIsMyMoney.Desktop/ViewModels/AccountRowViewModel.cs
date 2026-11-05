@@ -1,13 +1,17 @@
 using System.Windows.Input;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace WhereIsMyMoney.Desktop.ViewModels;
 
-public class AccountRowViewModel : ViewModelBase
+public partial class AccountRowViewModel : ViewModelBase
 {
-    public required Guid    Id           { get; init; }
-    public required string  Name         { get; init; }
-    public required string  CurrencyCode { get; init; }
-    public required decimal Balance      { get; init; }
+    public required Guid    Id             { get; init; }
+    public required string  Name           { get; init; }
+    public required string  CurrencyCode   { get; init; }
+    public required decimal InitialBalance { get; init; }
+
+    [ObservableProperty]
+    public partial decimal Balance { get; set; }
     public string? Color      { get; init; }
     public string? Icon       { get; init; }
     public bool    IsHidden   { get; init; }
