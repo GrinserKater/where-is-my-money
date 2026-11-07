@@ -83,7 +83,7 @@
                                                       Foreground="#EF5350"/>
                                         </ContextMenu>
                                     </Border.ContextMenu>
-                                    <Grid ColumnDefinitions="56,*,Auto">
+                                    <Grid ColumnDefinitions="80,*,Auto">
 
                                         <!-- Type badge + date -->
                                         <StackPanel Grid.Column="0" Spacing="5"

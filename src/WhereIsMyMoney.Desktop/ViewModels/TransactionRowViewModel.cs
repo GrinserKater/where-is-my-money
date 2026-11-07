@@ -21,7 +21,7 @@ public class TransactionRowViewModel : ViewModelBase
     {
         Id                  = tx.Id;
         OriginalTransaction = tx;
-        DateDisplay    = tx.TransactionDate.LocalDateTime.ToString("dd MMM yyyy");
+        DateDisplay    = tx.TransactionDate.LocalDateTime.ToString("dd.MM.yyyy");
         Description    = tx.Description ?? string.Empty;
         AmountDisplay  = $"{(tx.IsDebit ? "-" : "+")}{tx.ConvertedAmount:N2} {accountCurrencyCode}";
         AmountColor    = tx.IsDebit ? "#EF5350" : "#4CAF50";
