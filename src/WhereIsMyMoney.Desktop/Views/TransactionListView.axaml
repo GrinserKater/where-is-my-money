@@ -21,9 +21,50 @@
                         <TextBlock Text="{Binding AccountName}"
                                    FontSize="13" FontWeight="SemiBold" Foreground="#5A5A6E"
                                    LetterSpacing="0.2"/>
-                        <TextBlock Text="{Binding BalanceDisplay}"
-                                   FontSize="32" FontWeight="Bold" Foreground="#F0F0F5"
-                                   LetterSpacing="-0.8"/>
+                        <!-- Balance: view mode -->
+                        <Panel IsVisible="{Binding !IsEditingBalance}">
+                            <Button Command="{Binding BeginEditBalanceCommand}"
+                                    IsVisible="{Binding !IsReadOnly}"
+                                    Background="Transparent" BorderThickness="0" Padding="0"
+                                    HorizontalAlignment="Left" Cursor="Hand">
+                                <TextBlock Text="{Binding BalanceDisplay}"
+                                           FontSize="32" FontWeight="Bold" Foreground="#F0F0F5"
+                                           LetterSpacing="-0.8"/>
+                            </Button>
+                            <TextBlock Text="{Binding BalanceDisplay}"
+                                       FontSize="32" FontWeight="Bold" Foreground="#F0F0F5"
+                                       LetterSpacing="-0.8"
+                                       IsVisible="{Binding IsReadOnly}"/>
+                        </Panel>
+                        <!-- Balance: inline edit mode -->
+                        <Grid IsVisible="{Binding IsEditingBalance}"
+                              ColumnDefinitions="Auto,Auto,Auto" Margin="0,4,0,0">
+                            <TextBox Grid.Column="0"
+                                     Text="{Binding PendingBalanceText, Mode=TwoWay}"
+                                     Width="180" FontSize="20" FontWeight="Bold"
+                                     Foreground="#F0F0F5" Background="#1A1A24"
+                                     BorderBrush="#3A3265" BorderThickness="1" CornerRadius="8"
+                                     Padding="8,6" VerticalContentAlignment="Center">
+                                <TextBox.KeyBindings>
+                                    <KeyBinding Gesture="Return" Command="{Binding ConfirmEditBalanceCommand}"/>
+                                    <KeyBinding Gesture="Escape" Command="{Binding CancelEditBalanceCommand}"/>
+                                </TextBox.KeyBindings>
+                            </TextBox>
+                            <Button Grid.Column="1" Command="{Binding ConfirmEditBalanceCommand}"
+                                    Margin="6,0,0,0" Height="34" Padding="10,0"
+                                    Background="Transparent" BorderBrush="#3D7A3D" BorderThickness="1"
+                                    CornerRadius="8" Cursor="Hand"
+                                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                                <TextBlock Text="✓" FontSize="14" Foreground="#4CAF50" VerticalAlignment="Center"/>
+                            </Button>
+                            <Button Grid.Column="2" Command="{Binding CancelEditBalanceCommand}"
+                                    Margin="6,0,0,0" Height="34" Padding="10,0"
+                                    Background="Transparent" BorderBrush="#3A3A4E" BorderThickness="1"
+                                    CornerRadius="8" Cursor="Hand"
+                                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                                <TextBlock Text="✕" FontSize="14" Foreground="#5A5A6E" VerticalAlignment="Center"/>
+                            </Button>
+                        </Grid>
                         <Border IsVisible="{Binding IsArchived}"
                                 Background="#1C1C28" BorderBrush="#2E2E3E" BorderThickness="1"
                                 CornerRadius="4" Padding="8,3" HorizontalAlignment="Left"
@@ -79,7 +120,8 @@
                                     <Border.ContextMenu>
                                         <ContextMenu>
                                             <MenuItem Header="Edit transaction"
-                                                      Command="{Binding EditCommand}"/>
+                                                      Command="{Binding EditCommand}"
+                                                      IsVisible="{Binding EditCommand, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
                                             <MenuItem Header="Delete transaction"
                                                       Command="{Binding DeleteCommand}"
                                                       Foreground="#EF5350"/>

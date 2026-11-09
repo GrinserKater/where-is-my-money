@@ -30,15 +30,18 @@ public class TransactionRowViewModel : ViewModelBase
         AmountColor    = tx.IsDebit ? "#EF5350" : "#4CAF50";
         TypeLabel      = LabelFor(tx.Type);
         TypeColor      = ColorFor(tx.Type);
-        TypeBackground = ColorFor(tx.Type) + "22";
+        TypeBackground = tx.IsDebit ? ChipBackgroundDebit : ChipBackgroundCredit;
     }
+
+    private const string ChipBackgroundDebit  = "#4CAF5022";
+    private const string ChipBackgroundCredit = "#EF535022";
 
     private static string LabelFor(TransactionType type) => type switch
     {
         TransactionType.Income            => "INC",
         TransactionType.Expense           => "EXP",
         TransactionType.Transfer          => "TRF",
-        TransactionType.BalanceAdjustment => "ADJ",
+        TransactionType.BalanceAdjustment => "BAL",
         _                                 => "???",
     };
 
