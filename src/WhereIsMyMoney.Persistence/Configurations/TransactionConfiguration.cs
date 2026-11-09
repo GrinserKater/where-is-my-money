@@ -10,8 +10,8 @@ public class TransactionConfiguration : IEntityTypeConfiguration<TransactionEnti
     {
         builder.HasKey(t => t.Id);
         builder.Property(t => t.Type).HasMaxLength(32).IsRequired();
-        builder.HasCheckConstraint("CK_Transactions_Type",
-            "Type IN ('Income', 'Expense', 'Transfer', 'BalanceAdjustment')");
+        builder.ToTable(t => t.HasCheckConstraint("CK_Transactions_Type",
+            "Type IN ('Income', 'Expense', 'Transfer', 'BalanceAdjustment')"));
         builder.Property(t => t.Amount).HasColumnType("TEXT");
         builder.Property(t => t.ConvertedAmount).HasColumnType("TEXT");
         builder.Property(t => t.ExchangeRate).HasColumnType("TEXT");
