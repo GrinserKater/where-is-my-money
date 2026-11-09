@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
+             xmlns:converters="using:Avalonia.Data.Converters"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -8,97 +9,147 @@
              x:DataType="vm:TransactionListViewModel"
              Background="#141417">
 
-    <Grid RowDefinitions="Auto,*">
+    <Panel>
 
-        <!-- Header -->
-        <Border Grid.Row="0" Padding="28,24,28,20"
-                BorderBrush="#252530" BorderThickness="0,0,0,1">
-            <StackPanel Spacing="4">
-                <TextBlock Text="{Binding AccountName}"
-                           FontSize="13" FontWeight="SemiBold" Foreground="#5A5A6E"
-                           LetterSpacing="0.2"/>
-                <TextBlock Text="{Binding BalanceDisplay}"
-                           FontSize="32" FontWeight="Bold" Foreground="#F0F0F5"
-                           LetterSpacing="-0.8"/>
-                <Border IsVisible="{Binding IsArchived}"
-                        Background="#1C1C28" BorderBrush="#2E2E3E" BorderThickness="1"
-                        CornerRadius="4" Padding="8,3" HorizontalAlignment="Left"
-                        Margin="0,6,0,0">
-                    <TextBlock Text="ARCHIVED · READ ONLY"
-                               FontSize="10" FontWeight="Bold"
-                               Foreground="#5A5A6E" LetterSpacing="0.8"/>
-                </Border>
-            </StackPanel>
-        </Border>
+        <Grid RowDefinitions="Auto,*">
 
-        <!-- Content -->
-        <Grid Grid.Row="1">
+            <!-- Header -->
+            <Border Grid.Row="0" Padding="28,24,28,20"
+                    BorderBrush="#252530" BorderThickness="0,0,0,1">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Text="{Binding AccountName}"
+                                   FontSize="13" FontWeight="SemiBold" Foreground="#5A5A6E"
+                                   LetterSpacing="0.2"/>
+                        <TextBlock Text="{Binding BalanceDisplay}"
+                                   FontSize="32" FontWeight="Bold" Foreground="#F0F0F5"
+                                   LetterSpacing="-0.8"/>
+                        <Border IsVisible="{Binding IsArchived}"
+                                Background="#1C1C28" BorderBrush="#2E2E3E" BorderThickness="1"
+                                CornerRadius="4" Padding="8,3" HorizontalAlignment="Left"
+                                Margin="0,6,0,0">
+                            <TextBlock Text="ARCHIVED · READ ONLY"
+                                       FontSize="10" FontWeight="Bold"
+                                       Foreground="#5A5A6E" LetterSpacing="0.8"/>
+                        </Border>
+                    </StackPanel>
+                    <Button Grid.Column="1"
+                            IsVisible="{Binding !IsReadOnly}"
+                            Command="{Binding OpenAddTransactionCommand}"
+                            Margin="0,0,28,0"
+                            Height="34" Padding="12,0"
+                            Background="Transparent" BorderBrush="#3A3265" BorderThickness="1"
+                            CornerRadius="8" Cursor="Hand"
+                            VerticalAlignment="Center"
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Path Data="M6,1 L6,11 M1,6 L11,6"
+                                  Stroke="#7C6AF7" StrokeThickness="1.5" StrokeLineCap="Round"
+                                  Width="12" Height="12" Stretch="Uniform"/>
+                            <TextBlock Text="Add" FontSize="12" FontWeight="Medium"
+                                       Foreground="#7C6AF7" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
 
-            <!-- Empty state -->
-            <StackPanel IsVisible="{Binding IsEmpty}"
-                        HorizontalAlignment="Center" VerticalAlignment="Center"
-                        Spacing="8">
-                <TextBlock Text="No transactions yet"
-                           FontSize="16" FontWeight="SemiBold" Foreground="#3A3A4E"
-                           HorizontalAlignment="Center"/>
-                <TextBlock Text="Add your first transaction to get started"
-                           FontSize="13" Foreground="#2A2A3A"
-                           HorizontalAlignment="Center"/>
-            </StackPanel>
+            <!-- Content -->
+            <Grid Grid.Row="1">
 
-            <!-- Transaction list -->
-            <ScrollViewer IsVisible="{Binding IsNotEmpty}"
-                          HorizontalScrollBarVisibility="Disabled">
-                <ItemsControl ItemsSource="{Binding Transactions}" Padding="16,8,16,16">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="{x:Type vm:TransactionRowViewModel}">
-                            <Border Margin="0,2" Padding="14,12" CornerRadius="10"
-                                    Background="#1A1A24">
-                                <Grid ColumnDefinitions="56,*,Auto">
+                <!-- Empty state -->
+                <StackPanel IsVisible="{Binding IsEmpty}"
+                            HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Spacing="8">
+                    <TextBlock Text="No transactions yet"
+                               FontSize="16" FontWeight="SemiBold" Foreground="#3A3A4E"
+                               HorizontalAlignment="Center"/>
+                    <TextBlock Text="Add your first transaction to get started"
+                               FontSize="13" Foreground="#2A2A3A"
+                               HorizontalAlignment="Center"/>
+                </StackPanel>
 
-                                    <!-- Type badge + date -->
-                                    <StackPanel Grid.Column="0" Spacing="5"
-                                                VerticalAlignment="Center">
-                                        <Border CornerRadius="4" Padding="0,3"
-                                                Background="{Binding TypeBackground}"
-                                                HorizontalAlignment="Stretch">
-                                            <TextBlock Text="{Binding TypeLabel}"
-                                                       FontSize="10" FontWeight="Bold"
-                                                       Foreground="{Binding TypeColor}"
-                                                       LetterSpacing="0.6"
+                <!-- Transaction list -->
+                <ScrollViewer IsVisible="{Binding IsNotEmpty}"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Transactions}" Padding="16,8,16,16">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:TransactionRowViewModel}">
+                                <Border Margin="0,2" Padding="14,12" CornerRadius="10"
+                                        Background="#1A1A24" Classes="txRow">
+                                    <Border.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Edit transaction"
+                                                      Command="{Binding EditCommand}"/>
+                                            <MenuItem Header="Delete transaction"
+                                                      Command="{Binding DeleteCommand}"
+                                                      Foreground="#EF5350"/>
+                                        </ContextMenu>
+                                    </Border.ContextMenu>
+                                    <Grid ColumnDefinitions="80,*,Auto">
+
+                                        <!-- Type badge + date -->
+                                        <StackPanel Grid.Column="0" Spacing="5"
+                                                    VerticalAlignment="Center">
+                                            <Panel>
+                                                <Border CornerRadius="4" Padding="0,3"
+                                                        Background="{Binding TypeBackground}"
+                                                        HorizontalAlignment="Stretch">
+                                                    <TextBlock Text="{Binding TypeLabel}"
+                                                               FontSize="10" FontWeight="Bold"
+                                                               Foreground="{Binding TypeColor}"
+                                                               LetterSpacing="0.6"
+                                                               HorizontalAlignment="Center"/>
+                                                </Border>
+                                                <Ellipse Width="6" Height="6" Fill="#6A6A80"
+                                                         HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                         Margin="-2,-2,0,0"
+                                                         IsVisible="{Binding IsEdited}"/>
+                                            </Panel>
+                                            <TextBlock Text="{Binding DateDisplay}"
+                                                       FontSize="10.5" Foreground="#4A4A5E"
                                                        HorizontalAlignment="Center"/>
-                                        </Border>
-                                        <TextBlock Text="{Binding DateDisplay}"
-                                                   FontSize="10.5" Foreground="#4A4A5E"
-                                                   HorizontalAlignment="Center"/>
-                                    </StackPanel>
+                                        </StackPanel>
 
-                                    <!-- Description -->
-                                    <TextBlock Grid.Column="1"
-                                               Text="{Binding Description}"
-                                               FontSize="13.5" FontWeight="Medium"
-                                               Foreground="#B8B8CC"
-                                               TextTrimming="CharacterEllipsis"
-                                               VerticalAlignment="Center"
-                                               Margin="14,0,12,0"/>
+                                        <!-- Description -->
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding Description}"
+                                                   FontSize="13.5" FontWeight="Medium"
+                                                   Foreground="#B8B8CC"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center"
+                                                   Margin="14,0,12,0"/>
 
-                                    <!-- Amount -->
-                                    <TextBlock Grid.Column="2"
-                                               Text="{Binding AmountDisplay}"
-                                               FontSize="13.5" FontWeight="SemiBold"
-                                               Foreground="{Binding AmountColor}"
-                                               VerticalAlignment="Center"
-                                               HorizontalAlignment="Right"/>
+                                        <!-- Amount + menu button -->
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding AmountDisplay}"
+                                                       FontSize="13.5" FontWeight="SemiBold"
+                                                       Foreground="{Binding AmountColor}"
+                                                       VerticalAlignment="Center"/>
+                                            <Button Width="34" Height="34" Padding="0"
+                                                    Background="Transparent" BorderThickness="0"
+                                                    CornerRadius="6" Cursor="Hand"
+                                                    HorizontalContentAlignment="Center"
+                                                    VerticalContentAlignment="Center"
+                                                    Click="OnMenuButtonClick"
+                                                    IsVisible="{Binding DeleteCommand, Converter={x:Static converters:ObjectConverters.IsNotNull}}">
+                                                <TextBlock Text="···" FontSize="18"
+                                                           Foreground="#6A6A80"
+                                                           VerticalAlignment="Center"/>
+                                            </Button>
+                                        </StackPanel>
 
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+            </Grid>
 
         </Grid>
 
-    </Grid>
+    </Panel>
 
 </UserControl>

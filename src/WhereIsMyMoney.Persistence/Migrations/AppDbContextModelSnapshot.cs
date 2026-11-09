@@ -150,6 +150,9 @@ namespace WhereIsMyMoney.Persistence.Migrations
                     b.Property<bool>("IsDebit")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsEdited")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsScheduled")
                         .HasColumnType("INTEGER");
 

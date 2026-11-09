@@ -85,6 +85,43 @@
         <Style Selector="Button.iconButton:pressed">
             <Setter Property="Opacity" Value="0.75"/>
         </Style>
+        <!-- CalendarDatePicker inner text input -->
+        <Style Selector="CalendarDatePicker /template/ TextBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="#F0F0F5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="18,0"/>
+            <Setter Property="FontSize" Value="15"/>
+        </Style>
+        <!-- Calendar popup container -->
+        <Style Selector="CalendarItem">
+            <Setter Property="Background" Value="#1C1C28"/>
+            <Setter Property="BorderBrush" Value="#2E2E42"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+        </Style>
+        <!-- Calendar day buttons -->
+        <Style Selector="CalendarDayButton">
+            <Setter Property="Foreground" Value="#C8C8DC"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style Selector="CalendarDayButton:today">
+            <Setter Property="BorderBrush" Value="#7C6AF7"/>
+        </Style>
+        <Style Selector="CalendarDayButton:selected">
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <!-- NumericUpDown spinner buttons -->
+        <Style Selector="NumericUpDown /template/ ButtonSpinner /template/ RepeatButton">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#5A5A70"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="4,1"/>
+        </Style>
+        <Style Selector="NumericUpDown /template/ ButtonSpinner /template/ RepeatButton:pointerover">
+            <Setter Property="Foreground" Value="#C8C8DC"/>
+        </Style>
         <Style Selector="AutoCompleteBox">
             <Setter Property="Background" Value="#1C1C28"/>
             <Setter Property="BorderBrush" Value="#30303E"/>

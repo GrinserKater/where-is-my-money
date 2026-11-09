@@ -16,6 +16,12 @@
         <vm:MainViewModel />
     </Design.DataContext>
 
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding CloseOverlayCommand}"/>
+        <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoTransactionDeleteCommand}"/>
+        <KeyBinding Gesture="Cmd+Z"  Command="{Binding UndoTransactionDeleteCommand}"/>
+    </Window.KeyBindings>
+
     <Panel>
         <!-- Main layout -->
         <Grid ColumnDefinitions="260,*">

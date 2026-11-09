@@ -9,7 +9,8 @@ public class TransactionRowViewModelTests
         TransactionType type        = TransactionType.Income,
         bool            isDebit     = false,
         decimal         amount      = 100m,
-        string?         description = null) => new()
+        string?         description = null,
+        bool            isEdited    = false) => new()
     {
         Id                  = Guid.NewGuid(),
         AccountId           = Guid.NewGuid(),
@@ -20,6 +21,7 @@ public class TransactionRowViewModelTests
         AccountCurrencyCode = "EUR",
         ExchangeRate        = 1m,
         IsDebit             = isDebit,
+        IsEdited            = isEdited,
         TransactionDate     = DateTimeOffset.UtcNow,
         Description         = description,
         CreatedAt           = DateTimeOffset.UtcNow,
@@ -48,11 +50,29 @@ public class TransactionRowViewModelTests
     }
 
     [Fact]
-    public void Description_FallsBackToTypeLabel_WhenNull()
+    public void IsEdited_IsFalse_WhenNotEdited()
+    {
+        var vm = new TransactionRowViewModel(
+            BuildTransaction(isEdited: false), "EUR");
+
+        Assert.False(vm.IsEdited);
+    }
+
+    [Fact]
+    public void IsEdited_IsTrue_WhenEdited()
+    {
+        var vm = new TransactionRowViewModel(
+            BuildTransaction(isEdited: true), "EUR");
+
+        Assert.True(vm.IsEdited);
+    }
+
+    [Fact]
+    public void Description_IsEmpty_WhenNull()
     {
         var vm = new TransactionRowViewModel(
             BuildTransaction(TransactionType.Income, description: null), "EUR");
 
-        Assert.Equal("INC", vm.Description);
+        Assert.Equal("", vm.Description);
     }
 }

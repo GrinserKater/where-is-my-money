@@ -19,6 +19,7 @@ public class TransactionEntity
     public Guid?          PayeeId                { get; set; }
     public string?        Color                  { get; set; }
     public bool           IsDebit                { get; set; }
+    public bool           IsEdited               { get; set; }
     public bool           IsScheduled            { get; set; }
     public bool           ApplyAtTransactionDate { get; set; }
     public DateTimeOffset CreatedAt              { get; set; }
@@ -26,4 +27,5 @@ public class TransactionEntity
 
     public AccountEntity  Account  { get; set; } = null!;
     public CurrencyEntity Currency { get; set; } = null!;
+    
 }
