@@ -15,12 +15,15 @@ public class TransactionRowViewModel : ViewModelBase
     public string TypeColor      { get; }
     public string TypeBackground { get; }
 
+    public bool      IsEdited      { get; }
+    public ICommand? EditCommand   { get; set; }
     public ICommand? DeleteCommand { get; set; }
 
     public TransactionRowViewModel(Transaction tx, string accountCurrencyCode)
     {
         Id                  = tx.Id;
         OriginalTransaction = tx;
+        IsEdited       = tx.IsEdited;
         DateDisplay    = tx.TransactionDate.LocalDateTime.ToString("dd.MM.yyyy");
         Description    = tx.Description ?? string.Empty;
         AmountDisplay  = $"{(tx.IsDebit ? "-" : "+")}{tx.ConvertedAmount:N2} {accountCurrencyCode}";

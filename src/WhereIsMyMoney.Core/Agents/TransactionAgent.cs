@@ -41,7 +41,7 @@ public class TransactionAgent(TransactionRepository repository) : ITransactionAg
         await repository.AddAsync(transaction.ToEntity());
 
     public async Task<Result> UpdateAsync(Transaction transaction) =>
-        await repository.UpdateAsync((transaction with { UpdatedAt = DateTimeOffset.UtcNow }).ToEntity());
+        await repository.UpdateAsync((transaction with { IsEdited = true, UpdatedAt = DateTimeOffset.UtcNow }).ToEntity());
 
     public async Task<Result> DeleteAsync(Transaction transaction)
     {

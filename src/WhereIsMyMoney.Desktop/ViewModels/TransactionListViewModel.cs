@@ -66,7 +66,10 @@ public partial class TransactionListViewModel : ViewModelBase
         {
             var row = new TransactionRowViewModel(tx, CurrencyCode);
             if (!IsArchived)
+            {
+                row.EditCommand   = new RelayCommand(() => RequestEditTransactionCommand.Execute(row));
                 row.DeleteCommand = new RelayCommand(() => RequestDeleteTransactionCommand.Execute(row));
+            }
             Transactions.Add(row);
         }
 
@@ -80,6 +83,17 @@ public partial class TransactionListViewModel : ViewModelBase
         var vm = new AddEditTransactionViewModel(
             _accountId, CurrencyCode, CloseOverlay,
             _transactionAgent, _currencyAgent);
+        _showOverlay(vm);
+        await vm.LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task RequestEditTransaction(TransactionRowViewModel row)
+    {
+        var vm = new AddEditTransactionViewModel(
+            _accountId, CurrencyCode, CloseOverlay,
+            _transactionAgent, _currencyAgent,
+            editTransaction: row.OriginalTransaction);
         _showOverlay(vm);
         await vm.LoadAsync();
     }

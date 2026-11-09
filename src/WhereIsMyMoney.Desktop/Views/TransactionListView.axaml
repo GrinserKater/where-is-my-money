@@ -78,6 +78,8 @@
                                         Background="#1A1A24" Classes="txRow">
                                     <Border.ContextMenu>
                                         <ContextMenu>
+                                            <MenuItem Header="Edit transaction"
+                                                      Command="{Binding EditCommand}"/>
                                             <MenuItem Header="Delete transaction"
                                                       Command="{Binding DeleteCommand}"
                                                       Foreground="#EF5350"/>
@@ -88,15 +90,21 @@
                                         <!-- Type badge + date -->
                                         <StackPanel Grid.Column="0" Spacing="5"
                                                     VerticalAlignment="Center">
-                                            <Border CornerRadius="4" Padding="0,3"
-                                                    Background="{Binding TypeBackground}"
-                                                    HorizontalAlignment="Stretch">
-                                                <TextBlock Text="{Binding TypeLabel}"
-                                                           FontSize="10" FontWeight="Bold"
-                                                           Foreground="{Binding TypeColor}"
-                                                           LetterSpacing="0.6"
-                                                           HorizontalAlignment="Center"/>
-                                            </Border>
+                                            <Panel>
+                                                <Border CornerRadius="4" Padding="0,3"
+                                                        Background="{Binding TypeBackground}"
+                                                        HorizontalAlignment="Stretch">
+                                                    <TextBlock Text="{Binding TypeLabel}"
+                                                               FontSize="10" FontWeight="Bold"
+                                                               Foreground="{Binding TypeColor}"
+                                                               LetterSpacing="0.6"
+                                                               HorizontalAlignment="Center"/>
+                                                </Border>
+                                                <Ellipse Width="6" Height="6" Fill="#6A6A80"
+                                                         HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                         Margin="-2,-2,0,0"
+                                                         IsVisible="{Binding IsEdited}"/>
+                                            </Panel>
                                             <TextBlock Text="{Binding DateDisplay}"
                                                        FontSize="10.5" Foreground="#4A4A5E"
                                                        HorizontalAlignment="Center"/>

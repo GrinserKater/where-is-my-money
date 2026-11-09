@@ -18,6 +18,7 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     private readonly decimal?          _editExchangeRate;
     private readonly DateTimeOffset    _originalCreatedAt;
     private readonly DateTime          _defaultDate;
+    private          int               _originalHash;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
@@ -59,12 +60,15 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     public partial int TimeMinute { get; set; }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     public partial string? Description { get; set; }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     public partial string? Note { get; set; }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     [NotifyPropertyChangedFor(nameof(IsNoColorSelected))]
     public partial string? Color { get; set; }
 
@@ -80,6 +84,7 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     public double ExchangeRateOpacity => IsExchangeRateEnabled ? 1.0 : 0.4;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     [NotifyPropertyChangedFor(nameof(AccountAmountDisplay))]
     public partial decimal ExchangeRate { get; set; } = 1m;
 
@@ -165,6 +170,9 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             ExchangeRate = rate;
 
         SelectedDate = _defaultDate;
+
+        if (IsEditMode)
+            _originalHash = ComputeHash();
     }
 
     partial void OnSelectedCurrencyChanged(Currency? value)
@@ -182,6 +190,25 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     [RelayCommand]
     private void ToggleDetails() => IsDetailsExpanded = !IsDetailsExpanded;
 
+    private bool IsDirty() => !IsEditMode || ComputeHash() != _originalHash;
+
+    private int ComputeHash()
+    {
+        decimal.TryParse(AmountText, NumberStyles.Any, CultureInfo.InvariantCulture, out var amount);
+        var hc = new HashCode();
+        hc.Add(SelectedType);
+        hc.Add(amount);
+        hc.Add(SelectedDate?.Date);
+        hc.Add(TimeHour);
+        hc.Add(TimeMinute);
+        hc.Add(string.IsNullOrWhiteSpace(Description) ? null : Description.Trim());
+        hc.Add(string.IsNullOrWhiteSpace(Note) ? null : Note.Trim());
+        hc.Add(Color);
+        hc.Add(SelectedCurrency?.Code);
+        hc.Add(ExchangeRate);
+        return hc.ToHashCode();
+    }
+
     private bool CanSave()
     {
         if (!decimal.TryParse(AmountText, NumberStyles.Any, CultureInfo.InvariantCulture, out var a) || a <= 0)
@@ -192,7 +219,7 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             return false;
         if (TimeHour < 0 || TimeHour > 23 || TimeMinute < 0 || TimeMinute > 59)
             return false;
-        return true;
+        return IsDirty();
     }
 
     [RelayCommand(CanExecute = nameof(CanSave))]
