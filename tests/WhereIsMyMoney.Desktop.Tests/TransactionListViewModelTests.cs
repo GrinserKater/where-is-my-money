@@ -6,6 +6,7 @@ using WhereIsMyMoney.Desktop.ViewModels;
 using WhereIsMyMoney.Persistence;
 using WhereIsMyMoney.Persistence.Entities;
 using WhereIsMyMoney.Persistence.Repositories;
+using WhereIsMyMoney.Shared.Results;
 
 namespace WhereIsMyMoney.Desktop.Tests;
 
@@ -43,6 +44,12 @@ public class TransactionListViewModelTests : IDisposable
         _connection.Dispose();
     }
 
+    private sealed class FakeCurrencyAgent(IReadOnlyList<Currency> currencies) : ICurrencyAgent
+    {
+        public Task<Result<IReadOnlyList<Currency>>> FetchAllCurrenciesAsync() =>
+            Task.FromResult(Result<IReadOnlyList<Currency>>.Success(currencies));
+    }
+
     private Transaction BuildTransaction(bool isDebit = false, decimal amount = 100m) => new()
     {
         Id                  = Guid.CreateVersion7(),
@@ -63,8 +70,9 @@ public class TransactionListViewModelTests : IDisposable
         decimal initialBalance = 0m,
         bool isArchived = false,
         Action<ViewModelBase?>? showOverlay = null,
-        Action<decimal>? onDataChanged = null) =>
-        new(_accountId, "Main", "EUR", initialBalance, isArchived, _agent, null!,
+        Action<decimal>? onDataChanged = null,
+        ICurrencyAgent? currencyAgent = null) =>
+        new(_accountId, "Main", "EUR", initialBalance, isArchived, _agent, currencyAgent!,
             showOverlay: showOverlay ?? (_ => { }),
             onDataChanged: onDataChanged);
 
@@ -226,6 +234,23 @@ public class TransactionListViewModelTests : IDisposable
         await Task.Delay(200);
 
         Assert.Equal(500m, reportedBalance);
+    }
+
+    [Fact]
+    public async Task RequestEditTransaction_ShowsAddEditTransactionOverlay()
+    {
+        await _agent.AddAsync(BuildTransaction());
+        _context.ChangeTracker.Clear();
+
+        ViewModelBase? capturedOverlay = null;
+        var vm = CreateVm(
+            showOverlay: v => capturedOverlay = v,
+            currencyAgent: new FakeCurrencyAgent([new Currency { Code = "EUR", Name = "Euro" }]));
+        await vm.LoadAsync();
+
+        vm.Transactions.First().EditCommand!.Execute(null);
+
+        Assert.IsType<AddEditTransactionViewModel>(capturedOverlay);
     }
 
     [Fact]
