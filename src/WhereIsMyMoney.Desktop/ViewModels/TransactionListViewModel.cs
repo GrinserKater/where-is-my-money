@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using System.Globalization;
 using WhereIsMyMoney.Core.Agents;
 using WhereIsMyMoney.Core.Models;
 
@@ -32,6 +33,12 @@ public partial class TransactionListViewModel : ViewModelBase
 
     public bool   IsNotEmpty     => !IsEmpty;
     public string BalanceDisplay => $"{Balance:N2} {CurrencyCode}";
+
+    [ObservableProperty]
+    public partial bool IsEditingBalance { get; set; }
+
+    [ObservableProperty]
+    public partial string PendingBalanceText { get; set; } = string.Empty;
 
     public ObservableCollection<TransactionRowViewModel> Transactions { get; } = [];
 
@@ -67,7 +74,8 @@ public partial class TransactionListViewModel : ViewModelBase
             var row = new TransactionRowViewModel(tx, CurrencyCode);
             if (!IsArchived)
             {
-                row.EditCommand   = new RelayCommand(() => RequestEditTransactionCommand.Execute(row));
+                if (tx.Type != TransactionType.BalanceAdjustment)
+                    row.EditCommand = new RelayCommand(() => RequestEditTransactionCommand.Execute(row));
                 row.DeleteCommand = new RelayCommand(() => RequestDeleteTransactionCommand.Execute(row));
             }
             Transactions.Add(row);
@@ -145,6 +153,51 @@ public partial class TransactionListViewModel : ViewModelBase
 
     private async Task CloseOverlayAsync()
     {
+        await LoadAsync();
+        _onDataChanged?.Invoke(Balance);
+    }
+
+    [RelayCommand]
+    private void BeginEditBalance()
+    {
+        PendingBalanceText = Balance.ToString("F2", CultureInfo.InvariantCulture);
+        IsEditingBalance   = true;
+    }
+
+    [RelayCommand]
+    private void CancelEditBalance() => IsEditingBalance = false;
+
+    [RelayCommand]
+    private async Task ConfirmEditBalance()
+    {
+        IsEditingBalance = false;
+
+        if (!decimal.TryParse(PendingBalanceText, NumberStyles.Any, CultureInfo.InvariantCulture, out var newBalance) &&
+            !decimal.TryParse(PendingBalanceText, NumberStyles.Any, CultureInfo.CurrentCulture,    out newBalance))
+            return;
+
+        var delta = newBalance - Balance;
+        if (delta == 0) return;
+
+        var tx = new Transaction
+        {
+            Id                  = Guid.CreateVersion7(),
+            AccountId           = _accountId,
+            Type                = TransactionType.BalanceAdjustment,
+            Amount              = Math.Abs(delta),
+            ConvertedAmount     = Math.Abs(delta),
+            Currency            = new Currency { Code = CurrencyCode, Name = CurrencyCode },
+            AccountCurrencyCode = CurrencyCode,
+            ExchangeRate        = 1m,
+            IsDebit             = delta < 0,
+            TransactionDate     = DateTimeOffset.UtcNow,
+            CreatedAt           = DateTimeOffset.UtcNow,
+            UpdatedAt           = DateTimeOffset.UtcNow,
+        };
+
+        var result = await _transactionAgent.AddAsync(tx);
+        if (!result.IsSuccess) return;
+
         await LoadAsync();
         _onDataChanged?.Invoke(Balance);
     }

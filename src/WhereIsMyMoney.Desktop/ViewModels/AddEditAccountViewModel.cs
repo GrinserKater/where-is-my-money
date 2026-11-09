@@ -8,11 +8,14 @@ namespace WhereIsMyMoney.Desktop.ViewModels;
 
 public partial class AddEditAccountViewModel : ViewModelBase
 {
-    private readonly IAccountAgent      _accountAgent;
-    private readonly IAccountGroupAgent _groupAgent;
-    private readonly Action             _onClose;
-    private readonly Guid?              _editId;
+    private readonly IAccountAgent       _accountAgent;
+    private readonly IAccountGroupAgent  _groupAgent;
+    private readonly ITransactionAgent?  _transactionAgent;
+    private readonly Action              _onClose;
+    private readonly Guid?               _editId;
 
+    private decimal       _originalInitialBalance;
+    private decimal       _originalCurrentBalance;
     private AccountGroup? _originalGroup;
     private string        _originalGroupNameInput = string.Empty;
 
@@ -80,11 +83,14 @@ public partial class AddEditAccountViewModel : ViewModelBase
         Action onClose,
         IReadOnlyList<AccountGroup> availableGroups,
         IReadOnlyList<Currency> availableCurrencies,
-        Account? editAccount = null)
+        Account? editAccount = null,
+        ITransactionAgent? transactionAgent = null,
+        decimal? currentBalance = null)
     {
-        _accountAgent = accountAgent;
-        _groupAgent   = groupAgent;
-        _onClose      = onClose;
+        _accountAgent      = accountAgent;
+        _groupAgent        = groupAgent;
+        _transactionAgent  = transactionAgent;
+        _onClose           = onClose;
         AvailableGroups     = availableGroups;
         AvailableCurrencies = availableCurrencies;
         _editId = editAccount?.Id;
@@ -93,7 +99,9 @@ public partial class AddEditAccountViewModel : ViewModelBase
         {
             Name               = editAccount.Name;
             CurrencyCode       = editAccount.Currency.Code;
-            InitialBalanceText = editAccount.InitialBalance.ToString("F2", CultureInfo.InvariantCulture);
+            _originalInitialBalance = editAccount.InitialBalance;
+            _originalCurrentBalance = currentBalance ?? editAccount.InitialBalance;
+            InitialBalanceText = _originalCurrentBalance.ToString("F2", CultureInfo.InvariantCulture);
             IsHidden           = editAccount.IsHidden;
             Icon               = editAccount.Icon;
             Color              = editAccount.Color;
@@ -201,7 +209,7 @@ public partial class AddEditAccountViewModel : ViewModelBase
             Id             = _editId ?? Guid.NewGuid(),
             Name           = Name,
             Currency       = new Currency { Code = CurrencyCode },
-            InitialBalance = balance,
+            InitialBalance = IsEditMode ? _originalInitialBalance : balance,
             Group          = resolvedGroup,
             IsHidden       = IsHidden,
             Icon           = Icon,
@@ -212,10 +220,37 @@ public partial class AddEditAccountViewModel : ViewModelBase
             ? await _accountAgent.UpdateAccountAsync(account)
             : await _accountAgent.AddAccountAsync(account);
 
-        if (result.IsSuccess)
-            _onClose();
-        else
+        if (!result.IsSuccess)
+        {
             SaveError = "Failed to save account. Please try again.";
+            return;
+        }
+
+        if (IsEditMode && _transactionAgent is not null)
+        {
+            var delta = balance - _originalCurrentBalance;
+            if (delta != 0)
+            {
+                var tx = new Transaction
+                {
+                    Id                  = Guid.CreateVersion7(),
+                    AccountId           = _editId!.Value,
+                    Type                = TransactionType.BalanceAdjustment,
+                    Amount              = Math.Abs(delta),
+                    ConvertedAmount     = Math.Abs(delta),
+                    Currency            = new Currency { Code = CurrencyCode, Name = CurrencyCode },
+                    AccountCurrencyCode = CurrencyCode,
+                    ExchangeRate        = 1m,
+                    IsDebit             = delta < 0,
+                    TransactionDate     = DateTimeOffset.UtcNow,
+                    CreatedAt           = DateTimeOffset.UtcNow,
+                    UpdatedAt           = DateTimeOffset.UtcNow,
+                };
+                await _transactionAgent.AddAsync(tx);
+            }
+        }
+
+        _onClose();
     }
 
     [RelayCommand]

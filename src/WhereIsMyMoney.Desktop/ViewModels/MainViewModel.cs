@@ -134,7 +134,9 @@ public partial class MainViewModel(
             OnOverlayClosed,
             _availableGroups,
             _availableCurrencies,
-            result.Value);
+            result.Value,
+            _transactionAgent,
+            currentBalance: row.Balance);
     }
 
     [RelayCommand]
