@@ -27,5 +27,9 @@ public class TransactionConfiguration : IEntityTypeConfiguration<TransactionEnti
                .WithMany()
                .HasForeignKey(t => t.CurrencyCode)
                .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(t => t.Category)
+               .WithMany()
+               .HasForeignKey(t => t.CategoryId)
+               .OnDelete(DeleteBehavior.Restrict);
     }
 }

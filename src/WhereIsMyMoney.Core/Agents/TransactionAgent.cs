@@ -58,6 +58,12 @@ public class TransactionAgent(TransactionRepository repository) : ITransactionAg
         return await repository.DeleteAsync(transaction.ToEntity());
     }
 
+    public Task<Result<int>> CountByCategoryAsync(Guid categoryId) =>
+        repository.CountByCategoryAsync(categoryId);
+
+    public Task<Result> ClearCategoryAsync(Guid categoryId) =>
+        repository.ClearCategoryAsync(categoryId);
+
     public async Task<Result> AddTransferAsync(Transaction debit, Transaction credit)
     {
         var addDebit = await repository.AddAsync(debit.ToEntity());

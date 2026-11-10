@@ -22,6 +22,7 @@ public static class TransactionMapper
             TransactionDate        = entity.TransactionDate,
             LinkedTransactionId    = entity.LinkedTransactionId,
             CategoryId             = entity.CategoryId,
+            Category               = entity.Category?.ToModel(),
             PayeeId                = entity.PayeeId,
             Color                  = entity.Color,
             IsDebit                = entity.IsDebit,

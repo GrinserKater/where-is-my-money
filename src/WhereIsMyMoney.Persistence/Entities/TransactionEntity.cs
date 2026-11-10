@@ -25,7 +25,7 @@ public class TransactionEntity
     public DateTimeOffset CreatedAt              { get; set; }
     public DateTimeOffset UpdatedAt              { get; set; }
 
-    public AccountEntity  Account  { get; set; } = null!;
-    public CurrencyEntity Currency { get; set; } = null!;
-    
+    public AccountEntity   Account  { get; set; } = null!;
+    public CurrencyEntity  Currency { get; set; } = null!;
+    public CategoryEntity? Category { get; set; }
 }

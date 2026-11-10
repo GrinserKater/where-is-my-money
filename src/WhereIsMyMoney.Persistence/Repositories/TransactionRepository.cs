@@ -14,6 +14,7 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
             var list = await Set.AsNoTracking()
                 .Where(t => t.AccountId == accountId)
                 .Include(t => t.Currency)
+                .Include(t => t.Category)
                 .OrderByDescending(t => t.TransactionDateTicks)
                 .ToListAsync();
             return Result<IReadOnlyList<TransactionEntity>>.Success(list);
@@ -33,6 +34,7 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
             var list = await Set.AsNoTracking()
                 .Where(t => t.AccountId == accountId)
                 .Include(t => t.Currency)
+                .Include(t => t.Category)
                 .OrderByDescending(t => t.TransactionDateTicks)
                 .Skip(skip)
                 .Take(take)
@@ -52,6 +54,7 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
         {
             var entity = await Set.AsNoTracking()
                 .Include(t => t.Currency)
+                .Include(t => t.Category)
                 .FirstOrDefaultAsync(t => t.Id == id);
             return Result<TransactionEntity?>.Success(entity);
         }
@@ -59,6 +62,33 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
         {
             return Result<TransactionEntity?>.Failure(
                 new PersistenceException("Failed to fetch transaction.", ex));
+        }
+    }
+
+    public async Task<Result<int>> CountByCategoryAsync(Guid categoryId)
+    {
+        try
+        {
+            return Result<int>.Success(await Set.CountAsync(t => t.CategoryId == categoryId));
+        }
+        catch (Exception ex)
+        {
+            return Result<int>.Failure(new PersistenceException("Failed to count transactions by category.", ex));
+        }
+    }
+
+    public async Task<Result> ClearCategoryAsync(Guid categoryId)
+    {
+        try
+        {
+            await Set
+                .Where(t => t.CategoryId == categoryId)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.CategoryId, (Guid?)null));
+            return Result.Success();
+        }
+        catch (Exception ex)
+        {
+            return Result.Failure(new PersistenceException("Failed to clear category from transactions.", ex));
         }
     }
 
