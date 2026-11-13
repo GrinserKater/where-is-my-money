@@ -29,7 +29,7 @@ public class CategoryAgent(CategoryRepository repository, ITransactionAgent tran
     {
         var childCheck = await repository.HasChildrenAsync(category.Id);
         if (!childCheck.IsSuccess) return Result.Failure(childCheck.Error!);
-        if (childCheck.Value) return Result.Failure(new InvalidOperationException("Nie można usunąć kategorii, która ma podkategorie."));
+        if (childCheck.Value) return Result.Failure(new InvalidOperationException("Cannot delete a category that has subcategories."));
 
         var clearResult = await transactionAgent.ClearCategoryAsync(category.Id);
         if (!clearResult.IsSuccess) return clearResult;

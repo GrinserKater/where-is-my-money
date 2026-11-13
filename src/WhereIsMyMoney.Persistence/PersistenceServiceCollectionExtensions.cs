@@ -17,6 +17,7 @@ public static class PersistenceServiceCollectionExtensions
             services.AddScoped<AccountGroupRepository>();
             services.AddScoped<CurrencyRepository>();
             services.AddScoped<TransactionRepository>();
+            services.AddScoped<CategoryRepository>();
 
             return services;
         }

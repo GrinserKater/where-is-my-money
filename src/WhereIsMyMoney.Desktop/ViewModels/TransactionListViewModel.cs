@@ -13,6 +13,7 @@ public partial class TransactionListViewModel : ViewModelBase
     private readonly decimal                _initialBalance;
     private readonly ITransactionAgent      _transactionAgent;
     private readonly ICurrencyAgent         _currencyAgent;
+    private readonly ICategoryAgent?        _categoryAgent;
     private readonly Action<ViewModelBase?> _showOverlay;
     private readonly Action<decimal>?       _onDataChanged;
 
@@ -47,12 +48,14 @@ public partial class TransactionListViewModel : ViewModelBase
         decimal initialBalance, bool isArchived,
         ITransactionAgent transactionAgent, ICurrencyAgent currencyAgent,
         Action<ViewModelBase?> showOverlay,
-        Action<decimal>? onDataChanged = null)
+        Action<decimal>? onDataChanged = null,
+        ICategoryAgent? categoryAgent = null)
     {
         _accountId        = accountId;
         _initialBalance   = initialBalance;
         _transactionAgent = transactionAgent;
         _currencyAgent    = currencyAgent;
+        _categoryAgent    = categoryAgent;
         _showOverlay      = showOverlay;
         _onDataChanged    = onDataChanged;
         AccountName       = accountName;
@@ -90,7 +93,8 @@ public partial class TransactionListViewModel : ViewModelBase
     {
         var vm = new AddEditTransactionViewModel(
             _accountId, CurrencyCode, CloseOverlay,
-            _transactionAgent, _currencyAgent);
+            _transactionAgent, _currencyAgent,
+            categoryAgent: _categoryAgent);
         _showOverlay(vm);
         await vm.LoadAsync();
     }
@@ -101,6 +105,7 @@ public partial class TransactionListViewModel : ViewModelBase
         var vm = new AddEditTransactionViewModel(
             _accountId, CurrencyCode, CloseOverlay,
             _transactionAgent, _currencyAgent,
+            categoryAgent: _categoryAgent,
             editTransaction: row.OriginalTransaction);
         _showOverlay(vm);
         await vm.LoadAsync();

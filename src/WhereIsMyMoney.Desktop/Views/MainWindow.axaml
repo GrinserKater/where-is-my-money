@@ -16,6 +16,19 @@
         <vm:MainViewModel />
     </Design.DataContext>
 
+    <NativeMenu.Menu>
+        <NativeMenu>
+            <NativeMenuItem Header="Edit">
+                <NativeMenuItem.Menu>
+                    <NativeMenu>
+                        <NativeMenuItem Header="Categories…"
+                                        Command="{Binding OpenCategoriesCommand}"/>
+                    </NativeMenu>
+                </NativeMenuItem.Menu>
+            </NativeMenuItem>
+        </NativeMenu>
+    </NativeMenu.Menu>
+
     <Window.KeyBindings>
         <KeyBinding Gesture="Escape" Command="{Binding CloseOverlayCommand}"/>
         <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoTransactionDeleteCommand}"/>
