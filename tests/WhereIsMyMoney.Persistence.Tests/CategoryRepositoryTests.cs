@@ -87,6 +87,40 @@ public class CategoryRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task FetchAllAsync_ReturnsIsArchivedFlag()
+    {
+        _context.AddRange(BuildCategory("Food"), BuildCategory("Old", isArchived: true));
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var result = await _repository.FetchAllAsync();
+
+        Assert.True(result.IsSuccess);
+        Assert.False(result.Value!.Single(c => c.Name == "Food").IsArchived);
+        Assert.True(result.Value!.Single(c => c.Name == "Old").IsArchived);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_PersistsParentAndArchivedFlag()
+    {
+        var parent   = BuildCategory("Food");
+        var category = BuildCategory("Groceries");
+        _context.AddRange(parent, category);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        category.ParentId   = parent.Id;
+        category.IsArchived = true;
+        var result = await _repository.UpdateAsync(category);
+
+        Assert.True(result.IsSuccess);
+        _context.ChangeTracker.Clear();
+        var stored = await _context.Set<CategoryEntity>().SingleAsync(c => c.Id == category.Id);
+        Assert.Equal(parent.Id, stored.ParentId);
+        Assert.True(stored.IsArchived);
+    }
+
+    [Fact]
     public async Task DeleteAsync_RemovesCategory()
     {
         var category = BuildCategory();
