@@ -75,6 +75,115 @@ public class AddEditTransactionViewModelTests
         Assert.True(vm.SaveCommand.CanExecute(null));
     }
 
+    private static readonly TimeZoneInfo Zurich = TimeZoneInfo.FindSystemTimeZoneById("Europe/Zurich");
+
+    [Theory]
+    [InlineData(2026, 1, 15, 1)]
+    [InlineData(2026, 7, 15, 2)]
+    public void ComposeTransactionDate_UsesOffsetValidOnThatDate(int year, int month, int day, int expectedOffsetHours)
+    {
+        var result = AddEditTransactionViewModel.ComposeTransactionDate(new DateTime(year, month, day), 10, 30, Zurich);
+
+        Assert.Equal(TimeSpan.FromHours(expectedOffsetHours), result.Offset);
+        Assert.Equal(new DateTime(year, month, day, 10, 30, 0), result.DateTime);
+    }
+
+    [Fact]
+    public void ComposeTransactionDate_IgnoresTimeOfDayOfSelectedDate()
+    {
+        var result = AddEditTransactionViewModel.ComposeTransactionDate(new DateTime(2026, 7, 15, 23, 59, 59), 8, 5, Zurich);
+
+        Assert.Equal(new DateTime(2026, 7, 15, 8, 5, 0), result.DateTime);
+    }
+
+    [Fact]
+    public void NewVm_DefaultsTime_ToCurrentLocalTime()
+    {
+        var before = DateTimeOffset.Now;
+        var vm     = CreateNewVm();
+        var after  = DateTimeOffset.Now;
+
+        bool Matches(DateTimeOffset t) => vm.TimeHour == t.Hour && vm.TimeMinute == t.Minute;
+        Assert.True(Matches(before) || Matches(after));
+    }
+
+    [Fact]
+    public void EditVm_DefaultsTime_ToStoredLocalTime()
+    {
+        var tx    = BuildTransaction();
+        var vm    = CreateEditVm(tx);
+        var local = tx.TransactionDate.ToLocalTime();
+
+        Assert.Equal(local.Hour, vm.TimeHour);
+        Assert.Equal(local.Minute, vm.TimeMinute);
+    }
+
+    [Fact]
+    public void IncrementHour_WrapsFrom23To0()
+    {
+        var vm = CreateNewVm();
+        vm.TimeHour = 23;
+
+        vm.IncrementHourCommand.Execute(null);
+
+        Assert.Equal(0, vm.TimeHour);
+    }
+
+    [Fact]
+    public void DecrementHour_WrapsFrom0To23()
+    {
+        var vm = CreateNewVm();
+        vm.TimeHour = 0;
+
+        vm.DecrementHourCommand.Execute(null);
+
+        Assert.Equal(23, vm.TimeHour);
+    }
+
+    [Fact]
+    public void IncrementMinute_WrapsFrom59To0()
+    {
+        var vm = CreateNewVm();
+        vm.TimeMinute = 59;
+
+        vm.IncrementMinuteCommand.Execute(null);
+
+        Assert.Equal(0, vm.TimeMinute);
+    }
+
+    [Fact]
+    public void DecrementMinute_WrapsFrom0To59()
+    {
+        var vm = CreateNewVm();
+        vm.TimeMinute = 0;
+
+        vm.DecrementMinuteCommand.Execute(null);
+
+        Assert.Equal(59, vm.TimeMinute);
+    }
+
+    [Theory]
+    [InlineData(2026, 1, 15)]
+    [InlineData(2026, 7, 15)]
+    public async Task Save_StoresDateTime_WithOffsetValidOnSelectedDate(int year, int month, int day)
+    {
+        var transactions = new FakeTransactionAgent();
+        var vm = new AddEditTransactionViewModel(
+            Guid.NewGuid(), "EUR", () => { }, transactions, new FakeCurrencyAgent([Eur]));
+        await vm.LoadAsync();
+        vm.AmountText   = "10.00";
+        vm.SelectedDate = new DateTime(year, month, day);
+        vm.TimeHour     = 10;
+        vm.TimeMinute   = 30;
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        var saved         = Assert.Single(transactions.Added);
+        var expectedLocal = new DateTime(year, month, day, 10, 30, 0);
+        Assert.Equal(TimeZoneInfo.Local.GetUtcOffset(expectedLocal), saved.TransactionDate.Offset);
+        Assert.Equal(expectedLocal, saved.TransactionDate.DateTime);
+    }
+
     private static Category Cat(string name, Guid? parentId = null, bool archived = false) => new()
     {
         Id         = Guid.CreateVersion7(),
@@ -191,5 +300,26 @@ public class AddEditTransactionViewModelTests
         public Task<Result> DeleteAsync(Category category) => throw new NotImplementedException();
         public Task<Result> ArchiveAsync(Category category) => throw new NotImplementedException();
         public Task<Result> UnarchiveAsync(Category category) => throw new NotImplementedException();
+    }
+
+    private sealed class FakeTransactionAgent : ITransactionAgent
+    {
+        public List<Transaction> Added { get; } = [];
+
+        public Task<Result> AddAsync(Transaction transaction)
+        {
+            Added.Add(transaction);
+            return Task.FromResult(Result.Success());
+        }
+
+        public Task<Result<IReadOnlyList<Transaction>>> FetchByAccountAsync(Guid accountId) => throw new NotImplementedException();
+        public Task<Result<IReadOnlyList<Transaction>>> FetchPagedByAccountAsync(Guid accountId, int skip, int take) => throw new NotImplementedException();
+        public Task<Result<Transaction?>> FetchByIdAsync(Guid id) => throw new NotImplementedException();
+        public Task<Result<IReadOnlyDictionary<Guid, decimal>>> FetchTransactionSumsByAccountAsync() => throw new NotImplementedException();
+        public Task<Result> UpdateAsync(Transaction transaction) => throw new NotImplementedException();
+        public Task<Result> DeleteAsync(Transaction transaction) => throw new NotImplementedException();
+        public Task<Result> AddTransferAsync(Transaction debit, Transaction credit) => throw new NotImplementedException();
+        public Task<Result<int>> CountByCategoryAsync(Guid categoryId) => throw new NotImplementedException();
+        public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCategoryAsync() => throw new NotImplementedException();
     }
 }

@@ -351,6 +351,12 @@ public partial class AddEditTransactionViewModel : ViewModelBase
         return IsDirty();
     }
 
+    public static DateTimeOffset ComposeTransactionDate(DateTime date, int hour, int minute, TimeZoneInfo zone)
+    {
+        var local = new DateTime(date.Year, date.Month, date.Day, hour, minute, 0, DateTimeKind.Unspecified);
+        return new DateTimeOffset(local, zone.GetUtcOffset(local));
+    }
+
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
     {
@@ -361,9 +367,7 @@ public partial class AddEditTransactionViewModel : ViewModelBase
         DateTimeOffset transactionDate;
         try
         {
-            var d         = SelectedDate!.Value;
-            var localDate = new DateTime(d.Year, d.Month, d.Day, TimeHour, TimeMinute, 0);
-            transactionDate = new DateTimeOffset(localDate, DateTimeOffset.Now.Offset);
+            transactionDate = ComposeTransactionDate(SelectedDate!.Value, TimeHour, TimeMinute, TimeZoneInfo.Local);
         }
         catch
         {
