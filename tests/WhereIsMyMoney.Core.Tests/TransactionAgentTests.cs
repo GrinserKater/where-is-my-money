@@ -218,6 +218,9 @@ public class TransactionAgentTests : IDisposable
     {
         var categoryId = Guid.CreateVersion7();
         var payeeId    = Guid.CreateVersion7();
+        _context.Add(new CategoryEntity { Id = categoryId, Name = "Test" });
+        await _context.SaveChangesAsync();
+
         var tx = BuildTransaction() with { CategoryId = categoryId, PayeeId = payeeId };
         await _agent.AddAsync(tx);
         _context.ChangeTracker.Clear();
@@ -293,6 +296,33 @@ public class TransactionAgentTests : IDisposable
         Assert.Equal(3, page1.Value!.Count);
         Assert.Equal(3, page2.Value!.Count);
         Assert.True(page1.Value.Last().TransactionDate > page2.Value.First().TransactionDate);
+    }
+
+    [Fact]
+    public async Task CountByCategoryAsync_ReturnsZero_WhenNoneAssigned()
+    {
+        var result = await _agent.CountByCategoryAsync(Guid.CreateVersion7());
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(0, result.Value);
+    }
+
+    [Fact]
+    public async Task CountByCategoryAsync_ReturnsCorrectCount()
+    {
+        var categoryId = Guid.CreateVersion7();
+        _context.Add(new CategoryEntity { Id = categoryId, Name = "Food" });
+        await _context.SaveChangesAsync();
+
+        await _agent.AddAsync(BuildTransaction() with { CategoryId = categoryId });
+        await _agent.AddAsync(BuildTransaction() with { CategoryId = categoryId });
+        await _agent.AddAsync(BuildTransaction());
+        _context.ChangeTracker.Clear();
+
+        var result = await _agent.CountByCategoryAsync(categoryId);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(2, result.Value);
     }
 
     [Fact]

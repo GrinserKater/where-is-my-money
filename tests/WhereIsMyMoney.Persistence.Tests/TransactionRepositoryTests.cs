@@ -281,6 +281,130 @@ public class TransactionRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task FetchByAccountAsync_IncludesCategory_WhenSet()
+    {
+        var category = new CategoryEntity { Id = Guid.CreateVersion7(), Name = "Food" };
+        _context.Add(category);
+        await _context.SaveChangesAsync();
+
+        var tx = BuildTransaction();
+        tx.CategoryId = category.Id;
+        _context.Add(tx);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var result = await _repository.FetchByAccountAsync(_accountId);
+
+        Assert.True(result.IsSuccess);
+        var fetched = Assert.Single(result.Value!);
+        Assert.NotNull(fetched.Category);
+        Assert.Equal(category.Id, fetched.Category!.Id);
+    }
+
+    [Fact]
+    public async Task FetchPagedByAccountAsync_IncludesCategory_WhenSet()
+    {
+        var category = new CategoryEntity { Id = Guid.CreateVersion7(), Name = "Food" };
+        _context.Add(category);
+        await _context.SaveChangesAsync();
+
+        var tx = BuildTransaction();
+        tx.CategoryId = category.Id;
+        _context.Add(tx);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var result = await _repository.FetchPagedByAccountAsync(_accountId, skip: 0, take: 10);
+
+        Assert.True(result.IsSuccess);
+        var fetched = Assert.Single(result.Value!);
+        Assert.NotNull(fetched.Category);
+        Assert.Equal(category.Id, fetched.Category!.Id);
+    }
+
+    [Fact]
+    public async Task FetchByIdWithCurrencyAsync_IncludesCategory_WhenSet()
+    {
+        var category = new CategoryEntity { Id = Guid.CreateVersion7(), Name = "Food" };
+        _context.Add(category);
+        await _context.SaveChangesAsync();
+
+        var tx = BuildTransaction();
+        tx.CategoryId = category.Id;
+        _context.Add(tx);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var result = await _repository.FetchByIdWithCurrencyAsync(tx.Id);
+
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Value!.Category);
+        Assert.Equal(category.Id, result.Value!.Category!.Id);
+    }
+
+    [Fact]
+    public async Task CountByCategoryAsync_ReturnsZero_WhenNoneAssigned()
+    {
+        var result = await _repository.CountByCategoryAsync(Guid.CreateVersion7());
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(0, result.Value);
+    }
+
+    [Fact]
+    public async Task CountByCategoryAsync_ReturnsCorrectCount()
+    {
+        var category = new CategoryEntity { Id = Guid.CreateVersion7(), Name = "Food" };
+        _context.Add(category);
+        await _context.SaveChangesAsync();
+
+        var tx1 = BuildTransaction(); tx1.CategoryId = category.Id;
+        var tx2 = BuildTransaction(); tx2.CategoryId = category.Id;
+        var tx3 = BuildTransaction();
+        _context.AddRange(tx1, tx2, tx3);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var result = await _repository.CountByCategoryAsync(category.Id);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(2, result.Value);
+    }
+
+    [Fact]
+    public async Task FetchCountsByCategoryAsync_ReturnsEmpty_WhenNoTransactions()
+    {
+        var result = await _repository.FetchCountsByCategoryAsync();
+
+        Assert.True(result.IsSuccess);
+        Assert.Empty(result.Value!);
+    }
+
+    [Fact]
+    public async Task FetchCountsByCategoryAsync_ReturnsCountPerCategory_IgnoringUncategorized()
+    {
+        var food = new CategoryEntity { Id = Guid.CreateVersion7(), Name = "Food" };
+        var fuel = new CategoryEntity { Id = Guid.CreateVersion7(), Name = "Fuel" };
+        _context.AddRange(food, fuel);
+        await _context.SaveChangesAsync();
+
+        var tx1 = BuildTransaction(); tx1.CategoryId = food.Id;
+        var tx2 = BuildTransaction(); tx2.CategoryId = food.Id;
+        var tx3 = BuildTransaction(); tx3.CategoryId = fuel.Id;
+        var tx4 = BuildTransaction();
+        _context.AddRange(tx1, tx2, tx3, tx4);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var result = await _repository.FetchCountsByCategoryAsync();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(2, result.Value!.Count);
+        Assert.Equal(2, result.Value[food.Id]);
+        Assert.Equal(1, result.Value[fuel.Id]);
+    }
+
+    [Fact]
     public async Task AddAsync_Fails_WhenTypeIsInvalid()
     {
         var entity = BuildTransaction();

@@ -9,6 +9,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AccountGroupEntity> AccountGroups => Set<AccountGroupEntity>();
     public DbSet<AccountEntity>      Accounts      => Set<AccountEntity>();
     public DbSet<TransactionEntity>  Transactions  => Set<TransactionEntity>();
+    public DbSet<CategoryEntity>     Categories    => Set<CategoryEntity>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

@@ -1,0 +1,316 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
+             xmlns:converters="using:Avalonia.Data.Converters"
+             xmlns:localConverters="using:WhereIsMyMoney.Desktop.Converters"
+             xmlns:models="using:WhereIsMyMoney.Core.Models"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             x:Class="WhereIsMyMoney.Desktop.Views.CategoryManagementView"
+             x:DataType="vm:CategoryManagementViewModel">
+
+    <Border Background="#252530" CornerRadius="14"
+            Width="460" BoxShadow="0 8 40 0 #50000000"
+            ClipToBounds="True">
+
+        <Grid RowDefinitions="Auto,*,Auto" MinHeight="200" MaxHeight="560">
+
+            <!-- Header -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="24,22,24,16">
+                <TextBlock Text="Categories"
+                           FontSize="22" FontWeight="Bold" Foreground="#F0F0F5"
+                           VerticalAlignment="Center"/>
+                <Button Grid.Column="1"
+                        Command="{Binding CloseCommand}"
+                        Background="#1C1C28" BorderThickness="0"
+                        Width="30" Height="30" CornerRadius="8"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        Cursor="Hand">
+                    <Path Width="10" Height="10" Stretch="Uniform"
+                          Stroke="#7A7A90" StrokeThickness="1.6" StrokeLineCap="Round"
+                          Data="M1,1 L9,9 M9,1 L1,9"/>
+                </Button>
+            </Grid>
+
+            <!-- List -->
+            <ScrollViewer Grid.Row="1" Padding="12,0">
+                <Panel>
+
+                <!-- Empty state -->
+                <TextBlock Text="No categories yet. Add one below."
+                           IsVisible="{Binding IsEmpty}"
+                           FontSize="14" Foreground="#5A5A6E"
+                           HorizontalAlignment="Center"
+                           Margin="0,32,0,32"/>
+
+                <!-- Items -->
+                <ItemsControl ItemsSource="{Binding Categories}"
+                              IsVisible="{Binding IsEmpty, Converter={x:Static converters:BoolConverters.Not}}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CategoryRowViewModel">
+                            <Panel>
+
+                                <!-- Normal row -->
+                                <Grid ColumnDefinitions="*,Auto,Auto"
+                                      Margin="{Binding IsChild, Converter={x:Static localConverters:BoolToThicknessConverter.ChildIndent}}"
+                                      IsVisible="{Binding IsEditing, Converter={x:Static converters:BoolConverters.Not}}">
+
+                                    <!-- Name -->
+                                    <TextBlock Grid.Column="0"
+                                               Text="{Binding Name}"
+                                               FontSize="14" Foreground="{Binding NameColor}"
+                                               VerticalAlignment="Center"
+                                               Margin="4,6,8,6"/>
+
+                                    <!-- Edit button -->
+                                    <Button Grid.Column="1"
+                                            Command="{Binding StartEditCommand}"
+                                            IsVisible="{Binding !IsArchived}"
+                                            Background="Transparent" BorderThickness="0"
+                                            Width="30" Height="30" CornerRadius="6"
+                                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                            Cursor="Hand">
+                                        <Path Width="12" Height="12" Stretch="Uniform"
+                                              Stroke="#7A7A90" StrokeThickness="1.4" StrokeLineCap="Round" StrokeJoin="Round"
+                                              Data="M9,2 L12,5 L4,13 L1,13 L1,10 Z M8,3 L11,6"/>
+                                    </Button>
+
+                                    <!-- Delete button -->
+                                    <Button Grid.Column="2"
+                                            Command="{Binding DeleteCommand}"
+                                            IsVisible="{Binding ShowDelete}"
+                                            Background="Transparent" BorderThickness="0"
+                                            Width="30" Height="30" CornerRadius="6"
+                                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                            Cursor="Hand">
+                                        <Path Width="11" Height="12" Stretch="Uniform"
+                                              Stroke="#7A7A90" StrokeThickness="1.4" StrokeLineCap="Round" StrokeJoin="Round"
+                                              Data="M1,3 H12 M4,3 V1.5 H9 V3 M2.5,3 L3.5,12 H9.5 L10.5,3"/>
+                                    </Button>
+
+                                    <!-- Archive button (category has transactions or archived subcategories) -->
+                                    <Button Grid.Column="2"
+                                            Command="{Binding DeleteCommand}"
+                                            IsVisible="{Binding ShowArchive}"
+                                            Background="Transparent" BorderThickness="0"
+                                            Width="30" Height="30" CornerRadius="6"
+                                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                            ToolTip.Tip="Archive"
+                                            Cursor="Hand">
+                                        <Path Width="12" Height="12" Stretch="Uniform"
+                                              Stroke="#7A7A90" StrokeThickness="1.4" StrokeLineCap="Round" StrokeJoin="Round"
+                                              Data="M1,1.5 H11 V4 H1 Z M2,4 V10.5 H10 V4 M4.5,6.5 H7.5"/>
+                                    </Button>
+
+                                    <!-- Unarchive button (archived rows only) -->
+                                    <Button Grid.Column="2"
+                                            Command="{Binding UnarchiveCommand}"
+                                            IsVisible="{Binding IsArchived}"
+                                            Background="Transparent" BorderThickness="0"
+                                            Width="30" Height="30" CornerRadius="6"
+                                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                            ToolTip.Tip="Unarchive"
+                                            Cursor="Hand">
+                                        <Path Width="12" Height="12" Stretch="Uniform"
+                                              Stroke="#7A7A90" StrokeThickness="1.4" StrokeLineCap="Round" StrokeJoin="Round"
+                                              Data="M3,2 L1,4.5 L3,7 M1,4.5 H8 A3.5,3.5 0 0 1 8,11.5 H3"/>
+                                    </Button>
+                                </Grid>
+
+                                <!-- Edit row -->
+                                <Grid ColumnDefinitions="*,128,Auto,Auto,Auto"
+                                      Margin="{Binding IsChild, Converter={x:Static localConverters:BoolToThicknessConverter.ChildIndent}}"
+                                      IsVisible="{Binding IsEditing}">
+
+                                    <TextBox Grid.Column="0"
+                                             x:Name="EditNameBox"
+                                             Text="{Binding PendingName}"
+                                             Height="34" Padding="8,0"
+                                             Margin="4,4,8,4"
+                                             VerticalContentAlignment="Center"
+                                             Background="#1C1C28" BorderBrush="#7C6AF7" BorderThickness="1"
+                                             CornerRadius="6" Foreground="#F0F0F5"
+                                             KeyDown="EditNameBox_KeyDown"/>
+
+                                    <!-- Parent -->
+                                    <ComboBox Grid.Column="1"
+                                              ItemsSource="{Binding EditParents}"
+                                              SelectedItem="{Binding PendingParent}"
+                                              IsEnabled="{Binding CanChangeParent}"
+                                              PlaceholderText="No parent"
+                                              ToolTip.Tip="{Binding ParentChangeHint}"
+                                              ToolTip.ShowOnDisabled="True"
+                                              HorizontalAlignment="Stretch"
+                                              Height="34" Margin="0,4,0,4"
+                                              Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                              CornerRadius="6" Foreground="#F0F0F5">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:CategoryRowViewModel">
+                                                <TextBlock Text="{Binding Name}" Foreground="#F0F0F5"/>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+
+                                    <!-- Clear parent -->
+                                    <Button Grid.Column="2"
+                                            Command="{Binding ClearPendingParentCommand}"
+                                            IsVisible="{Binding ShowClearPendingParent}"
+                                            Width="22" Height="30"
+                                            Background="Transparent" BorderThickness="0"
+                                            Cursor="Hand"
+                                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                                        <Path Width="8" Height="8" Stretch="Uniform"
+                                              Stroke="#7A7A90" StrokeThickness="1.6" StrokeLineCap="Round"
+                                              Data="M1,1 L8,8 M8,1 L1,8"/>
+                                    </Button>
+
+                                    <!-- Confirm -->
+                                    <Button Grid.Column="3"
+                                            Command="{Binding ConfirmEditCommand}"
+                                            Background="#3ECFB2" BorderThickness="0"
+                                            Width="30" Height="30" CornerRadius="6"
+                                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                            Cursor="Hand">
+                                        <Path Width="10" Height="8" Stretch="Uniform"
+                                              Stroke="#1A1A28" StrokeThickness="1.8"
+                                              StrokeLineCap="Round" StrokeJoin="Round"
+                                              Data="M1,4 L4,7.5 L9,1"/>
+                                    </Button>
+
+                                    <!-- Cancel -->
+                                    <Button Grid.Column="4"
+                                            Command="{Binding CancelEditCommand}"
+                                            Background="Transparent" BorderBrush="#30303E" BorderThickness="1"
+                                            Width="30" Height="30" CornerRadius="6"
+                                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                            Cursor="Hand">
+                                        <Path Width="9" Height="9" Stretch="Uniform"
+                                              Stroke="#7A7A90" StrokeThickness="1.6" StrokeLineCap="Round"
+                                              Data="M1,1 L8,8 M8,1 L1,8"/>
+                                    </Button>
+                                </Grid>
+
+                            </Panel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                </Panel>
+            </ScrollViewer>
+
+            <!-- Footer -->
+            <StackPanel Grid.Row="2" Spacing="10" Margin="24,10,24,20">
+
+                <!-- Error -->
+                <TextBlock Text="{Binding Error}"
+                           IsVisible="{Binding Error, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
+                           FontSize="12" Foreground="#EF5350"
+                           TextWrapping="Wrap"/>
+
+                <!-- + Add Category button (always visible, disabled during IsAdding) -->
+                <Button Command="{Binding StartAddCommand}"
+                        IsEnabled="{Binding IsAdding, Converter={x:Static converters:BoolConverters.Not}}"
+                        Height="36"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                        CornerRadius="8" Foreground="#B0B0C8" Cursor="Hand">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Path Width="11" Height="11" Stretch="Uniform"
+                              Stroke="#7A7A90" StrokeThickness="1.6" StrokeLineCap="Round"
+                              Data="M5.5,1 V10 M1,5.5 H10"/>
+                        <TextBlock Text="Add Category" FontSize="13" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <!-- Add form (appears below button) -->
+                <StackPanel Spacing="8"
+                            IsVisible="{Binding IsAdding}">
+
+                    <!-- Name + Parent inline -->
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+
+                        <!-- Name -->
+                        <StackPanel Grid.Column="0" Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="3">
+                                <TextBlock Text="NAME" FontSize="11" FontWeight="Bold"
+                                           Foreground="#7A7A90" LetterSpacing="0.8" VerticalAlignment="Center"/>
+                                <TextBlock Text="*" FontSize="11" FontWeight="Bold"
+                                           Foreground="#7C6AF7" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBox x:Name="NewNameBox"
+                                     Text="{Binding NewName}"
+                                     PlaceholderText="Category name"
+                                     Height="38" Padding="10,0"
+                                     VerticalContentAlignment="Center"
+                                     Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                     CornerRadius="8" Foreground="#F0F0F5"
+                                     KeyDown="NewNameBox_KeyDown"/>
+                        </StackPanel>
+
+                        <!-- Parent (optional) -->
+                        <StackPanel Grid.Column="1" Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Text="PARENT" FontSize="11" FontWeight="Bold"
+                                           Foreground="#7A7A90" LetterSpacing="0.8" VerticalAlignment="Center"/>
+                                <TextBlock Text="(optional)" FontSize="12"
+                                           Foreground="#5A5A6E" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                                <ComboBox x:Name="ParentBox"
+                                          ItemsSource="{Binding AvailableParents}"
+                                          SelectedItem="{Binding SelectedNewParent}"
+                                          PlaceholderText="None"
+                                          HorizontalAlignment="Stretch"
+                                          Height="38"
+                                          Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                          CornerRadius="8" Foreground="#F0F0F5">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:CategoryRowViewModel">
+                                            <TextBlock Text="{Binding Name}" Foreground="#F0F0F5"/>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Grid.Column="1"
+                                        Command="{Binding ClearParentCommand}"
+                                        IsVisible="{Binding SelectedNewParent, Converter={x:Static converters:ObjectConverters.IsNotNull}}"
+                                        Width="28" Height="38"
+                                        Background="Transparent" BorderThickness="0"
+                                        Cursor="Hand"
+                                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                                    <Path Width="9" Height="9" Stretch="Uniform"
+                                          Stroke="#7A7A90" StrokeThickness="1.6" StrokeLineCap="Round"
+                                          Data="M1,1 L8,8 M8,1 L1,8"/>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+
+                    </Grid>
+
+                    <!-- Buttons -->
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                        <Button Grid.Column="1"
+                                Command="{Binding CancelAddCommand}"
+                                Content="Cancel"
+                                Height="36" Padding="16,0"
+                                Background="Transparent" BorderBrush="#30303E" BorderThickness="1"
+                                CornerRadius="8" Foreground="#B0B0C8" Cursor="Hand"
+                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                        <Button Grid.Column="2"
+                                Command="{Binding ConfirmAddCommand}"
+                                Content="Add"
+                                Height="36" Padding="20,0"
+                                Background="#7C6AF7" BorderThickness="0"
+                                CornerRadius="8" Foreground="White" FontWeight="SemiBold"
+                                Cursor="Hand"
+                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                    </Grid>
+                </StackPanel>
+
+            </StackPanel>
+
+        </Grid>
+    </Border>
+
+</UserControl>

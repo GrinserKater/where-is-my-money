@@ -11,12 +11,14 @@ public partial class MainViewModel(
     IAccountAgent accountAgent,
     IAccountGroupAgent groupAgent,
     ICurrencyAgent currencyAgent,
-    ITransactionAgent transactionAgent) : ViewModelBase
+    ITransactionAgent transactionAgent,
+    ICategoryAgent categoryAgent) : ViewModelBase
 {
     private readonly IAccountAgent      _accountAgent      = accountAgent;
     private readonly IAccountGroupAgent _groupAgent        = groupAgent;
     private readonly ICurrencyAgent     _currencyAgent     = currencyAgent;
     private readonly ITransactionAgent  _transactionAgent  = transactionAgent;
+    private readonly ICategoryAgent     _categoryAgent     = categoryAgent;
 
     private IReadOnlyList<Currency>     _availableCurrencies = [];
     private IReadOnlyList<AccountGroup> _availableGroups     = [];
@@ -83,7 +85,23 @@ public partial class MainViewModel(
     }
 
     [RelayCommand]
-    private void CloseOverlay() => ActiveOverlay = null;
+    private void CloseOverlay()
+    {
+        if (ActiveOverlay is AddEditTransactionViewModel { IsCategoryDropDownOpen: true } atvm)
+        {
+            atvm.RequestDropDownClose();
+            return;
+        }
+        ActiveOverlay = null;
+    }
+
+    [RelayCommand]
+    private async Task OpenCategories()
+    {
+        var vm = new CategoryManagementViewModel(_categoryAgent, () => ActiveOverlay = null);
+        ActiveOverlay = vm;
+        await vm.LoadAsync();
+    }
 
     [RelayCommand]
     private async Task UndoTransactionDelete()
@@ -105,7 +123,8 @@ public partial class MainViewModel(
             account.InitialBalance, account.IsArchived,
             _transactionAgent, _currencyAgent,
             showOverlay: vm => ActiveOverlay = vm,
-            onDataChanged: balance => { if (SelectedAccount is not null) SelectedAccount.Balance = balance; });
+            onDataChanged: balance => { if (SelectedAccount is not null) SelectedAccount.Balance = balance; },
+            categoryAgent: _categoryAgent);
         CurrentPage = page;
         await page.LoadAsync();
     }
