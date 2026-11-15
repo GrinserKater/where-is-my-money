@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace WhereIsMyMoney.Desktop.ViewModels;
 
@@ -25,6 +26,19 @@ public partial class CategoryRowViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string PendingName { get; set; } = string.Empty;
+
+    public bool CanChangeParent { get; init; }
+    public string? ParentChangeHint => CanChangeParent ? null : "Has subcategories";
+    public IReadOnlyList<CategoryRowViewModel> EditParents { get; set; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowClearPendingParent))]
+    public partial CategoryRowViewModel? PendingParent { get; set; }
+
+    public bool ShowClearPendingParent => CanChangeParent && PendingParent is not null;
+
+    [RelayCommand]
+    private void ClearPendingParent() => PendingParent = null;
 
     public ICommand? StartEditCommand   { get; set; }
     public ICommand? ConfirmEditCommand { get; set; }

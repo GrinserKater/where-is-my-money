@@ -138,6 +138,115 @@ public class CategoryAgentTests : IDisposable
     }
 
     [Fact]
+    public async Task UpdateAsync_MovesCategoryUnderParent()
+    {
+        var parent   = BuildCategory("Food");
+        var category = BuildCategory("Groceries");
+        await _agent.AddAsync(parent);
+        await _agent.AddAsync(category);
+        _context.ChangeTracker.Clear();
+
+        var result = await _agent.UpdateAsync(category with { ParentId = parent.Id });
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(parent.Id, (await _context.Set<CategoryEntity>().FindAsync(category.Id))!.ParentId);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_PromotesSubcategoryToRoot()
+    {
+        var parent = BuildCategory("Food");
+        var child  = BuildCategory("Groceries", parentId: parent.Id);
+        await _agent.AddAsync(parent);
+        await _agent.AddAsync(child);
+        _context.ChangeTracker.Clear();
+
+        var result = await _agent.UpdateAsync(child with { ParentId = null });
+
+        Assert.True(result.IsSuccess);
+        Assert.Null((await _context.Set<CategoryEntity>().FindAsync(child.Id))!.ParentId);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_RenamesSubcategory_KeepingParent()
+    {
+        var parent = BuildCategory("Food");
+        var child  = BuildCategory("Groceries", parentId: parent.Id);
+        await _agent.AddAsync(parent);
+        await _agent.AddAsync(child);
+        _context.ChangeTracker.Clear();
+
+        var result = await _agent.UpdateAsync(child with { Name = "Supermarket" });
+
+        Assert.True(result.IsSuccess);
+        var entity = await _context.Set<CategoryEntity>().FindAsync(child.Id);
+        Assert.Equal("Supermarket", entity!.Name);
+        Assert.Equal(parent.Id, entity.ParentId);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_Fails_WhenCategoryHasChildrenAndGetsParent()
+    {
+        var other  = BuildCategory("Transport");
+        var parent = BuildCategory("Food");
+        var child  = BuildCategory("Groceries", parentId: parent.Id);
+        await _agent.AddAsync(other);
+        await _agent.AddAsync(parent);
+        await _agent.AddAsync(child);
+        _context.ChangeTracker.Clear();
+
+        var result = await _agent.UpdateAsync(parent with { ParentId = other.Id });
+
+        Assert.False(result.IsSuccess);
+        Assert.Null((await _context.Set<CategoryEntity>().FindAsync(parent.Id))!.ParentId);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_Fails_WhenNewParentIsSubcategory()
+    {
+        var root     = BuildCategory("Food");
+        var child    = BuildCategory("Groceries", parentId: root.Id);
+        var category = BuildCategory("Snacks");
+        await _agent.AddAsync(root);
+        await _agent.AddAsync(child);
+        await _agent.AddAsync(category);
+        _context.ChangeTracker.Clear();
+
+        var result = await _agent.UpdateAsync(category with { ParentId = child.Id });
+
+        Assert.False(result.IsSuccess);
+        Assert.Null((await _context.Set<CategoryEntity>().FindAsync(category.Id))!.ParentId);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_Fails_WhenNewParentIsArchived()
+    {
+        var parent   = BuildCategory("Food", isArchived: true);
+        var category = BuildCategory("Groceries");
+        await _agent.AddAsync(parent);
+        await _agent.AddAsync(category);
+        _context.ChangeTracker.Clear();
+
+        var result = await _agent.UpdateAsync(category with { ParentId = parent.Id });
+
+        Assert.False(result.IsSuccess);
+        Assert.Null((await _context.Set<CategoryEntity>().FindAsync(category.Id))!.ParentId);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_Fails_WhenCategoryIsItsOwnParent()
+    {
+        var category = BuildCategory("Food");
+        await _agent.AddAsync(category);
+        _context.ChangeTracker.Clear();
+
+        var result = await _agent.UpdateAsync(category with { ParentId = category.Id });
+
+        Assert.False(result.IsSuccess);
+        Assert.Null((await _context.Set<CategoryEntity>().FindAsync(category.Id))!.ParentId);
+    }
+
+    [Fact]
     public async Task DeleteAsync_DeletesCategory_WhenNoChildrenAndNoTransactions()
     {
         var category = BuildCategory();

@@ -25,14 +25,50 @@ public class CategoryAgent(CategoryRepository repository, ITransactionAgent tran
     public Task<Result> AddAsync(Category category) =>
         repository.AddAsync(category.ToEntity());
 
-    public Task<Result> UpdateAsync(Category category) =>
-        repository.UpdateAsync(category.ToEntity());
+    public async Task<Result> UpdateAsync(Category category)
+    {
+        var current = await repository.GetByIdAsync(c => c.Id == category.Id);
+        if (!current.IsSuccess) return Result.Failure(current.Error!);
+        if (current.Value is null) return Result.Failure(new InvalidOperationException("Category not found."));
+
+        if (current.Value.ParentId != category.ParentId)
+        {
+            var parentCheck = await ValidateNewParentAsync(category);
+            if (!parentCheck.IsSuccess) return parentCheck;
+        }
+
+        return await repository.UpdateAsync(category.ToEntity());
+    }
+
+    private async Task<Result> ValidateNewParentAsync(Category category)
+    {
+        if (category.ParentId is not { } parentId) return Result.Success();
+
+        if (parentId == category.Id)
+            return Result.Failure(new InvalidOperationException("A category cannot be its own parent."));
+
+        var hasChildren = await repository.HasChildrenAsync(category.Id);
+        if (!hasChildren.IsSuccess) return Result.Failure(hasChildren.Error!);
+        if (hasChildren.Value)
+            return Result.Failure(new InvalidOperationException("A category that has subcategories cannot become a subcategory."));
+
+        var parent = await repository.GetByIdAsync(c => c.Id == parentId);
+        if (!parent.IsSuccess) return Result.Failure(parent.Error!);
+        if (parent.Value is null)
+            return Result.Failure(new InvalidOperationException("Parent category not found."));
+        if (parent.Value.ParentId is not null)
+            return Result.Failure(new InvalidOperationException("A subcategory cannot be a parent."));
+        if (parent.Value.IsArchived)
+            return Result.Failure(new InvalidOperationException("A category cannot be moved under an archived parent."));
+
+        return Result.Success();
+    }
 
     public async Task<Result> DeleteAsync(Category category)
     {
         var activeChildren = await repository.HasActiveChildrenAsync(category.Id);
         if (!activeChildren.IsSuccess) return Result.Failure(activeChildren.Error!);
-        if (activeChildren.Value) return Result.Failure(new InvalidOperationException("Cannot delete a category that has subcategories."));
+        if (activeChildren.Value) return Result.Failure(new InvalidOperationException("This category has active subcategories. Archive or delete them first."));
 
         var anyChildren = await repository.HasChildrenAsync(category.Id);
         if (!anyChildren.IsSuccess) return Result.Failure(anyChildren.Error!);

@@ -13,6 +13,7 @@ public partial class CategoryManagementViewModel : ViewModelBase
 
     private IReadOnlyDictionary<Guid, int> _transactionCounts          = new Dictionary<Guid, int>();
     private HashSet<Guid>                  _parentsWithArchivedChildren = [];
+    private HashSet<Guid>                  _parentsWithChildren         = [];
 
     public ObservableCollection<CategoryRowViewModel> Categories { get; } = [];
 
@@ -118,8 +119,12 @@ public partial class CategoryManagementViewModel : ViewModelBase
             .Where(c => c.IsArchived && c.ParentId.HasValue)
             .Select(c => c.ParentId!.Value)
             .ToHashSet();
+        _parentsWithChildren = all
+            .Where(c => c.ParentId.HasValue)
+            .Select(c => c.ParentId!.Value)
+            .ToHashSet();
 
-        var roots    = all.Where(c => c.ParentId == null).OrderBy(c => c.Name).ToList();
+        var roots   = all.Where(c => c.ParentId == null).OrderBy(c => c.Name).ToList();
         var children = all.Where(c => c.ParentId != null).ToLookup(c => c.ParentId!.Value);
         var rootIds  = roots.Select(r => r.Id).ToHashSet();
 
@@ -136,6 +141,8 @@ public partial class CategoryManagementViewModel : ViewModelBase
             Categories.Add(BuildRow(orphan, parentName: null));
 
         AvailableParents = Categories.Where(r => !r.IsChild && !r.IsArchived).ToList();
+        foreach (var row in Categories)
+            row.EditParents = AvailableParents.Where(p => p.Id != row.Id).ToList();
         IsEmpty          = Categories.Count == 0;
     }
 
@@ -149,6 +156,7 @@ public partial class CategoryManagementViewModel : ViewModelBase
             ParentName = parentName,
             PendingName = category.Name,
             IsArchived = category.IsArchived,
+            CanChangeParent = !_parentsWithChildren.Contains(category.Id),
             ArchivesOnDelete = (_transactionCounts.TryGetValue(category.Id, out var txCount) && txCount > 0)
                                || _parentsWithArchivedChildren.Contains(category.Id),
         };
@@ -162,8 +170,9 @@ public partial class CategoryManagementViewModel : ViewModelBase
 
     private static void StartEdit(CategoryRowViewModel row)
     {
-        row.PendingName = row.Name;
-        row.IsEditing   = true;
+        row.PendingName   = row.Name;
+        row.PendingParent = row.EditParents.FirstOrDefault(p => p.Id == row.ParentId);
+        row.IsEditing     = true;
     }
 
     private async Task ConfirmEditAsync(CategoryRowViewModel row)
@@ -175,19 +184,30 @@ public partial class CategoryManagementViewModel : ViewModelBase
             return;
         }
 
-        if (Categories.Any(c => c.Id != row.Id && c.ParentId == row.ParentId &&
+        var newParent = row.CanChangeParent ? row.PendingParent : null;
+        var parentId  = row.CanChangeParent ? newParent?.Id : row.ParentId;
+
+        if (Categories.Any(c => c.Id != row.Id && c.ParentId == parentId &&
                                 string.Equals(c.Name, trimmed, StringComparison.OrdinalIgnoreCase)))
         {
             Error = "A category with this name already exists at this level.";
             return;
         }
+        if (newParent is not null &&
+            string.Equals(newParent.Name, trimmed, StringComparison.OrdinalIgnoreCase))
+        {
+            Error = "A subcategory cannot have the same name as its parent.";
+            return;
+        }
 
         Error = null;
-        var category = new Category { Id = row.Id, Name = trimmed, ParentId = row.ParentId, IsArchived = row.IsArchived };
+        var category = new Category { Id = row.Id, Name = trimmed, ParentId = parentId, IsArchived = row.IsArchived };
         var result   = await _categoryAgent.UpdateAsync(category);
         if (!result.IsSuccess)
         {
-            Error = "Failed to rename category.";
+            Error = result.Error is InvalidOperationException
+                ? result.Error.Message
+                : "Failed to update category.";
             return;
         }
         row.Name      = trimmed;
@@ -197,8 +217,9 @@ public partial class CategoryManagementViewModel : ViewModelBase
 
     private static void CancelEdit(CategoryRowViewModel row)
     {
-        row.PendingName = row.Name;
-        row.IsEditing   = false;
+        row.PendingName   = row.Name;
+        row.PendingParent = null;
+        row.IsEditing     = false;
     }
 
     private async Task DeleteAsync(CategoryRowViewModel row)

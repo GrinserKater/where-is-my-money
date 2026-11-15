@@ -119,7 +119,7 @@
                                 </Grid>
 
                                 <!-- Edit row -->
-                                <Grid ColumnDefinitions="*,Auto,Auto"
+                                <Grid ColumnDefinitions="*,128,Auto,Auto,Auto"
                                       Margin="{Binding IsChild, Converter={x:Static localConverters:BoolToThicknessConverter.ChildIndent}}"
                                       IsVisible="{Binding IsEditing}">
 
@@ -133,8 +133,40 @@
                                              CornerRadius="6" Foreground="#F0F0F5"
                                              KeyDown="EditNameBox_KeyDown"/>
 
+                                    <!-- Parent -->
+                                    <ComboBox Grid.Column="1"
+                                              ItemsSource="{Binding EditParents}"
+                                              SelectedItem="{Binding PendingParent}"
+                                              IsEnabled="{Binding CanChangeParent}"
+                                              PlaceholderText="No parent"
+                                              ToolTip.Tip="{Binding ParentChangeHint}"
+                                              ToolTip.ShowOnDisabled="True"
+                                              HorizontalAlignment="Stretch"
+                                              Height="34" Margin="0,4,0,4"
+                                              Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                              CornerRadius="6" Foreground="#F0F0F5">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:CategoryRowViewModel">
+                                                <TextBlock Text="{Binding Name}" Foreground="#F0F0F5"/>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+
+                                    <!-- Clear parent -->
+                                    <Button Grid.Column="2"
+                                            Command="{Binding ClearPendingParentCommand}"
+                                            IsVisible="{Binding ShowClearPendingParent}"
+                                            Width="22" Height="30"
+                                            Background="Transparent" BorderThickness="0"
+                                            Cursor="Hand"
+                                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                                        <Path Width="8" Height="8" Stretch="Uniform"
+                                              Stroke="#7A7A90" StrokeThickness="1.6" StrokeLineCap="Round"
+                                              Data="M1,1 L8,8 M8,1 L1,8"/>
+                                    </Button>
+
                                     <!-- Confirm -->
-                                    <Button Grid.Column="1"
+                                    <Button Grid.Column="3"
                                             Command="{Binding ConfirmEditCommand}"
                                             Background="#3ECFB2" BorderThickness="0"
                                             Width="30" Height="30" CornerRadius="6"
@@ -147,7 +179,7 @@
                                     </Button>
 
                                     <!-- Cancel -->
-                                    <Button Grid.Column="2"
+                                    <Button Grid.Column="4"
                                             Command="{Binding CancelEditCommand}"
                                             Background="Transparent" BorderBrush="#30303E" BorderThickness="1"
                                             Width="30" Height="30" CornerRadius="6"
