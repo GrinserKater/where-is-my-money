@@ -45,11 +45,12 @@ public class CategoryAgentTests : IDisposable
         _connection.Dispose();
     }
 
-    private static Category BuildCategory(string name = "Food", Guid? parentId = null) => new()
+    private static Category BuildCategory(string name = "Food", Guid? parentId = null, bool isArchived = false) => new()
     {
-        Id       = Guid.CreateVersion7(),
-        Name     = name,
-        ParentId = parentId,
+        Id         = Guid.CreateVersion7(),
+        Name       = name,
+        ParentId   = parentId,
+        IsArchived = isArchived,
     };
 
     private Transaction BuildTransaction(Guid? categoryId = null)
@@ -165,7 +166,7 @@ public class CategoryAgentTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteAsync_ClearsCategoryFromTransactions_BeforeDeleting()
+    public async Task DeleteAsync_ArchivesCategory_WhenHasTransactions()
     {
         var category = BuildCategory();
         await _agent.AddAsync(category);
@@ -178,10 +179,118 @@ public class CategoryAgentTests : IDisposable
         var result = await _agent.DeleteAsync(category);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(0, await _context.Set<CategoryEntity>().CountAsync());
+        var entity = await _context.Set<CategoryEntity>().SingleAsync();
+        Assert.True(entity.IsArchived);
         var txs = await _context.Set<TransactionEntity>().ToListAsync();
         Assert.Equal(2, txs.Count);
-        Assert.All(txs, t => Assert.Null(t.CategoryId));
+        Assert.All(txs, t => Assert.Equal(category.Id, t.CategoryId));
+    }
+
+    [Fact]
+    public async Task DeleteAsync_Archives_WhenOnlyArchivedChildren()
+    {
+        var parent = BuildCategory("Food");
+        var child  = BuildCategory("Groceries", parentId: parent.Id, isArchived: true);
+        await _agent.AddAsync(parent);
+        await _agent.AddAsync(child);
+        _context.ChangeTracker.Clear();
+
+        var result = await _agent.DeleteAsync(parent);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(2, await _context.Set<CategoryEntity>().CountAsync());
+        Assert.True((await _context.Set<CategoryEntity>().FindAsync(parent.Id))!.IsArchived);
+    }
+
+    [Fact]
+    public async Task ArchiveAsync_SetsFlag()
+    {
+        var category = BuildCategory();
+        await _agent.AddAsync(category);
+        _context.ChangeTracker.Clear();
+
+        var result = await _agent.ArchiveAsync(category);
+
+        Assert.True(result.IsSuccess);
+        Assert.True((await _context.Set<CategoryEntity>().FindAsync(category.Id))!.IsArchived);
+    }
+
+    [Fact]
+    public async Task ArchiveAsync_Fails_WhenActiveChildren()
+    {
+        var parent = BuildCategory("Food");
+        var child  = BuildCategory("Groceries", parentId: parent.Id);
+        await _agent.AddAsync(parent);
+        await _agent.AddAsync(child);
+        _context.ChangeTracker.Clear();
+
+        var result = await _agent.ArchiveAsync(parent);
+
+        Assert.False(result.IsSuccess);
+        Assert.False((await _context.Set<CategoryEntity>().FindAsync(parent.Id))!.IsArchived);
+    }
+
+    [Fact]
+    public async Task UnarchiveAsync_ClearsFlag()
+    {
+        var category = BuildCategory(isArchived: true);
+        await _agent.AddAsync(category);
+        _context.ChangeTracker.Clear();
+
+        var result = await _agent.UnarchiveAsync(category);
+
+        Assert.True(result.IsSuccess);
+        Assert.False((await _context.Set<CategoryEntity>().FindAsync(category.Id))!.IsArchived);
+    }
+
+    [Fact]
+    public async Task UnarchiveAsync_Fails_WhenParentArchived()
+    {
+        var parent = BuildCategory("Food", isArchived: true);
+        var child  = BuildCategory("Groceries", parentId: parent.Id, isArchived: true);
+        await _agent.AddAsync(parent);
+        await _agent.AddAsync(child);
+        _context.ChangeTracker.Clear();
+
+        var result = await _agent.UnarchiveAsync(child);
+
+        Assert.False(result.IsSuccess);
+        Assert.True((await _context.Set<CategoryEntity>().FindAsync(child.Id))!.IsArchived);
+    }
+
+    [Fact]
+    public async Task FetchAllAsync_PreservesIsArchived()
+    {
+        await _agent.AddAsync(BuildCategory("Old", isArchived: true));
+        _context.ChangeTracker.Clear();
+
+        var result = await _agent.FetchAllAsync();
+
+        Assert.True(result.IsSuccess);
+        Assert.True(result.Value!.Single().IsArchived);
+    }
+
+    [Fact]
+    public async Task FetchTransactionCountsAsync_ReturnsCountsPerCategory_IgnoringUncategorized()
+    {
+        var food = BuildCategory("Food");
+        var fuel = BuildCategory("Fuel");
+        await _agent.AddAsync(food);
+        await _agent.AddAsync(fuel);
+        _context.ChangeTracker.Clear();
+
+        await _transactionAgent.AddAsync(BuildTransaction(categoryId: food.Id));
+        await _transactionAgent.AddAsync(BuildTransaction(categoryId: food.Id));
+        await _transactionAgent.AddAsync(BuildTransaction(categoryId: fuel.Id));
+        await _transactionAgent.AddAsync(BuildTransaction());
+        _context.ChangeTracker.Clear();
+
+        var result = await _agent.FetchTransactionCountsAsync();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(2, result.Value!.Count);
+        Assert.Equal(2, result.Value![food.Id]);
+        Assert.Equal(1, result.Value![fuel.Id]);
     }
 
     [Fact]

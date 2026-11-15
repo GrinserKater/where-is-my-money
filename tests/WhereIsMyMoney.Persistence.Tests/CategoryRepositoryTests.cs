@@ -32,11 +32,12 @@ public class CategoryRepositoryTests : IDisposable
         _connection.Dispose();
     }
 
-    private static CategoryEntity BuildCategory(string name = "Food", Guid? parentId = null) => new()
+    private static CategoryEntity BuildCategory(string name = "Food", Guid? parentId = null, bool isArchived = false) => new()
     {
-        Id       = Guid.CreateVersion7(),
-        Name     = name,
-        ParentId = parentId,
+        Id         = Guid.CreateVersion7(),
+        Name       = name,
+        ParentId   = parentId,
+        IsArchived = isArchived,
     };
 
     [Fact]
@@ -144,6 +145,54 @@ public class CategoryRepositoryTests : IDisposable
         _context.ChangeTracker.Clear();
 
         var result = await _repository.HasChildrenAsync(child1.Id);
+
+        Assert.True(result.IsSuccess);
+        Assert.False(result.Value);
+    }
+
+    [Fact]
+    public async Task HasActiveChildrenAsync_ReturnsFalse_WhenNoChildren()
+    {
+        var parent = BuildCategory("Food");
+        _context.Add(parent);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var result = await _repository.HasActiveChildrenAsync(parent.Id);
+
+        Assert.True(result.IsSuccess);
+        Assert.False(result.Value);
+    }
+
+    [Fact]
+    public async Task HasActiveChildrenAsync_ReturnsTrue_WhenHasActiveChild()
+    {
+        var parent = BuildCategory("Food");
+        _context.Add(parent);
+        await _context.SaveChangesAsync();
+
+        _context.Add(BuildCategory("Groceries", parentId: parent.Id));
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var result = await _repository.HasActiveChildrenAsync(parent.Id);
+
+        Assert.True(result.IsSuccess);
+        Assert.True(result.Value);
+    }
+
+    [Fact]
+    public async Task HasActiveChildrenAsync_ReturnsFalse_WhenOnlyArchivedChildren()
+    {
+        var parent = BuildCategory("Food");
+        _context.Add(parent);
+        await _context.SaveChangesAsync();
+
+        _context.Add(BuildCategory("Groceries", parentId: parent.Id, isArchived: true));
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var result = await _repository.HasActiveChildrenAsync(parent.Id);
 
         Assert.True(result.IsSuccess);
         Assert.False(result.Value);

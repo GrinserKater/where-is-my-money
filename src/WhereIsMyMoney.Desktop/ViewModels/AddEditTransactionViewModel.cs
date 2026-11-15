@@ -24,6 +24,7 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     private readonly DateTime          _defaultDate;
     private          int               _originalHash;
     private          List<CategoryPickerItem> _allCategories     = [];
+    private          HashSet<string>         _archivedRootNames = new(StringComparer.OrdinalIgnoreCase);
     private          bool                    _filteringInProgress;
 
     public bool IsCategoryDropDownOpen  { get; set; }
@@ -109,6 +110,7 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     [NotifyPropertyChangedFor(nameof(HasCategoryInput))]
+    [NotifyPropertyChangedFor(nameof(IsSelectedCategoryArchived))]
     public partial CategoryPickerItem? SelectedCategory { get; set; }
 
     [ObservableProperty]
@@ -117,6 +119,8 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     public partial string CategoryText { get; set; } = string.Empty;
 
     public bool HasCategoryInput => SelectedCategory is not null || !string.IsNullOrWhiteSpace(CategoryText);
+
+    public bool IsSelectedCategoryArchived => SelectedCategory?.IsArchived == true;
 
     public ObservableCollection<CategoryPickerItem> AvailableCategories { get; } = [];
 
@@ -205,11 +209,17 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             {
                 var all        = categoryResult.Value!;
                 var parentDict = all.ToDictionary(c => c.Id, c => c.Name);
+                _archivedRootNames = all
+                    .Where(c => c.IsArchived && c.ParentId is null)
+                    .Select(c => c.Name)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
                 _allCategories = all
+                    .Where(c => !c.IsArchived || c.Id == _editCategoryId)
                     .Select(c => new CategoryPickerItem(
                         c.Id,
                         c.Name,
-                        c.ParentId.HasValue && parentDict.TryGetValue(c.ParentId.Value, out var pn) ? pn : null))
+                        c.ParentId.HasValue && parentDict.TryGetValue(c.ParentId.Value, out var pn) ? pn : null,
+                        c.IsArchived))
                     .OrderBy(c => c.ParentName ?? c.Name)
                     .ThenBy(c => c.Name)
                     .ToList();
@@ -371,6 +381,11 @@ public partial class AddEditTransactionViewModel : ViewModelBase
                 resolvedCategoryId = existing.Id;
             else
             {
+                if (_archivedRootNames.Contains(trimmed))
+                {
+                    SaveError = $"A category named \"{trimmed}\" is archived. Restore it in Categories first.";
+                    return;
+                }
                 var newCategory = new Category { Id = Guid.CreateVersion7(), Name = trimmed, ParentId = null };
                 var catResult   = await _categoryAgent.AddAsync(newCategory);
                 if (catResult.IsSuccess)

@@ -326,24 +326,6 @@ public class TransactionAgentTests : IDisposable
     }
 
     [Fact]
-    public async Task ClearCategoryAsync_NullsOutCategoryId_OnMatchingTransactions()
-    {
-        var categoryId = Guid.CreateVersion7();
-        _context.Add(new CategoryEntity { Id = categoryId, Name = "Food" });
-        await _context.SaveChangesAsync();
-
-        await _agent.AddAsync(BuildTransaction() with { CategoryId = categoryId });
-        await _agent.AddAsync(BuildTransaction() with { CategoryId = categoryId });
-        _context.ChangeTracker.Clear();
-
-        var result = await _agent.ClearCategoryAsync(categoryId);
-
-        Assert.True(result.IsSuccess);
-        var txs = await _context.Set<TransactionEntity>().ToListAsync();
-        Assert.All(txs, t => Assert.Null(t.CategoryId));
-    }
-
-    [Fact]
     public async Task EnumRoundtrip_PreservesAllTransactionTypes()
     {
         var types = new[]

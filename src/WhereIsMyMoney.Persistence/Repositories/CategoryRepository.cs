@@ -18,4 +18,16 @@ public class CategoryRepository(AppDbContext context) : Repository<CategoryEntit
             return Result<bool>.Failure(new PersistenceException("Failed to check subcategories.", ex));
         }
     }
+
+    public async Task<Result<bool>> HasActiveChildrenAsync(Guid parentId)
+    {
+        try
+        {
+            return Result<bool>.Success(await Set.AnyAsync(c => c.ParentId == parentId && !c.IsArchived));
+        }
+        catch (Exception ex)
+        {
+            return Result<bool>.Failure(new PersistenceException("Failed to check active subcategories.", ex));
+        }
+    }
 }

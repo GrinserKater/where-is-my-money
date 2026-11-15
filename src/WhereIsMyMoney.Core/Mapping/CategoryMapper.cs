@@ -9,9 +9,10 @@ public static class CategoryMapper
     {
         public Category ToModel() => new()
         {
-            Id       = entity.Id,
-            Name     = entity.Name,
-            ParentId = entity.ParentId,
+            Id         = entity.Id,
+            Name       = entity.Name,
+            ParentId   = entity.ParentId,
+            IsArchived = entity.IsArchived,
         };
     }
 
@@ -19,9 +20,10 @@ public static class CategoryMapper
     {
         public CategoryEntity ToEntity() => new()
         {
-            Id       = model.Id,
-            Name     = model.Name,
-            ParentId = model.ParentId,
+            Id         = model.Id,
+            Name       = model.Name,
+            ParentId   = model.ParentId,
+            IsArchived = model.IsArchived,
         };
     }
 }

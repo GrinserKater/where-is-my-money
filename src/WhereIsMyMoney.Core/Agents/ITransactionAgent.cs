@@ -14,5 +14,5 @@ public interface ITransactionAgent
     Task<Result>                                      DeleteAsync(Transaction transaction);
     Task<Result>                                      AddTransferAsync(Transaction debit, Transaction credit);
     Task<Result<int>>                                 CountByCategoryAsync(Guid categoryId);
-    Task<Result>                                      ClearCategoryAsync(Guid categoryId);
+    Task<Result<IReadOnlyDictionary<Guid, int>>>      FetchCountsByCategoryAsync();
 }

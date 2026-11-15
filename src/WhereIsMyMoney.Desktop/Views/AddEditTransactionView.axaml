@@ -296,7 +296,12 @@
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:CategoryPickerItem">
                                         <StackPanel Spacing="1" Margin="0,2,0,2">
-                                            <TextBlock Text="{Binding Name}" FontSize="13" Foreground="#F0F0F5"/>
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <TextBlock Text="{Binding Name}" FontSize="13" Foreground="#F0F0F5"/>
+                                                <TextBlock Text="(archived)" FontSize="11" Foreground="#5A5A6E"
+                                                           VerticalAlignment="Center"
+                                                           IsVisible="{Binding IsArchived}"/>
+                                            </StackPanel>
                                             <TextBlock Text="{Binding ParentName}" FontSize="11" Foreground="#7A7A90"
                                                        IsVisible="{Binding ParentName, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"/>
                                         </StackPanel>
@@ -315,6 +320,9 @@
                                       Data="M1,1 L8,8 M8,1 L1,8"/>
                             </Button>
                         </Grid>
+                        <TextBlock Text="Archived category"
+                                   IsVisible="{Binding IsSelectedCategoryArchived}"
+                                   FontSize="11" Foreground="#F5C542"/>
                     </StackPanel>
 
                     <!-- NOTE -->

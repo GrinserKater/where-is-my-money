@@ -77,18 +77,21 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
         }
     }
 
-    public async Task<Result> ClearCategoryAsync(Guid categoryId)
+    public async Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCategoryAsync()
     {
         try
         {
-            await Set
-                .Where(t => t.CategoryId == categoryId)
-                .ExecuteUpdateAsync(s => s.SetProperty(t => t.CategoryId, (Guid?)null));
-            return Result.Success();
+            var counts = await Set.AsNoTracking()
+                .Where(t => t.CategoryId != null)
+                .GroupBy(t => t.CategoryId!.Value)
+                .Select(g => new { CategoryId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.CategoryId, x => x.Count);
+            return Result<IReadOnlyDictionary<Guid, int>>.Success(counts);
         }
         catch (Exception ex)
         {
-            return Result.Failure(new PersistenceException("Failed to clear category from transactions.", ex));
+            return Result<IReadOnlyDictionary<Guid, int>>.Failure(
+                new PersistenceException("Failed to count transactions per category.", ex));
         }
     }
 

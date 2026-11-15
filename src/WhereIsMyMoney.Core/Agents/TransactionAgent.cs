@@ -61,8 +61,8 @@ public class TransactionAgent(TransactionRepository repository) : ITransactionAg
     public Task<Result<int>> CountByCategoryAsync(Guid categoryId) =>
         repository.CountByCategoryAsync(categoryId);
 
-    public Task<Result> ClearCategoryAsync(Guid categoryId) =>
-        repository.ClearCategoryAsync(categoryId);
+    public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCategoryAsync() =>
+        repository.FetchCountsByCategoryAsync();
 
     public async Task<Result> AddTransferAsync(Transaction debit, Transaction credit)
     {

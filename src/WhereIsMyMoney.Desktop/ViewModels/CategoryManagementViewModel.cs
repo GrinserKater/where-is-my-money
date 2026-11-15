@@ -11,6 +11,9 @@ public partial class CategoryManagementViewModel : ViewModelBase
     private readonly ICategoryAgent _categoryAgent;
     private readonly Action         _onClose;
 
+    private IReadOnlyDictionary<Guid, int> _transactionCounts          = new Dictionary<Guid, int>();
+    private HashSet<Guid>                  _parentsWithArchivedChildren = [];
+
     public ObservableCollection<CategoryRowViewModel> Categories { get; } = [];
 
     [ObservableProperty]
@@ -108,6 +111,14 @@ public partial class CategoryManagementViewModel : ViewModelBase
         if (!result.IsSuccess) return;
 
         var all      = result.Value!;
+
+        var countsResult = await _categoryAgent.FetchTransactionCountsAsync();
+        _transactionCounts = countsResult.IsSuccess ? countsResult.Value! : new Dictionary<Guid, int>();
+        _parentsWithArchivedChildren = all
+            .Where(c => c.IsArchived && c.ParentId.HasValue)
+            .Select(c => c.ParentId!.Value)
+            .ToHashSet();
+
         var roots    = all.Where(c => c.ParentId == null).OrderBy(c => c.Name).ToList();
         var children = all.Where(c => c.ParentId != null).ToLookup(c => c.ParentId!.Value);
         var rootIds  = roots.Select(r => r.Id).ToHashSet();
@@ -124,7 +135,7 @@ public partial class CategoryManagementViewModel : ViewModelBase
         foreach (var orphan in all.Where(c => c.ParentId.HasValue && !rootIds.Contains(c.ParentId.Value)).OrderBy(c => c.Name))
             Categories.Add(BuildRow(orphan, parentName: null));
 
-        AvailableParents = Categories.Where(r => !r.IsChild).ToList();
+        AvailableParents = Categories.Where(r => !r.IsChild && !r.IsArchived).ToList();
         IsEmpty          = Categories.Count == 0;
     }
 
@@ -137,11 +148,15 @@ public partial class CategoryManagementViewModel : ViewModelBase
             Name       = category.Name,
             ParentName = parentName,
             PendingName = category.Name,
+            IsArchived = category.IsArchived,
+            ArchivesOnDelete = (_transactionCounts.TryGetValue(category.Id, out var txCount) && txCount > 0)
+                               || _parentsWithArchivedChildren.Contains(category.Id),
         };
         row.StartEditCommand   = new RelayCommand(() => StartEdit(row));
         row.ConfirmEditCommand = new AsyncRelayCommand(() => ConfirmEditAsync(row));
         row.CancelEditCommand  = new RelayCommand(() => CancelEdit(row));
         row.DeleteCommand      = new AsyncRelayCommand(() => DeleteAsync(row));
+        row.UnarchiveCommand   = new AsyncRelayCommand(() => UnarchiveAsync(row));
         return row;
     }
 
@@ -168,7 +183,7 @@ public partial class CategoryManagementViewModel : ViewModelBase
         }
 
         Error = null;
-        var category = new Category { Id = row.Id, Name = trimmed, ParentId = row.ParentId };
+        var category = new Category { Id = row.Id, Name = trimmed, ParentId = row.ParentId, IsArchived = row.IsArchived };
         var result   = await _categoryAgent.UpdateAsync(category);
         if (!result.IsSuccess)
         {
@@ -189,8 +204,21 @@ public partial class CategoryManagementViewModel : ViewModelBase
     private async Task DeleteAsync(CategoryRowViewModel row)
     {
         Error = null;
-        var category = new Category { Id = row.Id, Name = row.Name, ParentId = row.ParentId };
+        var category = new Category { Id = row.Id, Name = row.Name, ParentId = row.ParentId, IsArchived = row.IsArchived };
         var result   = await _categoryAgent.DeleteAsync(category);
+        if (!result.IsSuccess)
+        {
+            Error = result.Error!.Message;
+            return;
+        }
+        await LoadAsync();
+    }
+
+    private async Task UnarchiveAsync(CategoryRowViewModel row)
+    {
+        Error = null;
+        var category = new Category { Id = row.Id, Name = row.Name, ParentId = row.ParentId, IsArchived = true };
+        var result   = await _categoryAgent.UnarchiveAsync(category);
         if (!result.IsSuccess)
         {
             Error = result.Error!.Message;

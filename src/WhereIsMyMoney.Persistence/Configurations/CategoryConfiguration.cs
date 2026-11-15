@@ -10,6 +10,7 @@ public class CategoryConfiguration : IEntityTypeConfiguration<CategoryEntity>
     {
         builder.HasKey(c => c.Id);
         builder.Property(c => c.Name).HasMaxLength(128).IsRequired();
+        builder.Property(c => c.IsArchived).HasDefaultValue(false);
         builder.HasOne(c => c.Parent)
                .WithMany(c => c.Children)
                .HasForeignKey(c => c.ParentId)
