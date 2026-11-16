@@ -5,6 +5,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using WhereIsMyMoney.Core;
+using WhereIsMyMoney.Desktop.Platform;
 using WhereIsMyMoney.Desktop.ViewModels;
 using WhereIsMyMoney.Desktop.Views;
 
@@ -39,6 +40,8 @@ public partial class App : Application
             desktop.MainWindow = new MainWindow { DataContext = vm };
             _ = vm.LoadAsync();
         }
+
+        MacDockIcon.Apply();
 
         base.OnFrameworkInitializationCompleted();
     }
