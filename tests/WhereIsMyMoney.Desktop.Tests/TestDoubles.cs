@@ -1,0 +1,53 @@
+using WhereIsMyMoney.Core.Agents;
+using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Shared.Results;
+
+namespace WhereIsMyMoney.Desktop.Tests;
+
+internal sealed class FakeCurrencyAgent(IReadOnlyList<Currency> currencies) : ICurrencyAgent
+{
+    public Task<Result<IReadOnlyList<Currency>>> FetchAllCurrenciesAsync() =>
+        Task.FromResult(Result<IReadOnlyList<Currency>>.Success(currencies));
+}
+
+internal sealed class FakeCategoryAgent(IReadOnlyList<Category> categories) : ICategoryAgent
+{
+    public List<Category> Added { get; } = [];
+
+    public Task<Result<IReadOnlyList<Category>>> FetchAllAsync() =>
+        Task.FromResult(Result<IReadOnlyList<Category>>.Success(categories));
+
+    public Task<Result> AddAsync(Category category)
+    {
+        Added.Add(category);
+        return Task.FromResult(Result.Success());
+    }
+
+    public Task<Result<int>> CountTransactionsAsync(Guid categoryId) => throw new NotImplementedException();
+    public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchTransactionCountsAsync() => throw new NotImplementedException();
+    public Task<Result> UpdateAsync(Category category) => throw new NotImplementedException();
+    public Task<Result> DeleteAsync(Category category) => throw new NotImplementedException();
+    public Task<Result> ArchiveAsync(Category category) => throw new NotImplementedException();
+    public Task<Result> UnarchiveAsync(Category category) => throw new NotImplementedException();
+}
+
+internal sealed class FakeTransactionAgent : ITransactionAgent
+{
+    public List<Transaction> Added { get; } = [];
+
+    public Task<Result> AddAsync(Transaction transaction)
+    {
+        Added.Add(transaction);
+        return Task.FromResult(Result.Success());
+    }
+
+    public Task<Result<IReadOnlyList<Transaction>>> FetchByAccountAsync(Guid accountId) => throw new NotImplementedException();
+    public Task<Result<IReadOnlyList<Transaction>>> FetchPagedByAccountAsync(Guid accountId, int skip, int take) => throw new NotImplementedException();
+    public Task<Result<Transaction?>> FetchByIdAsync(Guid id) => throw new NotImplementedException();
+    public Task<Result<IReadOnlyDictionary<Guid, decimal>>> FetchTransactionSumsByAccountAsync() => throw new NotImplementedException();
+    public Task<Result> UpdateAsync(Transaction transaction) => throw new NotImplementedException();
+    public Task<Result> DeleteAsync(Transaction transaction) => throw new NotImplementedException();
+    public Task<Result> AddTransferAsync(Transaction debit, Transaction credit) => throw new NotImplementedException();
+    public Task<Result<int>> CountByCategoryAsync(Guid categoryId) => throw new NotImplementedException();
+    public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCategoryAsync() => throw new NotImplementedException();
+}
