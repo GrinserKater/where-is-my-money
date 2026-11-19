@@ -75,7 +75,7 @@ public class CategoryFieldBehaviorTests
         window.Show();
         Dispatcher.UIThread.RunJobs();
 
-        var combo = view.FindControl<ComboBox>("CategoryBox")!;
+        var combo = view.FindControl<SuggestionField>("CategoryField")!.ComboBox;
         combo.Focus();
         Dispatcher.UIThread.RunJobs();
         return new Harness(window, view, vm, combo);
@@ -89,14 +89,14 @@ public class CategoryFieldBehaviorTests
         var h = await ShowAsync(Cat("Alpha"), Cat("Beta long name"));
 
         h.Type("Al");
-        Assert.Equal("Al", h.Vm.CategoryText);
+        Assert.Equal("Al", h.Vm.CategoryField.Text);
         Assert.True(h.Combo.IsDropDownOpen);
 
         h.Down();
         h.Down();
 
         Assert.Equal("Al", h.Combo.Text);
-        Assert.Equal("Al", h.Vm.CategoryText);
+        Assert.Equal("Al", h.Vm.CategoryField.Text);
     });
 
     [Fact]
@@ -134,7 +134,7 @@ public class CategoryFieldBehaviorTests
         h.Type("zzz");
 
         Assert.False(h.Combo.IsDropDownOpen);
-        Assert.Equal("zzz", h.Vm.CategoryText);
+        Assert.Equal("zzz", h.Vm.CategoryField.Text);
     });
 
     [Fact]
@@ -148,7 +148,7 @@ public class CategoryFieldBehaviorTests
         h.Type("x");
 
         Assert.False(h.Combo.IsDropDownOpen);
-        Assert.Equal("Alx", h.Vm.CategoryText);
+        Assert.Equal("Alx", h.Vm.CategoryField.Text);
     });
 
     [Fact]
@@ -161,8 +161,8 @@ public class CategoryFieldBehaviorTests
         h.Enter();
 
         Assert.False(h.Combo.IsDropDownOpen);
-        Assert.Equal("Alpha", h.Vm.CategoryText);
-        Assert.Equal("Alpha", h.Vm.SelectedCategory?.Name);
+        Assert.Equal("Alpha", h.Vm.CategoryField.Text);
+        Assert.Equal("Alpha", h.Vm.CategoryField.SelectedItem?.Name);
     });
 
     [Fact]
@@ -174,8 +174,8 @@ public class CategoryFieldBehaviorTests
         h.Enter();
 
         Assert.False(h.Combo.IsDropDownOpen);
-        Assert.Equal("Al", h.Vm.CategoryText);
-        Assert.Null(h.Vm.SelectedCategory);
+        Assert.Equal("Al", h.Vm.CategoryField.Text);
+        Assert.Null(h.Vm.CategoryField.SelectedItem);
     });
 
     [Fact]
@@ -189,7 +189,7 @@ public class CategoryFieldBehaviorTests
 
         Assert.False(h.Combo.IsDropDownOpen);
         Assert.Equal("a", h.Combo.Text);
-        Assert.Equal("a", h.Vm.CategoryText);
+        Assert.Equal("a", h.Vm.CategoryField.Text);
     });
 
     [Fact]
@@ -200,7 +200,7 @@ public class CategoryFieldBehaviorTests
         h.Type("Al");
         h.Down();
         h.Enter();
-        Assert.Equal("Alpha", h.Vm.CategoryText);
+        Assert.Equal("Alpha", h.Vm.CategoryField.Text);
 
         h.Down();
 
@@ -216,14 +216,14 @@ public class CategoryFieldBehaviorTests
         h.Type("Al");
         h.Down();
         h.Enter();
-        Assert.Equal("Alpha", h.Vm.SelectedCategory?.Name);
+        Assert.Equal("Alpha", h.Vm.CategoryField.SelectedItem?.Name);
 
         h.Down();
         h.Down();
         h.Escape();
 
-        Assert.Equal("Alpha", h.Vm.SelectedCategory?.Name);
-        Assert.Equal("Alpha", h.Vm.CategoryText);
+        Assert.Equal("Alpha", h.Vm.CategoryField.SelectedItem?.Name);
+        Assert.Equal("Alpha", h.Vm.CategoryField.Text);
     });
 
     [Fact]
@@ -235,8 +235,8 @@ public class CategoryFieldBehaviorTests
         h.Down();
         h.Escape();
 
-        Assert.Null(h.Vm.SelectedCategory);
-        Assert.Equal("a", h.Vm.CategoryText);
+        Assert.Null(h.Vm.CategoryField.SelectedItem);
+        Assert.Equal("a", h.Vm.CategoryField.Text);
     });
 
     private static bool ArchivedHintVisible(Harness h) =>
@@ -247,7 +247,7 @@ public class CategoryFieldBehaviorTests
     {
         var old = Cat("Old", archived: true);
         var h   = await ShowAsync(BuildTransaction(old.Id), Cat("Food"), old);
-        Assert.Equal("Old", h.Vm.CategoryText);
+        Assert.Equal("Old", h.Vm.CategoryField.Text);
         Assert.True(ArchivedHintVisible(h));
 
         h.Press(Key.Up, PhysicalKey.ArrowUp);
@@ -258,7 +258,7 @@ public class CategoryFieldBehaviorTests
 
         h.Enter();
 
-        Assert.Equal("Food", h.Vm.CategoryText);
+        Assert.Equal("Food", h.Vm.CategoryField.Text);
         Assert.False(ArchivedHintVisible(h));
     });
 
@@ -271,7 +271,7 @@ public class CategoryFieldBehaviorTests
         var hint = h.View.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "Archived category");
 
         Assert.True(hint.IsEffectivelyVisible);
-        Assert.Equal("Old", h.Vm.SelectedCategory?.Name);
+        Assert.Equal("Old", h.Vm.CategoryField.SelectedItem?.Name);
     });
 
     [Fact]

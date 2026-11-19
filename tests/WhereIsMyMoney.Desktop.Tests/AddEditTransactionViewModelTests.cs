@@ -205,7 +205,7 @@ public class AddEditTransactionViewModelTests
 
         await vm.LoadAsync();
 
-        Assert.Equal(["Food"], vm.AvailableCategories.Select(c => c.Name));
+        Assert.Equal(["Food"], vm.CategoryField.Items.Select(c => c.Name));
     }
 
     [Fact]
@@ -217,9 +217,9 @@ public class AddEditTransactionViewModelTests
 
         await vm.LoadAsync();
 
-        Assert.Contains(vm.AvailableCategories, c => c.Id == old.Id && c.IsArchived);
-        Assert.Equal(old.Id, vm.SelectedCategory?.Id);
-        Assert.True(vm.IsCategoryTextArchived);
+        Assert.Contains(vm.CategoryField.Items, c => c.Id == old.Id && c.IsArchived);
+        Assert.Equal(old.Id, vm.CategoryField.SelectedItem?.Id);
+        Assert.True(vm.CategoryField.IsTextArchived);
     }
 
     [Fact]
@@ -231,8 +231,8 @@ public class AddEditTransactionViewModelTests
 
         await vm.LoadAsync();
 
-        Assert.Equal(food.Id, vm.SelectedCategory?.Id);
-        Assert.False(vm.IsCategoryTextArchived);
+        Assert.Equal(food.Id, vm.CategoryField.SelectedItem?.Id);
+        Assert.False(vm.CategoryField.IsTextArchived);
     }
 
     [Theory]
@@ -248,23 +248,23 @@ public class AddEditTransactionViewModelTests
             [food, Cat("Groceries", parentId: food.Id), Cat("Old", archived: true)]));
         await vm.LoadAsync();
 
-        vm.FilterCategories(text);
+        vm.CategoryField.Filter(text);
 
-        Assert.Equal(expectedNames, string.Join(",", vm.AvailableCategories.Select(c => c.Name)));
+        Assert.Equal(expectedNames, string.Join(",", vm.CategoryField.Items.Select(c => c.Name)));
     }
 
     [Fact]
-    public async Task Save_IsBlocked_WhenNewCategoryNameMatchesArchivedRootCategory()
+    public Task Save_IsBlocked_WhenNewCategoryNameMatchesArchivedRootCategory() => UiTest.Run(async () =>
     {
         var categories = new FakeCategoryAgent([Cat("Food"), Cat("Old", archived: true)]);
         var vm         = CreateNewVm(categories);
         await vm.LoadAsync();
         vm.AmountText   = "10.00";
-        vm.CategoryText = "old";
+        vm.CategoryField.Text = "old";
 
         await vm.SaveCommand.ExecuteAsync(null);
 
         Assert.Equal("A category named \"old\" is archived. Restore it in Categories first.", vm.SaveError);
         Assert.Empty(categories.Added);
-    }
+    });
 }

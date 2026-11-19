@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
+             xmlns:controls="using:WhereIsMyMoney.Desktop.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             x:Class="WhereIsMyMoney.Desktop.Views.SuggestionField">
+
+    <!-- Labelled field with suggestions; its data context (set in code) is the field view model. -->
+    <StackPanel x:Name="FieldRoot" x:DataType="vm:ISuggestionFieldViewModel" Spacing="5" Margin="0,0,0,14">
+
+        <StackPanel Orientation="Horizontal" Spacing="5">
+            <TextBlock x:Name="LabelBlock"
+                       FontSize="11" FontWeight="Bold"
+                       Foreground="#7A7A90" LetterSpacing="0.8" VerticalAlignment="Center"/>
+            <TextBlock Text="(optional)" FontSize="12"
+                       Foreground="#5A5A6E" VerticalAlignment="Center"/>
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+            <controls:SuggestComboBox x:Name="Box"
+                      ItemsSource="{Binding Items}"
+                      SelectedItem="{Binding SelectedItem}"
+                      Text="{Binding Text, Mode=OneWay}"
+                      EditedText="{Binding Text}"
+                      IsKeyboardNavigating="{Binding IsKeyboardNavigating, Mode=OneWayToSource}"
+                      IsSuggestionsOpen="{Binding IsDropDownOpen}"
+                      ResetFilterCommand="{Binding ResetFilterCommand}"
+                      PlaceholderText="None or type to add…"
+                      IsEditable="True"
+                      HorizontalAlignment="Stretch"
+                      Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                      CornerRadius="8" Foreground="#F0F0F5"/>
+            <Button Grid.Column="1"
+                    Command="{Binding ClearCommand}"
+                    IsVisible="{Binding HasInput}"
+                    Width="28"
+                    Background="Transparent" BorderThickness="0"
+                    Cursor="Hand"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                <Path Width="9" Height="9" Stretch="Uniform"
+                      Stroke="#7A7A90" StrokeThickness="1.6" StrokeLineCap="Round"
+                      Data="M1,1 L8,8 M8,1 L1,8"/>
+            </Button>
+        </Grid>
+
+        <TextBlock x:Name="HintBlock"
+                   IsVisible="{Binding IsTextArchived}"
+                   FontSize="11" Foreground="#F5C542"/>
+
+    </StackPanel>
+
+</UserControl>

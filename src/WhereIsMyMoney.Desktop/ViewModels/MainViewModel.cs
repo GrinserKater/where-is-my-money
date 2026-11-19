@@ -89,11 +89,8 @@ public partial class MainViewModel(
     [RelayCommand]
     private void CloseOverlay()
     {
-        if (ActiveOverlay is AddEditTransactionViewModel { IsCategoryDropDownOpen: true } atvm)
-        {
-            atvm.IsCategoryDropDownOpen = false;
+        if (ActiveOverlay is AddEditTransactionViewModel atvm && atvm.CloseOpenSuggestions())
             return;
-        }
         ActiveOverlay = null;
     }
 
@@ -134,7 +131,8 @@ public partial class MainViewModel(
             _transactionAgent, _currencyAgent,
             showOverlay: vm => ActiveOverlay = vm,
             onDataChanged: balance => { if (SelectedAccount is not null) SelectedAccount.Balance = balance; },
-            categoryAgent: _categoryAgent);
+            categoryAgent: _categoryAgent,
+            counterpartyAgent: _counterpartyAgent);
         CurrentPage = page;
         await page.LoadAsync();
     }

@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
+             xmlns:views="using:WhereIsMyMoney.Desktop.Views"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             x:Class="WhereIsMyMoney.Desktop.Views.ArchivableListView"
+             x:DataType="vm:IArchivableListViewModel">
+
+    <Border Background="#252530" CornerRadius="14"
+            Width="460" BoxShadow="0 8 40 0 #50000000"
+            ClipToBounds="True">
+
+        <Grid RowDefinitions="Auto,*" MinHeight="200" MaxHeight="560">
+
+            <!-- Header -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="24,22,24,16">
+                <TextBlock Text="{Binding Title}"
+                           FontSize="22" FontWeight="Bold" Foreground="#F0F0F5"
+                           VerticalAlignment="Center"/>
+                <Button Grid.Column="1"
+                        Command="{Binding CloseCommand}"
+                        Background="#1C1C28" BorderThickness="0"
+                        Width="30" Height="30" CornerRadius="8"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        Cursor="Hand">
+                    <Path Width="10" Height="10" Stretch="Uniform"
+                          Stroke="#7A7A90" StrokeThickness="1.6" StrokeLineCap="Round"
+                          Data="M1,1 L9,9 M9,1 L1,9"/>
+                </Button>
+            </Grid>
+
+            <!-- List and add form -->
+            <views:ArchivableListContent Grid.Row="1" x:Name="ListContent"/>
+
+        </Grid>
+    </Border>
+
+</UserControl>

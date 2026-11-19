@@ -1,6 +1,5 @@
-using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WhereIsMyMoney.Core.Agents;
@@ -15,22 +14,28 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     private readonly ITransactionAgent _transactionAgent;
     private readonly ICurrencyAgent    _currencyAgent;
     private readonly ICategoryAgent?   _categoryAgent;
+    private readonly ICounterpartyAgent? _counterpartyAgent;
     private readonly Action            _onClose;
     private readonly Guid?             _editId;
     private readonly string?           _editCurrencyCode;
     private readonly decimal?          _editExchangeRate;
     private readonly Guid?             _editCategoryId;
+    private readonly Guid?             _editCounterpartyId;
+    private readonly TransactionType   _editType;
     private readonly DateTimeOffset    _originalCreatedAt;
     private readonly DateTime          _defaultDate;
     private          int               _originalHash;
-    private          List<CategoryPickerItem> _allCategories     = [];
-    private          HashSet<string>         _archivedRootNames = new(StringComparer.OrdinalIgnoreCase);
-    private          bool                    _filteringInProgress;
+    private          IReadOnlyList<CounterpartyPickerItem> _payeeItems = [];
+    private          IReadOnlyList<CounterpartyPickerItem> _payerItems = [];
+    private          IReadOnlyList<string>                 _payeeArchivedNames = [];
+    private          IReadOnlyList<string>                 _payerArchivedNames = [];
+    private          bool                                  _counterpartiesLoaded;
 
-    public bool IsNavigatingByKeyboard  { get; set; }
+    /// <summary>Category field: suggestions from the category list; a new name creates a category on save.</summary>
+    public SuggestionFieldViewModel<CategoryPickerItem> CategoryField { get; } = new();
 
-    [ObservableProperty]
-    public partial bool IsCategoryDropDownOpen { get; set; }
+    /// <summary>Payee (expense) or payer (income) field; the list changes with the transaction type.</summary>
+    public SuggestionFieldViewModel<CounterpartyPickerItem> CounterpartyField { get; } = new();
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
@@ -42,7 +47,12 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(ExpenseBackground))]
     [NotifyPropertyChangedFor(nameof(ExpenseBorder))]
     [NotifyPropertyChangedFor(nameof(ExpenseTextColor))]
+    [NotifyPropertyChangedFor(nameof(CounterpartyLabel))]
+    [NotifyPropertyChangedFor(nameof(CounterpartyArchivedHint))]
     public partial TransactionType SelectedType { get; set; } = TransactionType.Expense;
+
+    public string CounterpartyLabel        => IsIncome ? "PAYER" : "PAYEE";
+    public string CounterpartyArchivedHint => IsIncome ? "Archived payer" : "Archived payee";
 
     public bool   IsIncome  => SelectedType == TransactionType.Income;
     public bool   IsExpense => SelectedType == TransactionType.Expense;
@@ -107,24 +117,6 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     public partial IReadOnlyList<Currency> AvailableCurrencies { get; set; } = [];
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-    [NotifyPropertyChangedFor(nameof(HasCategoryInput))]
-    public partial CategoryPickerItem? SelectedCategory { get; set; }
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-    [NotifyPropertyChangedFor(nameof(HasCategoryInput))]
-    [NotifyPropertyChangedFor(nameof(IsCategoryTextArchived))]
-    public partial string CategoryText { get; set; } = string.Empty;
-
-    public bool HasCategoryInput => SelectedCategory is not null || !string.IsNullOrWhiteSpace(CategoryText);
-
-    public bool IsCategoryTextArchived =>
-        _allCategories.Any(c => c.IsArchived && string.Equals(c.Name, CategoryText, StringComparison.OrdinalIgnoreCase));
-
-    public ObservableCollection<CategoryPickerItem> AvailableCategories { get; } = [];
-
-    [ObservableProperty]
     public partial bool IsDetailsExpanded { get; set; }
 
     public bool IsExchangeRateEnabled =>
@@ -150,18 +142,22 @@ public partial class AddEditTransactionViewModel : ViewModelBase
         ITransactionAgent transactionAgent,
         ICurrencyAgent currencyAgent,
         ICategoryAgent? categoryAgent = null,
-        Transaction? editTransaction = null)
+        Transaction? editTransaction = null,
+        ICounterpartyAgent? counterpartyAgent = null)
     {
         _accountId           = accountId;
         _accountCurrencyCode = accountCurrencyCode;
         _transactionAgent    = transactionAgent;
         _currencyAgent       = currencyAgent;
         _categoryAgent       = categoryAgent;
+        _counterpartyAgent   = counterpartyAgent;
         _onClose             = onClose;
         _editId              = editTransaction?.Id;
         _editCurrencyCode    = editTransaction?.Currency.Code;
         _editExchangeRate    = editTransaction?.ExchangeRate;
         _editCategoryId      = editTransaction?.CategoryId;
+        _editCounterpartyId  = editTransaction?.CounterpartyId;
+        _editType            = editTransaction?.Type ?? TransactionType.Expense;
         _originalCreatedAt   = editTransaction?.CreatedAt ?? DateTimeOffset.UtcNow;
 
         var now = DateTimeOffset.Now;
@@ -173,7 +169,7 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             Description  = editTransaction.Description;
             Note         = editTransaction.Note;
             Color        = editTransaction.Color;
-            IsDetailsExpanded = Description is not null || Note is not null || Color is not null || _editCategoryId.HasValue;
+            IsDetailsExpanded = Description is not null || Note is not null || Color is not null || _editCategoryId.HasValue || _editCounterpartyId.HasValue;
 
             var local  = editTransaction.TransactionDate.ToLocalTime().DateTime;
             _defaultDate = local;
@@ -186,6 +182,15 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             TimeHour     = now.Hour;
             TimeMinute   = now.Minute;
         }
+
+        CategoryField.PropertyChanged     += OnFieldChanged;
+        CounterpartyField.PropertyChanged += OnFieldChanged;
+    }
+
+    private void OnFieldChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ISuggestionFieldViewModel.Text) or nameof(ISuggestionFieldViewModel.SelectedItem))
+            SaveCommand.NotifyCanExecuteChanged();
     }
 
     public async Task LoadAsync()
@@ -209,11 +214,11 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             {
                 var all        = categoryResult.Value!;
                 var parentDict = all.ToDictionary(c => c.Id, c => c.Name);
-                _archivedRootNames = all
+                var archivedRootNames = all
                     .Where(c => c.IsArchived && c.ParentId is null)
                     .Select(c => c.Name)
-                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
-                _allCategories = all
+                    .ToList();
+                var items = all
                     .Where(c => !c.IsArchived || c.Id == _editCategoryId)
                     .Select(c => new CategoryPickerItem(
                         c.Id,
@@ -223,15 +228,22 @@ public partial class AddEditTransactionViewModel : ViewModelBase
                     .OrderBy(c => c.ParentName ?? c.Name)
                     .ThenBy(c => c.Name)
                     .ToList();
-                AvailableCategories.Clear();
-                foreach (var item in _allCategories)
-                    AvailableCategories.Add(item);
+                CategoryField.SetItems(items, archivedRootNames);
                 if (_editCategoryId.HasValue)
-                {
-                    SelectedCategory = _allCategories.FirstOrDefault(c => c.Id == _editCategoryId.Value);
-                    if (SelectedCategory is not null)
-                        CategoryText = SelectedCategory.Name;
-                }
+                    CategoryField.Select(items.FirstOrDefault(c => c.Id == _editCategoryId.Value));
+            }
+        }
+
+        if (_counterpartyAgent is not null)
+        {
+            var counterpartyResult = await _counterpartyAgent.FetchAllAsync();
+            if (counterpartyResult.IsSuccess)
+            {
+                var all = counterpartyResult.Value!;
+                (_payeeItems, _payeeArchivedNames) = BuildCounterpartyItems(all, CounterpartyKind.Payee);
+                (_payerItems, _payerArchivedNames) = BuildCounterpartyItems(all, CounterpartyKind.Payer);
+                _counterpartiesLoaded = true;
+                ApplyCounterpartyKind();
             }
         }
 
@@ -250,50 +262,43 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             ExchangeRate = 1m;
     }
 
-    partial void OnCategoryTextChanged(string value)
+    partial void OnSelectedTypeChanged(TransactionType value)
     {
-        if (IsNavigatingByKeyboard) return;
-        if (SelectedCategory is not null && string.Equals(value, SelectedCategory.Name, StringComparison.Ordinal))
-            return;
-        Dispatcher.UIThread.Post(() => FilterCategories(CategoryText));
+        if (_counterpartiesLoaded)
+            ApplyCounterpartyKind();
     }
 
-    [RelayCommand]
-    private void ResetCategoryFilter() => FilterCategories(string.Empty);
-
-    public void FilterCategories(string text)
+    private (IReadOnlyList<CounterpartyPickerItem> Items, IReadOnlyList<string> ArchivedNames) BuildCounterpartyItems(
+        IReadOnlyList<Counterparty> all, CounterpartyKind kind)
     {
-        if (_filteringInProgress) return;
-        _filteringInProgress = true;
-        try
-        {
-            IReadOnlyList<CategoryPickerItem> target = string.IsNullOrWhiteSpace(text)
-                ? _allCategories
-                : _allCategories
-                    .Where(c => c.Name.Contains(text, StringComparison.OrdinalIgnoreCase)
-                             || (c.ParentName?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false))
-                    .ToList();
+        var ofKind = all.Where(c => c.Kind == kind).ToList();
+        var items = ofKind
+            .Where(c => !c.IsArchived || c.Id == _editCounterpartyId)
+            .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(c => new CounterpartyPickerItem(c.Id, c.Name, c.IsArchived))
+            .ToList();
+        var archivedNames = ofKind.Where(c => c.IsArchived).Select(c => c.Name).ToList();
+        return (items, archivedNames);
+    }
 
-            for (var i = AvailableCategories.Count - 1; i >= 0; i--)
-            {
-                if (!target.Contains(AvailableCategories[i]))
-                    AvailableCategories.RemoveAt(i);
-            }
+    /// <summary>Offers the list that matches the type and empties the field; editing back to the original type restores the original value.</summary>
+    private void ApplyCounterpartyKind()
+    {
+        var items = IsIncome ? _payerItems : _payeeItems;
+        CounterpartyField.SetItems(items, IsIncome ? _payerArchivedNames : _payeeArchivedNames);
+        CounterpartyField.Clear();
 
-            for (var i = 0; i < target.Count; i++)
-            {
-                var item    = target[i];
-                var current = AvailableCategories.IndexOf(item);
-                if (current < 0)
-                    AvailableCategories.Insert(i, item);
-                else if (current != i)
-                    AvailableCategories.Move(current, i);
-            }
-        }
-        finally
-        {
-            _filteringInProgress = false;
-        }
+        if (IsEditMode && SelectedType == _editType && _editCounterpartyId is { } originalId)
+            CounterpartyField.Select(items.FirstOrDefault(i => i.Id == originalId));
+    }
+
+    /// <summary>Closes an open suggestion list; returns whether one was open.</summary>
+    public bool CloseOpenSuggestions()
+    {
+        var wasOpen = CategoryField.IsDropDownOpen || CounterpartyField.IsDropDownOpen;
+        CategoryField.IsDropDownOpen     = false;
+        CounterpartyField.IsDropDownOpen = false;
+        return wasOpen;
     }
 
     [RelayCommand] private void SelectIncome()  => SelectedType = TransactionType.Income;
@@ -304,13 +309,6 @@ public partial class AddEditTransactionViewModel : ViewModelBase
 
     [RelayCommand]
     private void ToggleDetails() => IsDetailsExpanded = !IsDetailsExpanded;
-
-    [RelayCommand]
-    private void ClearCategory()
-    {
-        SelectedCategory = null;
-        CategoryText     = string.Empty;
-    }
 
     private bool IsDirty() => !IsEditMode || ComputeHash() != _originalHash;
 
@@ -328,9 +326,8 @@ public partial class AddEditTransactionViewModel : ViewModelBase
         hc.Add(Color);
         hc.Add(SelectedCurrency?.Code);
         hc.Add(ExchangeRate);
-        var categoryKey = SelectedCategory?.Id.ToString()
-                          ?? (string.IsNullOrWhiteSpace(CategoryText) ? null : CategoryText.Trim().ToLowerInvariant());
-        hc.Add(categoryKey);
+        hc.Add(CategoryField.Key);
+        hc.Add(CounterpartyField.Key);
         return hc.ToHashCode();
     }
 
@@ -371,32 +368,24 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             return;
         }
 
-        Guid? resolvedCategoryId = SelectedCategory?.Id;
-        if (resolvedCategoryId is null && !string.IsNullOrWhiteSpace(CategoryText) && _categoryAgent is not null)
-        {
-            var trimmed  = CategoryText.Trim();
-            var existing = _allCategories.FirstOrDefault(c =>
-                string.Equals(c.Name, trimmed, StringComparison.OrdinalIgnoreCase));
-            if (existing is not null)
-                resolvedCategoryId = existing.Id;
-            else
+        var category = _categoryAgent is null
+            ? (Ok: true, Id: CategoryField.SelectedItem?.Id)
+            : await ResolveAsync(CategoryField, "category", "Categories", async name =>
             {
-                if (_archivedRootNames.Contains(trimmed))
-                {
-                    SaveError = $"A category named \"{trimmed}\" is archived. Restore it in Categories first.";
-                    return;
-                }
-                var newCategory = new Category { Id = Guid.CreateVersion7(), Name = trimmed, ParentId = null };
-                var catResult   = await _categoryAgent.AddAsync(newCategory);
-                if (catResult.IsSuccess)
-                    resolvedCategoryId = newCategory.Id;
-                else
-                {
-                    SaveError = "Failed to create category.";
-                    return;
-                }
-            }
-        }
+                var created = new Category { Id = Guid.CreateVersion7(), Name = name, ParentId = null };
+                return (await _categoryAgent.AddAsync(created)).IsSuccess ? created.Id : null;
+            });
+        if (!category.Ok) return;
+
+        var kind = IsIncome ? CounterpartyKind.Payer : CounterpartyKind.Payee;
+        var counterparty = _counterpartyAgent is null
+            ? (Ok: true, Id: CounterpartyField.SelectedItem?.Id)
+            : await ResolveAsync(CounterpartyField, IsIncome ? "payer" : "payee", "Counterparties", async name =>
+            {
+                var created = new Counterparty { Id = Guid.CreateVersion7(), Name = name, Kind = kind };
+                return (await _counterpartyAgent.AddAsync(created)).IsSuccess ? created.Id : null;
+            });
+        if (!counterparty.Ok) return;
 
         var transaction = new Transaction
         {
@@ -411,7 +400,8 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             Description         = string.IsNullOrWhiteSpace(Description) ? null : Description.Trim(),
             Note                = string.IsNullOrWhiteSpace(Note) ? null : Note.Trim(),
             Color               = Color,
-            CategoryId          = resolvedCategoryId,
+            CategoryId          = category.Id,
+            CounterpartyId      = counterparty.Id,
             IsDebit             = SelectedType == TransactionType.Expense,
             TransactionDate     = transactionDate,
             CreatedAt           = _originalCreatedAt,
@@ -426,6 +416,38 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             _onClose();
         else
             SaveError = "Failed to save transaction. Please try again.";
+    }
+
+    /// <summary>
+    /// Finds the id for what is in the field: the picked entry, an existing one with the typed name, or a new one
+    /// created by <paramref name="createAsync"/>. A name that belongs to an archived entry is rejected.
+    /// </summary>
+    private async Task<(bool Ok, Guid? Id)> ResolveAsync<TItem>(
+        SuggestionFieldViewModel<TItem> field, string noun, string managedIn, Func<string, Task<Guid?>> createAsync)
+        where TItem : class, ISuggestionItem
+    {
+        if (field.SelectedItem is { } picked)
+            return (true, picked.Id);
+        if (string.IsNullOrWhiteSpace(field.Text))
+            return (true, null);
+
+        var trimmed = field.Text.Trim();
+        if (field.FindByName(trimmed) is { } existing)
+            return (true, existing.Id);
+
+        if (field.IsArchivedName(trimmed))
+        {
+            SaveError = $"A {noun} named \"{trimmed}\" is archived. Restore it in {managedIn} first.";
+            return (false, null);
+        }
+
+        var id = await createAsync(trimmed);
+        if (id is null)
+        {
+            SaveError = $"Failed to create {noun}.";
+            return (false, null);
+        }
+        return (true, id);
     }
 
     [RelayCommand] private void IncrementHour()   => TimeHour   = TimeHour   >= 23 ? 0  : TimeHour   + 1;
