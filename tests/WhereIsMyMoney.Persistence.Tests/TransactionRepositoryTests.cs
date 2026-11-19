@@ -405,6 +405,50 @@ public class TransactionRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task FetchCountsByCounterpartyAsync_ReturnsCountPerCounterparty_IgnoringTransactionsWithout()
+    {
+        var shop   = new CounterpartyEntity { Id = Guid.CreateVersion7(), Name = "Shop",   Kind = "Payee" };
+        var market = new CounterpartyEntity { Id = Guid.CreateVersion7(), Name = "Market", Kind = "Payee" };
+        _context.AddRange(shop, market);
+        await _context.SaveChangesAsync();
+
+        var tx1 = BuildTransaction(); tx1.CounterpartyId = shop.Id;
+        var tx2 = BuildTransaction(); tx2.CounterpartyId = shop.Id;
+        var tx3 = BuildTransaction(); tx3.CounterpartyId = market.Id;
+        var tx4 = BuildTransaction();
+        _context.AddRange(tx1, tx2, tx3, tx4);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var result = await _repository.FetchCountsByCounterpartyAsync();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(2, result.Value!.Count);
+        Assert.Equal(2, result.Value[shop.Id]);
+        Assert.Equal(1, result.Value[market.Id]);
+    }
+
+    [Fact]
+    public async Task CountByCounterpartyAsync_CountsOnlyThatCounterparty()
+    {
+        var shop   = new CounterpartyEntity { Id = Guid.CreateVersion7(), Name = "Shop",   Kind = "Payee" };
+        var market = new CounterpartyEntity { Id = Guid.CreateVersion7(), Name = "Market", Kind = "Payee" };
+        _context.AddRange(shop, market);
+        await _context.SaveChangesAsync();
+
+        var tx1 = BuildTransaction(); tx1.CounterpartyId = shop.Id;
+        var tx2 = BuildTransaction(); tx2.CounterpartyId = market.Id;
+        _context.AddRange(tx1, tx2);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var result = await _repository.CountByCounterpartyAsync(shop.Id);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(1, result.Value);
+    }
+
+    [Fact]
     public async Task AddAsync_Fails_WhenTypeIsInvalid()
     {
         var entity = BuildTransaction();

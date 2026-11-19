@@ -27,11 +27,10 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     private          HashSet<string>         _archivedRootNames = new(StringComparer.OrdinalIgnoreCase);
     private          bool                    _filteringInProgress;
 
-    public bool IsCategoryDropDownOpen  { get; set; }
     public bool IsNavigatingByKeyboard  { get; set; }
 
-    public event EventHandler? DropDownCloseRequested;
-    internal void RequestDropDownClose() => DropDownCloseRequested?.Invoke(this, EventArgs.Empty);
+    [ObservableProperty]
+    public partial bool IsCategoryDropDownOpen { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
@@ -110,17 +109,18 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     [NotifyPropertyChangedFor(nameof(HasCategoryInput))]
-    [NotifyPropertyChangedFor(nameof(IsSelectedCategoryArchived))]
     public partial CategoryPickerItem? SelectedCategory { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     [NotifyPropertyChangedFor(nameof(HasCategoryInput))]
+    [NotifyPropertyChangedFor(nameof(IsCategoryTextArchived))]
     public partial string CategoryText { get; set; } = string.Empty;
 
     public bool HasCategoryInput => SelectedCategory is not null || !string.IsNullOrWhiteSpace(CategoryText);
 
-    public bool IsSelectedCategoryArchived => SelectedCategory?.IsArchived == true;
+    public bool IsCategoryTextArchived =>
+        _allCategories.Any(c => c.IsArchived && string.Equals(c.Name, CategoryText, StringComparison.OrdinalIgnoreCase));
 
     public ObservableCollection<CategoryPickerItem> AvailableCategories { get; } = [];
 
@@ -227,7 +227,11 @@ public partial class AddEditTransactionViewModel : ViewModelBase
                 foreach (var item in _allCategories)
                     AvailableCategories.Add(item);
                 if (_editCategoryId.HasValue)
+                {
                     SelectedCategory = _allCategories.FirstOrDefault(c => c.Id == _editCategoryId.Value);
+                    if (SelectedCategory is not null)
+                        CategoryText = SelectedCategory.Name;
+                }
             }
         }
 
@@ -251,19 +255,11 @@ public partial class AddEditTransactionViewModel : ViewModelBase
         if (IsNavigatingByKeyboard) return;
         if (SelectedCategory is not null && string.Equals(value, SelectedCategory.Name, StringComparison.Ordinal))
             return;
-        Dispatcher.UIThread.Post(() =>
-        {
-            FilterCategories(CategoryText);
-            if (AvailableCategories.Count == 0)
-                RequestDropDownClose();
-        });
+        Dispatcher.UIThread.Post(() => FilterCategories(CategoryText));
     }
 
-    public bool HasCategoryMatches(string text)
-        => string.IsNullOrWhiteSpace(text)
-            ? _allCategories.Count > 0
-            : _allCategories.Any(c => c.Name.Contains(text, StringComparison.OrdinalIgnoreCase)
-                                   || (c.ParentName?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false));
+    [RelayCommand]
+    private void ResetCategoryFilter() => FilterCategories(string.Empty);
 
     public void FilterCategories(string text)
     {

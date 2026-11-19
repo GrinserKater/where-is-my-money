@@ -209,6 +209,60 @@ public class CategoryFieldBehaviorTests
     });
 
     [Fact]
+    public Task Escape_AfterHighlighting_KeepsTheCommittedSelection() => UiTest.Run(async () =>
+    {
+        var h = await ShowAsync(Cat("Alpha"), Cat("Beta long name"));
+
+        h.Type("Al");
+        h.Down();
+        h.Enter();
+        Assert.Equal("Alpha", h.Vm.SelectedCategory?.Name);
+
+        h.Down();
+        h.Down();
+        h.Escape();
+
+        Assert.Equal("Alpha", h.Vm.SelectedCategory?.Name);
+        Assert.Equal("Alpha", h.Vm.CategoryText);
+    });
+
+    [Fact]
+    public Task Escape_AfterHighlighting_WithNothingCommitted_LeavesNothingSelected() => UiTest.Run(async () =>
+    {
+        var h = await ShowAsync(Cat("Alpha"), Cat("Beta long name"));
+
+        h.Type("a");
+        h.Down();
+        h.Escape();
+
+        Assert.Null(h.Vm.SelectedCategory);
+        Assert.Equal("a", h.Vm.CategoryText);
+    });
+
+    private static bool ArchivedHintVisible(Harness h) =>
+        h.View.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "Archived category").IsEffectivelyVisible;
+
+    [Fact]
+    public Task ArchivedHint_StaysWhileHighlighting_AndGoesAfterCommittingAnotherCategory() => UiTest.Run(async () =>
+    {
+        var old = Cat("Old", archived: true);
+        var h   = await ShowAsync(BuildTransaction(old.Id), Cat("Food"), old);
+        Assert.Equal("Old", h.Vm.CategoryText);
+        Assert.True(ArchivedHintVisible(h));
+
+        h.Press(Key.Up, PhysicalKey.ArrowUp);
+        h.Press(Key.Up, PhysicalKey.ArrowUp);
+
+        Assert.Equal("Old", h.Combo.Text);
+        Assert.True(ArchivedHintVisible(h));
+
+        h.Enter();
+
+        Assert.Equal("Food", h.Vm.CategoryText);
+        Assert.False(ArchivedHintVisible(h));
+    });
+
+    [Fact]
     public Task EditedTransactionWithArchivedCategory_ShowsArchivedHint() => UiTest.Run(async () =>
     {
         var old = Cat("Old", archived: true);

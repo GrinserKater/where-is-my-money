@@ -61,6 +61,12 @@ public class TransactionAgent(TransactionRepository repository) : ITransactionAg
     public Task<Result<int>> CountByCategoryAsync(Guid categoryId) =>
         repository.CountByCategoryAsync(categoryId);
 
+    public Task<Result<int>> CountByCounterpartyAsync(Guid counterpartyId) =>
+        repository.CountByCounterpartyAsync(counterpartyId);
+
+    public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCounterpartyAsync() =>
+        repository.FetchCountsByCounterpartyAsync();
+
     public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCategoryAsync() =>
         repository.FetchCountsByCategoryAsync();
 

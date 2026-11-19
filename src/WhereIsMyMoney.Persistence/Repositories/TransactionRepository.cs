@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using WhereIsMyMoney.Persistence.Entities;
 using WhereIsMyMoney.Persistence.Exceptions;
@@ -65,33 +66,48 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
         }
     }
 
-    public async Task<Result<int>> CountByCategoryAsync(Guid categoryId)
+    public Task<Result<int>> CountByCategoryAsync(Guid categoryId) =>
+        CountAsync(t => t.CategoryId == categoryId, "category");
+
+    public Task<Result<int>> CountByCounterpartyAsync(Guid counterpartyId) =>
+        CountAsync(t => t.CounterpartyId == counterpartyId, "counterparty");
+
+    public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCategoryAsync() =>
+        FetchCountsAsync(t => t.CategoryId, "category");
+
+    public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCounterpartyAsync() =>
+        FetchCountsAsync(t => t.CounterpartyId, "counterparty");
+
+    private async Task<Result<int>> CountAsync(Expression<Func<TransactionEntity, bool>> predicate, string owner)
     {
         try
         {
-            return Result<int>.Success(await Set.CountAsync(t => t.CategoryId == categoryId));
+            return Result<int>.Success(await Set.CountAsync(predicate));
         }
         catch (Exception ex)
         {
-            return Result<int>.Failure(new PersistenceException("Failed to count transactions by category.", ex));
+            return Result<int>.Failure(new PersistenceException($"Failed to count transactions by {owner}.", ex));
         }
     }
 
-    public async Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCategoryAsync()
+    private async Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsAsync(
+        Expression<Func<TransactionEntity, Guid?>> owner, string ownerName)
     {
         try
         {
-            var counts = await Set.AsNoTracking()
-                .Where(t => t.CategoryId != null)
-                .GroupBy(t => t.CategoryId!.Value)
-                .Select(g => new { CategoryId = g.Key, Count = g.Count() })
-                .ToDictionaryAsync(x => x.CategoryId, x => x.Count);
+            var groups = await Set.AsNoTracking()
+                .GroupBy(owner)
+                .Select(g => new { OwnerId = g.Key, Count = g.Count() })
+                .ToListAsync();
+            var counts = groups
+                .Where(g => g.OwnerId.HasValue)
+                .ToDictionary(g => g.OwnerId!.Value, g => g.Count);
             return Result<IReadOnlyDictionary<Guid, int>>.Success(counts);
         }
         catch (Exception ex)
         {
             return Result<IReadOnlyDictionary<Guid, int>>.Failure(
-                new PersistenceException("Failed to count transactions per category.", ex));
+                new PersistenceException($"Failed to count transactions per {ownerName}.", ex));
         }
     }
 

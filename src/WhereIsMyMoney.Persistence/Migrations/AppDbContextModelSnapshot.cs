@@ -109,6 +109,35 @@ namespace WhereIsMyMoney.Persistence.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("WhereIsMyMoney.Persistence.Entities.CounterpartyEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsArchived")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Counterparties", t =>
+                        {
+                            t.HasCheckConstraint("CK_Counterparties_Kind", "Kind IN ('Payee', 'Payer')");
+                        });
+                });
+
             modelBuilder.Entity("WhereIsMyMoney.Persistence.Entities.CurrencyEntity", b =>
                 {
                     b.Property<string>("Code")
@@ -159,6 +188,9 @@ namespace WhereIsMyMoney.Persistence.Migrations
                     b.Property<decimal>("ConvertedAmount")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("CounterpartyId")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -189,9 +221,6 @@ namespace WhereIsMyMoney.Persistence.Migrations
                         .HasMaxLength(2048)
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid?>("PayeeId")
-                        .HasColumnType("TEXT");
-
                     b.Property<DateTimeOffset>("TransactionDate")
                         .HasColumnType("TEXT");
 
@@ -211,6 +240,8 @@ namespace WhereIsMyMoney.Persistence.Migrations
                     b.HasIndex("AccountId");
 
                     b.HasIndex("CategoryId");
+
+                    b.HasIndex("CounterpartyId");
 
                     b.HasIndex("CurrencyCode");
 
@@ -261,6 +292,11 @@ namespace WhereIsMyMoney.Persistence.Migrations
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("WhereIsMyMoney.Persistence.Entities.CounterpartyEntity", "Counterparty")
+                        .WithMany()
+                        .HasForeignKey("CounterpartyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("WhereIsMyMoney.Persistence.Entities.CurrencyEntity", "Currency")
                         .WithMany()
                         .HasForeignKey("CurrencyCode")
@@ -270,6 +306,8 @@ namespace WhereIsMyMoney.Persistence.Migrations
                     b.Navigation("Account");
 
                     b.Navigation("Category");
+
+                    b.Navigation("Counterparty");
 
                     b.Navigation("Currency");
                 });

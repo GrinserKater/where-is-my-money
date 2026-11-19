@@ -3,6 +3,7 @@
              xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
              xmlns:converters="using:Avalonia.Data.Converters"
              xmlns:localConverters="using:WhereIsMyMoney.Desktop.Converters"
+             xmlns:controls="using:WhereIsMyMoney.Desktop.Controls"
              xmlns:models="using:WhereIsMyMoney.Core.Models"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -283,17 +284,20 @@
                                        Foreground="#5A5A6E" VerticalAlignment="Center"/>
                         </StackPanel>
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
-                            <ComboBox x:Name="CategoryBox"
+                            <controls:SuggestComboBox x:Name="CategoryBox"
                                       ItemsSource="{Binding AvailableCategories}"
                                       SelectedItem="{Binding SelectedCategory}"
                                       Text="{Binding CategoryText, Mode=OneWay}"
+                                      EditedText="{Binding CategoryText}"
+                                      IsKeyboardNavigating="{Binding IsNavigatingByKeyboard, Mode=OneWayToSource}"
+                                      IsSuggestionsOpen="{Binding IsCategoryDropDownOpen}"
+                                      ResetFilterCommand="{Binding ResetCategoryFilterCommand}"
                                       PlaceholderText="None or type to add…"
                                       IsEditable="True"
                                       HorizontalAlignment="Stretch"
                                       Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
-                                      CornerRadius="8" Foreground="#F0F0F5"
-                                      DropDownOpened="CategoryBox_DropDownOpened">
-                                <ComboBox.ItemTemplate>
+                                      CornerRadius="8" Foreground="#F0F0F5">
+                                <controls:SuggestComboBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:CategoryPickerItem">
                                         <StackPanel Spacing="1" Margin="0,2,0,2">
                                             <StackPanel Orientation="Horizontal" Spacing="6">
@@ -306,8 +310,8 @@
                                                        IsVisible="{Binding ParentName, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"/>
                                         </StackPanel>
                                     </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
+                                </controls:SuggestComboBox.ItemTemplate>
+                            </controls:SuggestComboBox>
                             <Button Grid.Column="1"
                                     Command="{Binding ClearCategoryCommand}"
                                     IsVisible="{Binding HasCategoryInput}"
@@ -321,7 +325,7 @@
                             </Button>
                         </Grid>
                         <TextBlock Text="Archived category"
-                                   IsVisible="{Binding IsSelectedCategoryArchived}"
+                                   IsVisible="{Binding IsCategoryTextArchived}"
                                    FontSize="11" Foreground="#F5C542"/>
                     </StackPanel>
 

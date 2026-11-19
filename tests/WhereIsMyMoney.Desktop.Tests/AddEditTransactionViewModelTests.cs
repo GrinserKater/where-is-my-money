@@ -219,11 +219,11 @@ public class AddEditTransactionViewModelTests
 
         Assert.Contains(vm.AvailableCategories, c => c.Id == old.Id && c.IsArchived);
         Assert.Equal(old.Id, vm.SelectedCategory?.Id);
-        Assert.True(vm.IsSelectedCategoryArchived);
+        Assert.True(vm.IsCategoryTextArchived);
     }
 
     [Fact]
-    public async Task IsSelectedCategoryArchived_IsFalse_ForActiveCategory()
+    public async Task IsCategoryTextArchived_IsFalse_ForActiveCategory()
     {
         var food = Cat("Food");
         var vm   = CreateEditVm(BuildTransaction() with { CategoryId = food.Id },
@@ -232,32 +232,25 @@ public class AddEditTransactionViewModelTests
         await vm.LoadAsync();
 
         Assert.Equal(food.Id, vm.SelectedCategory?.Id);
-        Assert.False(vm.IsSelectedCategoryArchived);
+        Assert.False(vm.IsCategoryTextArchived);
     }
 
     [Theory]
-    [InlineData("gro", true)]
-    [InlineData("FOOD", true)]
-    [InlineData("old", false)]
-    [InlineData("zzz", false)]
-    [InlineData("", true)]
-    public async Task HasCategoryMatches_MatchesNameOrParentName_ForActiveCategoriesOnly(string text, bool expected)
+    [InlineData("gro", "Groceries")]
+    [InlineData("FOOD", "Food,Groceries")]
+    [InlineData("old", "")]
+    [InlineData("zzz", "")]
+    [InlineData("", "Food,Groceries")]
+    public async Task FilterCategories_MatchesNameOrParentName_ForActiveCategoriesOnly(string text, string expectedNames)
     {
         var food = Cat("Food");
         var vm   = CreateNewVm(new FakeCategoryAgent(
             [food, Cat("Groceries", parentId: food.Id), Cat("Old", archived: true)]));
         await vm.LoadAsync();
 
-        Assert.Equal(expected, vm.HasCategoryMatches(text));
-    }
+        vm.FilterCategories(text);
 
-    [Fact]
-    public async Task HasCategoryMatches_IsFalse_ForEmptyText_WhenNoActiveCategories()
-    {
-        var vm = CreateNewVm(new FakeCategoryAgent([Cat("Old", archived: true)]));
-        await vm.LoadAsync();
-
-        Assert.False(vm.HasCategoryMatches(""));
+        Assert.Equal(expectedNames, string.Join(",", vm.AvailableCategories.Select(c => c.Name)));
     }
 
     [Fact]

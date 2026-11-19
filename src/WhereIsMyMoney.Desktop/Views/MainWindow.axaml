@@ -23,6 +23,8 @@
                     <NativeMenu>
                         <NativeMenuItem Header="Categories…"
                                         Command="{Binding OpenCategoriesCommand}"/>
+                        <NativeMenuItem Header="Counterparties…"
+                                        Command="{Binding OpenCounterpartiesCommand}"/>
                     </NativeMenu>
                 </NativeMenuItem.Menu>
             </NativeMenuItem>

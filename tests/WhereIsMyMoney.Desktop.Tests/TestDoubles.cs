@@ -50,4 +50,6 @@ internal sealed class FakeTransactionAgent : ITransactionAgent
     public Task<Result> AddTransferAsync(Transaction debit, Transaction credit) => throw new NotImplementedException();
     public Task<Result<int>> CountByCategoryAsync(Guid categoryId) => throw new NotImplementedException();
     public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCategoryAsync() => throw new NotImplementedException();
+    public Task<Result<int>> CountByCounterpartyAsync(Guid counterpartyId) => throw new NotImplementedException();
+    public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCounterpartyAsync() => throw new NotImplementedException();
 }

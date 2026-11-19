@@ -214,14 +214,15 @@ public class TransactionAgentTests : IDisposable
     }
 
     [Fact]
-    public async Task AddAsync_PreservesCategoryIdAndPayeeId()
+    public async Task AddAsync_PreservesCategoryIdAndCounterpartyId()
     {
-        var categoryId = Guid.CreateVersion7();
-        var payeeId    = Guid.CreateVersion7();
+        var categoryId     = Guid.CreateVersion7();
+        var counterpartyId = Guid.CreateVersion7();
         _context.Add(new CategoryEntity { Id = categoryId, Name = "Test" });
+        _context.Add(new CounterpartyEntity { Id = counterpartyId, Name = "Shop", Kind = "Payee" });
         await _context.SaveChangesAsync();
 
-        var tx = BuildTransaction() with { CategoryId = categoryId, PayeeId = payeeId };
+        var tx = BuildTransaction() with { CategoryId = categoryId, CounterpartyId = counterpartyId };
         await _agent.AddAsync(tx);
         _context.ChangeTracker.Clear();
 
@@ -229,7 +230,7 @@ public class TransactionAgentTests : IDisposable
 
         Assert.True(result.IsSuccess);
         Assert.Equal(categoryId, result.Value!.CategoryId);
-        Assert.Equal(payeeId,    result.Value.PayeeId);
+        Assert.Equal(counterpartyId, result.Value.CounterpartyId);
     }
 
     [Fact]
