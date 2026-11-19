@@ -16,7 +16,7 @@ public class TransactionEntity
     public long           TransactionDateTicks   { get; set; }
     public Guid?          LinkedTransactionId    { get; set; }
     public Guid?          CategoryId             { get; set; }
-    public Guid?          PayeeId                { get; set; }
+    public Guid?          CounterpartyId         { get; set; }
     public string?        Color                  { get; set; }
     public bool           IsDebit                { get; set; }
     public bool           IsEdited               { get; set; }
@@ -27,5 +27,6 @@ public class TransactionEntity
 
     public AccountEntity   Account  { get; set; } = null!;
     public CurrencyEntity  Currency { get; set; } = null!;
-    public CategoryEntity? Category { get; set; }
+    public CategoryEntity?     Category     { get; set; }
+    public CounterpartyEntity? Counterparty { get; set; }
 }

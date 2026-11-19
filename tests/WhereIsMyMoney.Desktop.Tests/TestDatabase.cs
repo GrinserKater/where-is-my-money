@@ -1,0 +1,87 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using WhereIsMyMoney.Core.Agents;
+using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Persistence;
+using WhereIsMyMoney.Persistence.Entities;
+using WhereIsMyMoney.Persistence.Repositories;
+
+namespace WhereIsMyMoney.Desktop.Tests;
+
+/// <summary>In-memory SQLite database with real agents, seeded with one currency and one account.</summary>
+internal sealed class TestDatabase : IDisposable
+{
+    private readonly SqliteConnection _connection;
+
+    public AppDbContext        Context        { get; }
+    public Guid                AccountId      { get; } = Guid.CreateVersion7();
+    public ITransactionAgent   Transactions   { get; }
+    public ICategoryAgent      Categories     { get; }
+    public ICounterpartyAgent  Counterparties { get; }
+
+    public TestDatabase()
+    {
+        _connection = new SqliteConnection("Data Source=:memory:");
+        _connection.Open();
+
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options;
+        Context = new AppDbContext(options);
+        Context.Database.EnsureCreated();
+
+        Transactions   = new TransactionAgent(new TransactionRepository(Context));
+        Categories     = new CategoryAgent(new CategoryRepository(Context), Transactions);
+        Counterparties = new CounterpartyAgent(new CounterpartyRepository(Context), Transactions);
+
+        Context.AddRange(
+            new CurrencyEntity { Code = "EUR", Name = "Euro", Symbol = "€" },
+            new AccountEntity  { Id = AccountId, Name = "Main", CurrencyCode = "EUR", InitialBalance = 0m, SortOrder = 0 });
+        Context.SaveChanges();
+        Context.ChangeTracker.Clear();
+    }
+
+    public async Task<Counterparty> AddCounterpartyAsync(string name, CounterpartyKind kind = CounterpartyKind.Payee, bool isArchived = false)
+    {
+        var item = new Counterparty { Id = Guid.CreateVersion7(), Name = name, Kind = kind, IsArchived = isArchived };
+        Assert.True((await Counterparties.AddAsync(item)).IsSuccess);
+        Context.ChangeTracker.Clear();
+        return item;
+    }
+
+    public async Task<Category> AddCategoryAsync(string name, Guid? parentId = null, bool isArchived = false)
+    {
+        var item = new Category { Id = Guid.CreateVersion7(), Name = name, ParentId = parentId, IsArchived = isArchived };
+        Assert.True((await Categories.AddAsync(item)).IsSuccess);
+        Context.ChangeTracker.Clear();
+        return item;
+    }
+
+    public async Task AddTransactionAsync(Guid? counterpartyId = null, Guid? categoryId = null)
+    {
+        var date = DateTimeOffset.UtcNow;
+        var result = await Transactions.AddAsync(new Transaction
+        {
+            Id                  = Guid.CreateVersion7(),
+            AccountId           = AccountId,
+            Type                = TransactionType.Expense,
+            Amount              = 10m,
+            ConvertedAmount     = 10m,
+            Currency            = new Currency { Code = "EUR", Name = "Euro" },
+            AccountCurrencyCode = "EUR",
+            ExchangeRate        = 1m,
+            CounterpartyId      = counterpartyId,
+            CategoryId          = categoryId,
+            TransactionDate     = date,
+            IsDebit             = true,
+            CreatedAt           = date,
+            UpdatedAt           = date,
+        });
+        Assert.True(result.IsSuccess);
+        Context.ChangeTracker.Clear();
+    }
+
+    public void Dispose()
+    {
+        Context.Dispose();
+        _connection.Dispose();
+    }
+}

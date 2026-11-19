@@ -18,7 +18,7 @@ public record Transaction
     public Guid?           LinkedTransactionId    { get; init; }
     public Guid?           CategoryId             { get; init; }
     public Category?       Category               { get; init; }
-    public Guid?           PayeeId                { get; init; }
+    public Guid?           CounterpartyId         { get; init; }
     public string?         Color                  { get; init; }
     public bool            IsDebit                { get; init; }
     public bool            IsEdited               { get; init; }

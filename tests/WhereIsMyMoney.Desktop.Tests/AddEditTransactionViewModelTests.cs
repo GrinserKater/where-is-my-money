@@ -205,7 +205,7 @@ public class AddEditTransactionViewModelTests
 
         await vm.LoadAsync();
 
-        Assert.Equal(["Food"], vm.AvailableCategories.Select(c => c.Name));
+        Assert.Equal(["Food"], vm.CategoryField.Items.Select(c => c.Name));
     }
 
     [Fact]
@@ -217,13 +217,13 @@ public class AddEditTransactionViewModelTests
 
         await vm.LoadAsync();
 
-        Assert.Contains(vm.AvailableCategories, c => c.Id == old.Id && c.IsArchived);
-        Assert.Equal(old.Id, vm.SelectedCategory?.Id);
-        Assert.True(vm.IsSelectedCategoryArchived);
+        Assert.Contains(vm.CategoryField.Items, c => c.Id == old.Id && c.IsArchived);
+        Assert.Equal(old.Id, vm.CategoryField.SelectedItem?.Id);
+        Assert.True(vm.CategoryField.IsTextArchived);
     }
 
     [Fact]
-    public async Task IsSelectedCategoryArchived_IsFalse_ForActiveCategory()
+    public async Task IsCategoryTextArchived_IsFalse_ForActiveCategory()
     {
         var food = Cat("Food");
         var vm   = CreateEditVm(BuildTransaction() with { CategoryId = food.Id },
@@ -231,95 +231,40 @@ public class AddEditTransactionViewModelTests
 
         await vm.LoadAsync();
 
-        Assert.Equal(food.Id, vm.SelectedCategory?.Id);
-        Assert.False(vm.IsSelectedCategoryArchived);
+        Assert.Equal(food.Id, vm.CategoryField.SelectedItem?.Id);
+        Assert.False(vm.CategoryField.IsTextArchived);
     }
 
     [Theory]
-    [InlineData("gro", true)]
-    [InlineData("FOOD", true)]
-    [InlineData("old", false)]
-    [InlineData("zzz", false)]
-    [InlineData("", true)]
-    public async Task HasCategoryMatches_MatchesNameOrParentName_ForActiveCategoriesOnly(string text, bool expected)
+    [InlineData("gro", "Groceries")]
+    [InlineData("FOOD", "Food,Groceries")]
+    [InlineData("old", "")]
+    [InlineData("zzz", "")]
+    [InlineData("", "Food,Groceries")]
+    public async Task FilterCategories_MatchesNameOrParentName_ForActiveCategoriesOnly(string text, string expectedNames)
     {
         var food = Cat("Food");
         var vm   = CreateNewVm(new FakeCategoryAgent(
             [food, Cat("Groceries", parentId: food.Id), Cat("Old", archived: true)]));
         await vm.LoadAsync();
 
-        Assert.Equal(expected, vm.HasCategoryMatches(text));
+        vm.CategoryField.Filter(text);
+
+        Assert.Equal(expectedNames, string.Join(",", vm.CategoryField.Items.Select(c => c.Name)));
     }
 
     [Fact]
-    public async Task HasCategoryMatches_IsFalse_ForEmptyText_WhenNoActiveCategories()
-    {
-        var vm = CreateNewVm(new FakeCategoryAgent([Cat("Old", archived: true)]));
-        await vm.LoadAsync();
-
-        Assert.False(vm.HasCategoryMatches(""));
-    }
-
-    [Fact]
-    public async Task Save_IsBlocked_WhenNewCategoryNameMatchesArchivedRootCategory()
+    public Task Save_IsBlocked_WhenNewCategoryNameMatchesArchivedRootCategory() => UiTest.Run(async () =>
     {
         var categories = new FakeCategoryAgent([Cat("Food"), Cat("Old", archived: true)]);
         var vm         = CreateNewVm(categories);
         await vm.LoadAsync();
         vm.AmountText   = "10.00";
-        vm.CategoryText = "old";
+        vm.CategoryField.Text = "old";
 
         await vm.SaveCommand.ExecuteAsync(null);
 
         Assert.Equal("A category named \"old\" is archived. Restore it in Categories first.", vm.SaveError);
         Assert.Empty(categories.Added);
-    }
-
-    private sealed class FakeCurrencyAgent(IReadOnlyList<Currency> currencies) : ICurrencyAgent
-    {
-        public Task<Result<IReadOnlyList<Currency>>> FetchAllCurrenciesAsync() =>
-            Task.FromResult(Result<IReadOnlyList<Currency>>.Success(currencies));
-    }
-
-    private sealed class FakeCategoryAgent(IReadOnlyList<Category> categories) : ICategoryAgent
-    {
-        public List<Category> Added { get; } = [];
-
-        public Task<Result<IReadOnlyList<Category>>> FetchAllAsync() =>
-            Task.FromResult(Result<IReadOnlyList<Category>>.Success(categories));
-
-        public Task<Result> AddAsync(Category category)
-        {
-            Added.Add(category);
-            return Task.FromResult(Result.Success());
-        }
-
-        public Task<Result<int>> CountTransactionsAsync(Guid categoryId) => throw new NotImplementedException();
-        public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchTransactionCountsAsync() => throw new NotImplementedException();
-        public Task<Result> UpdateAsync(Category category) => throw new NotImplementedException();
-        public Task<Result> DeleteAsync(Category category) => throw new NotImplementedException();
-        public Task<Result> ArchiveAsync(Category category) => throw new NotImplementedException();
-        public Task<Result> UnarchiveAsync(Category category) => throw new NotImplementedException();
-    }
-
-    private sealed class FakeTransactionAgent : ITransactionAgent
-    {
-        public List<Transaction> Added { get; } = [];
-
-        public Task<Result> AddAsync(Transaction transaction)
-        {
-            Added.Add(transaction);
-            return Task.FromResult(Result.Success());
-        }
-
-        public Task<Result<IReadOnlyList<Transaction>>> FetchByAccountAsync(Guid accountId) => throw new NotImplementedException();
-        public Task<Result<IReadOnlyList<Transaction>>> FetchPagedByAccountAsync(Guid accountId, int skip, int take) => throw new NotImplementedException();
-        public Task<Result<Transaction?>> FetchByIdAsync(Guid id) => throw new NotImplementedException();
-        public Task<Result<IReadOnlyDictionary<Guid, decimal>>> FetchTransactionSumsByAccountAsync() => throw new NotImplementedException();
-        public Task<Result> UpdateAsync(Transaction transaction) => throw new NotImplementedException();
-        public Task<Result> DeleteAsync(Transaction transaction) => throw new NotImplementedException();
-        public Task<Result> AddTransferAsync(Transaction debit, Transaction credit) => throw new NotImplementedException();
-        public Task<Result<int>> CountByCategoryAsync(Guid categoryId) => throw new NotImplementedException();
-        public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCategoryAsync() => throw new NotImplementedException();
-    }
+    });
 }

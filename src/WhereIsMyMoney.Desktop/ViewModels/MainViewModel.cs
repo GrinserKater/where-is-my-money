@@ -12,13 +12,15 @@ public partial class MainViewModel(
     IAccountGroupAgent groupAgent,
     ICurrencyAgent currencyAgent,
     ITransactionAgent transactionAgent,
-    ICategoryAgent categoryAgent) : ViewModelBase
+    ICategoryAgent categoryAgent,
+    ICounterpartyAgent counterpartyAgent) : ViewModelBase
 {
     private readonly IAccountAgent      _accountAgent      = accountAgent;
     private readonly IAccountGroupAgent _groupAgent        = groupAgent;
     private readonly ICurrencyAgent     _currencyAgent     = currencyAgent;
     private readonly ITransactionAgent  _transactionAgent  = transactionAgent;
     private readonly ICategoryAgent     _categoryAgent     = categoryAgent;
+    private readonly ICounterpartyAgent _counterpartyAgent = counterpartyAgent;
 
     private IReadOnlyList<Currency>     _availableCurrencies = [];
     private IReadOnlyList<AccountGroup> _availableGroups     = [];
@@ -87,11 +89,8 @@ public partial class MainViewModel(
     [RelayCommand]
     private void CloseOverlay()
     {
-        if (ActiveOverlay is AddEditTransactionViewModel { IsCategoryDropDownOpen: true } atvm)
-        {
-            atvm.RequestDropDownClose();
+        if (ActiveOverlay is AddEditTransactionViewModel atvm && atvm.CloseOpenSuggestions())
             return;
-        }
         ActiveOverlay = null;
     }
 
@@ -99,6 +98,14 @@ public partial class MainViewModel(
     private async Task OpenCategories()
     {
         var vm = new CategoryManagementViewModel(_categoryAgent, () => ActiveOverlay = null);
+        ActiveOverlay = vm;
+        await vm.LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task OpenCounterparties()
+    {
+        var vm = new CounterpartiesViewModel(_counterpartyAgent, () => ActiveOverlay = null);
         ActiveOverlay = vm;
         await vm.LoadAsync();
     }
@@ -124,7 +131,8 @@ public partial class MainViewModel(
             _transactionAgent, _currencyAgent,
             showOverlay: vm => ActiveOverlay = vm,
             onDataChanged: balance => { if (SelectedAccount is not null) SelectedAccount.Balance = balance; },
-            categoryAgent: _categoryAgent);
+            categoryAgent: _categoryAgent,
+            counterpartyAgent: _counterpartyAgent);
         CurrentPage = page;
         await page.LoadAsync();
     }

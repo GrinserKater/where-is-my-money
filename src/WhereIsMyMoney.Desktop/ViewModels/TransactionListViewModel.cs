@@ -14,6 +14,7 @@ public partial class TransactionListViewModel : ViewModelBase
     private readonly ITransactionAgent      _transactionAgent;
     private readonly ICurrencyAgent         _currencyAgent;
     private readonly ICategoryAgent?        _categoryAgent;
+    private readonly ICounterpartyAgent?    _counterpartyAgent;
     private readonly Action<ViewModelBase?> _showOverlay;
     private readonly Action<decimal>?       _onDataChanged;
 
@@ -49,13 +50,15 @@ public partial class TransactionListViewModel : ViewModelBase
         ITransactionAgent transactionAgent, ICurrencyAgent currencyAgent,
         Action<ViewModelBase?> showOverlay,
         Action<decimal>? onDataChanged = null,
-        ICategoryAgent? categoryAgent = null)
+        ICategoryAgent? categoryAgent = null,
+        ICounterpartyAgent? counterpartyAgent = null)
     {
         _accountId        = accountId;
         _initialBalance   = initialBalance;
         _transactionAgent = transactionAgent;
         _currencyAgent    = currencyAgent;
         _categoryAgent    = categoryAgent;
+        _counterpartyAgent = counterpartyAgent;
         _showOverlay      = showOverlay;
         _onDataChanged    = onDataChanged;
         AccountName       = accountName;
@@ -94,7 +97,8 @@ public partial class TransactionListViewModel : ViewModelBase
         var vm = new AddEditTransactionViewModel(
             _accountId, CurrencyCode, CloseOverlay,
             _transactionAgent, _currencyAgent,
-            categoryAgent: _categoryAgent);
+            categoryAgent: _categoryAgent,
+            counterpartyAgent: _counterpartyAgent);
         _showOverlay(vm);
         await vm.LoadAsync();
     }
@@ -106,6 +110,7 @@ public partial class TransactionListViewModel : ViewModelBase
             _accountId, CurrencyCode, CloseOverlay,
             _transactionAgent, _currencyAgent,
             categoryAgent: _categoryAgent,
+            counterpartyAgent: _counterpartyAgent,
             editTransaction: row.OriginalTransaction);
         _showOverlay(vm);
         await vm.LoadAsync();

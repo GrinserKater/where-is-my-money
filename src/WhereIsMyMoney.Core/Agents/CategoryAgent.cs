@@ -1,43 +1,68 @@
 using WhereIsMyMoney.Core.Mapping;
 using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Persistence.Entities;
 using WhereIsMyMoney.Persistence.Repositories;
 using WhereIsMyMoney.Shared.Results;
 
 namespace WhereIsMyMoney.Core.Agents;
 
-public class CategoryAgent(CategoryRepository repository, ITransactionAgent transactionAgent) : ICategoryAgent
+public class CategoryAgent(CategoryRepository repository, ITransactionAgent transactionAgent)
+    : ArchivableAgent<Category, CategoryEntity>(repository), ICategoryAgent
 {
-    public async Task<Result<IReadOnlyList<Category>>> FetchAllAsync()
-    {
-        var result = await repository.FetchAllAsync();
-        if (!result.IsSuccess)
-            return Result<IReadOnlyList<Category>>.Failure(result.Error!);
-        return Result<IReadOnlyList<Category>>.Success(
-            result.Value!.Select(e => e.ToModel()).ToList());
-    }
+    protected override Category ToModel(CategoryEntity entity) => entity.ToModel();
+    protected override CategoryEntity ToEntity(Category model) => model.ToEntity();
+    protected override Guid IdOf(Category model) => model.Id;
+    protected override Category WithArchived(Category model, bool isArchived) => model with { IsArchived = isArchived };
 
-    public Task<Result<int>> CountTransactionsAsync(Guid categoryId) =>
-        transactionAgent.CountByCategoryAsync(categoryId);
+    public override Task<Result<int>> CountTransactionsAsync(Guid id) =>
+        transactionAgent.CountByCategoryAsync(id);
 
-    public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchTransactionCountsAsync() =>
+    public override Task<Result<IReadOnlyDictionary<Guid, int>>> FetchTransactionCountsAsync() =>
         transactionAgent.FetchCountsByCategoryAsync();
 
-    public Task<Result> AddAsync(Category category) =>
-        repository.AddAsync(category.ToEntity());
-
-    public async Task<Result> UpdateAsync(Category category)
+    public override async Task<Result> UpdateAsync(Category item)
     {
-        var current = await repository.GetByIdAsync(c => c.Id == category.Id);
+        var current = await repository.GetByIdAsync(c => c.Id == item.Id);
         if (!current.IsSuccess) return Result.Failure(current.Error!);
         if (current.Value is null) return Result.Failure(new InvalidOperationException("Category not found."));
 
-        if (current.Value.ParentId != category.ParentId)
+        if (current.Value.ParentId != item.ParentId)
         {
-            var parentCheck = await ValidateNewParentAsync(category);
+            var parentCheck = await ValidateNewParentAsync(item);
             if (!parentCheck.IsSuccess) return parentCheck;
         }
 
-        return await repository.UpdateAsync(category.ToEntity());
+        return await base.UpdateAsync(item);
+    }
+
+    protected override Task<Result> ValidateDeleteAsync(Category model) =>
+        RequireNoActiveChildrenAsync(model, "This category has active subcategories. Archive or delete them first.");
+
+    protected override Task<Result> ValidateArchiveAsync(Category model) =>
+        RequireNoActiveChildrenAsync(model, "Cannot archive a category that has active subcategories.");
+
+    protected override async Task<Result> ValidateUnarchiveAsync(Category model)
+    {
+        if (model.ParentId is not { } parentId) return Result.Success();
+
+        var parent = await repository.GetByIdAsync(c => c.Id == parentId);
+        if (!parent.IsSuccess) return Result.Failure(parent.Error!);
+        if (parent.Value?.IsArchived == true)
+            return Result.Failure(new InvalidOperationException("Unarchive the parent category first."));
+
+        return Result.Success();
+    }
+
+    protected override Task<Result<bool>> HasOtherReferencesAsync(Category model) =>
+        repository.HasChildrenAsync(model.Id);
+
+    private async Task<Result> RequireNoActiveChildrenAsync(Category category, string message)
+    {
+        var activeChildren = await repository.HasActiveChildrenAsync(category.Id);
+        if (!activeChildren.IsSuccess) return Result.Failure(activeChildren.Error!);
+        if (activeChildren.Value) return Result.Failure(new InvalidOperationException(message));
+
+        return Result.Success();
     }
 
     private async Task<Result> ValidateNewParentAsync(Category category)
@@ -62,45 +87,5 @@ public class CategoryAgent(CategoryRepository repository, ITransactionAgent tran
             return Result.Failure(new InvalidOperationException("A category cannot be moved under an archived parent."));
 
         return Result.Success();
-    }
-
-    public async Task<Result> DeleteAsync(Category category)
-    {
-        var activeChildren = await repository.HasActiveChildrenAsync(category.Id);
-        if (!activeChildren.IsSuccess) return Result.Failure(activeChildren.Error!);
-        if (activeChildren.Value) return Result.Failure(new InvalidOperationException("This category has active subcategories. Archive or delete them first."));
-
-        var anyChildren = await repository.HasChildrenAsync(category.Id);
-        if (!anyChildren.IsSuccess) return Result.Failure(anyChildren.Error!);
-
-        var transactionCount = await transactionAgent.CountByCategoryAsync(category.Id);
-        if (!transactionCount.IsSuccess) return Result.Failure(transactionCount.Error!);
-
-        if (anyChildren.Value || transactionCount.Value > 0)
-            return await ArchiveAsync(category);
-
-        return await repository.DeleteAsync(category.ToEntity());
-    }
-
-    public async Task<Result> ArchiveAsync(Category category)
-    {
-        var activeChildren = await repository.HasActiveChildrenAsync(category.Id);
-        if (!activeChildren.IsSuccess) return Result.Failure(activeChildren.Error!);
-        if (activeChildren.Value) return Result.Failure(new InvalidOperationException("Cannot archive a category that has active subcategories."));
-
-        return await repository.UpdateAsync((category with { IsArchived = true }).ToEntity());
-    }
-
-    public async Task<Result> UnarchiveAsync(Category category)
-    {
-        if (category.ParentId is { } parentId)
-        {
-            var parent = await repository.GetByIdAsync(c => c.Id == parentId);
-            if (!parent.IsSuccess) return Result.Failure(parent.Error!);
-            if (parent.Value?.IsArchived == true)
-                return Result.Failure(new InvalidOperationException("Unarchive the parent category first."));
-        }
-
-        return await repository.UpdateAsync((category with { IsArchived = false }).ToEntity());
     }
 }

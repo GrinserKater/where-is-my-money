@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
+             xmlns:views="using:WhereIsMyMoney.Desktop.Views"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             x:Class="WhereIsMyMoney.Desktop.Views.CounterpartiesView"
+             x:DataType="vm:CounterpartiesViewModel">
+
+    <Border Background="#252530" CornerRadius="14"
+            Width="460" BoxShadow="0 8 40 0 #50000000"
+            ClipToBounds="True">
+
+        <Grid RowDefinitions="Auto,Auto,*" MinHeight="200" MaxHeight="560">
+
+            <!-- Header -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="24,22,24,16">
+                <TextBlock Text="{Binding Title}"
+                           FontSize="22" FontWeight="Bold" Foreground="#F0F0F5"
+                           VerticalAlignment="Center"/>
+                <Button Grid.Column="1"
+                        Command="{Binding CloseCommand}"
+                        Background="#1C1C28" BorderThickness="0"
+                        Width="30" Height="30" CornerRadius="8"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        Cursor="Hand">
+                    <Path Width="10" Height="10" Stretch="Uniform"
+                          Stroke="#7A7A90" StrokeThickness="1.6" StrokeLineCap="Round"
+                          Data="M1,1 L9,9 M9,1 L1,9"/>
+                </Button>
+            </Grid>
+
+            <!-- Tabs -->
+            <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8" Margin="24,0,24,8">
+                <Button x:Name="PayeesTab" Grid.Column="0"
+                        Command="{Binding ShowPayeesCommand}"
+                        Content="Payees"
+                        Background="{Binding PayeesTabBackground}"
+                        Foreground="{Binding PayeesTabTextColor}"
+                        BorderBrush="#30303E" BorderThickness="1"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        Height="34" CornerRadius="8" FontSize="13" FontWeight="SemiBold" Cursor="Hand"/>
+                <Button x:Name="PayersTab" Grid.Column="1"
+                        Command="{Binding ShowPayersCommand}"
+                        Content="Payers"
+                        Background="{Binding PayersTabBackground}"
+                        Foreground="{Binding PayersTabTextColor}"
+                        BorderBrush="#30303E" BorderThickness="1"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        Height="34" CornerRadius="8" FontSize="13" FontWeight="SemiBold" Cursor="Hand"/>
+            </Grid>
+
+            <!-- List of the selected tab -->
+            <views:ArchivableListContent Grid.Row="2"
+                                         DataContext="{Binding SelectedList}"/>
+
+        </Grid>
+    </Border>
+
+</UserControl>

@@ -83,7 +83,7 @@ public class CategoryManagementViewModelTests : IDisposable
     }
 
     private static CategoryRowViewModel Row(CategoryManagementViewModel vm, string name) =>
-        vm.Categories.Single(c => c.Name == name);
+        vm.Items.Single(c => c.Name == name);
 
     private static Task Run(ICommand? command) => ((IAsyncRelayCommand)command!).ExecuteAsync(null);
 
@@ -223,7 +223,7 @@ public class CategoryManagementViewModelTests : IDisposable
         var other = await AddCategoryAsync("Snacks", parentId: transport.Id);
         var vm = CreateVm();
         await vm.LoadAsync();
-        var row = vm.Categories.Single(c => c.Id == other.Id);
+        var row = vm.Items.Single(c => c.Id == other.Id);
         row.StartEditCommand!.Execute(null);
         row.PendingParent = row.EditParents.Single(p => p.Id == food.Id);
 
@@ -278,7 +278,7 @@ public class CategoryManagementViewModelTests : IDisposable
         await Run(Row(vm, "Food").DeleteCommand);
 
         Assert.Null(vm.Error);
-        Assert.Empty(vm.Categories);
+        Assert.Empty(vm.Items);
     }
 
     [Fact]
@@ -292,7 +292,7 @@ public class CategoryManagementViewModelTests : IDisposable
         await Run(Row(vm, "Food").DeleteCommand);
 
         Assert.Equal("This category has active subcategories. Archive or delete them first.", vm.Error);
-        Assert.Equal(2, vm.Categories.Count);
+        Assert.Equal(2, vm.Items.Count);
     }
 
     [Fact]

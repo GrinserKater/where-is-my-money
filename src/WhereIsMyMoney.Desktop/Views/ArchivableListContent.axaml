@@ -1,0 +1,111 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
+             xmlns:converters="using:Avalonia.Data.Converters"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             x:Class="WhereIsMyMoney.Desktop.Views.ArchivableListContent"
+             x:DataType="vm:IArchivableListViewModel">
+
+    <!-- The list and the add footer of a management screen, without the card or its header. -->
+    <Grid RowDefinitions="*,Auto">
+
+        <!-- List -->
+        <ScrollViewer Grid.Row="0" Padding="12,0">
+            <Panel>
+
+                <!-- Empty state -->
+                <TextBlock Text="{Binding EmptyText}"
+                           IsVisible="{Binding IsEmpty}"
+                           FontSize="14" Foreground="#5A5A6E"
+                           HorizontalAlignment="Center"
+                           Margin="0,32,0,32"/>
+
+                <!-- Items (the row template is set in code) -->
+                <ItemsControl x:Name="RowsList"
+                              ItemsSource="{Binding Rows}"
+                              IsVisible="{Binding IsEmpty, Converter={x:Static converters:BoolConverters.Not}}"/>
+
+            </Panel>
+        </ScrollViewer>
+
+        <!-- Footer -->
+        <StackPanel Grid.Row="1" Spacing="10" Margin="24,10,24,20">
+
+            <!-- Error -->
+            <TextBlock Text="{Binding Error}"
+                       IsVisible="{Binding Error, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
+                       FontSize="12" Foreground="#EF5350"
+                       TextWrapping="Wrap"/>
+
+            <!-- Add button (always visible, disabled during IsAdding) -->
+            <Button Command="{Binding StartAddCommand}"
+                    IsEnabled="{Binding IsAdding, Converter={x:Static converters:BoolConverters.Not}}"
+                    Height="36"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                    CornerRadius="8" Foreground="#B0B0C8" Cursor="Hand">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Path Width="11" Height="11" Stretch="Uniform"
+                          Stroke="#7A7A90" StrokeThickness="1.6" StrokeLineCap="Round"
+                          Data="M5.5,1 V10 M1,5.5 H10"/>
+                    <TextBlock Text="{Binding AddButtonText}" FontSize="13" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+
+            <!-- Add form (appears below button) -->
+            <StackPanel Spacing="8"
+                        IsVisible="{Binding IsAdding}">
+
+                <!-- Name + screen-specific fields inline -->
+                <Grid x:Name="AddFormGrid" ColumnDefinitions="*" ColumnSpacing="10">
+
+                    <!-- Name -->
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <StackPanel Orientation="Horizontal" Spacing="3">
+                            <TextBlock Text="NAME" FontSize="11" FontWeight="Bold"
+                                       Foreground="#7A7A90" LetterSpacing="0.8" VerticalAlignment="Center"/>
+                            <TextBlock Text="*" FontSize="11" FontWeight="Bold"
+                                       Foreground="#7C6AF7" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBox x:Name="NewNameBox"
+                                 Text="{Binding NewName}"
+                                 PlaceholderText="{Binding NamePlaceholder}"
+                                 Height="38" Padding="10,0"
+                                 VerticalContentAlignment="Center"
+                                 Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                 CornerRadius="8" Foreground="#F0F0F5"
+                                 KeyDown="NewNameBox_KeyDown"/>
+                    </StackPanel>
+
+                    <ContentPresenter Grid.Column="1" x:Name="AddExtrasPresenter"/>
+
+                </Grid>
+
+                <!-- Buttons -->
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                    <Button Grid.Column="1"
+                            Command="{Binding CancelAddCommand}"
+                            Content="Cancel"
+                            Height="36" Padding="16,0"
+                            Background="Transparent" BorderBrush="#30303E" BorderThickness="1"
+                            CornerRadius="8" Foreground="#B0B0C8" Cursor="Hand"
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                    <Button Grid.Column="2"
+                            Command="{Binding ConfirmAddCommand}"
+                            Content="Add"
+                            Height="36" Padding="20,0"
+                            Background="#7C6AF7" BorderThickness="0"
+                            CornerRadius="8" Foreground="White" FontWeight="SemiBold"
+                            Cursor="Hand"
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                </Grid>
+            </StackPanel>
+
+        </StackPanel>
+
+    </Grid>
+
+</UserControl>
