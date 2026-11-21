@@ -46,6 +46,9 @@ public class SuggestComboBox : ComboBox
     public static readonly StyledProperty<ICommand?> ResetFilterCommandProperty =
         AvaloniaProperty.Register<SuggestComboBox, ICommand?>(nameof(ResetFilterCommand));
 
+    public static readonly StyledProperty<ICommand?> CommitCommandProperty =
+        AvaloniaProperty.Register<SuggestComboBox, ICommand?>(nameof(CommitCommand));
+
     /// <summary>The text typed (or committed) by the user; bind it two-way to the view model.</summary>
     public string EditedText
     {
@@ -78,11 +81,23 @@ public class SuggestComboBox : ComboBox
         set => SetValue(ResetFilterCommandProperty, value);
     }
 
+    /// <summary>
+    /// Executed when the user commits the field: Enter (with the list open or closed; then Enter is handled
+    /// here) or choosing an item with the mouse. Arrow-key previews and values set from code do not commit.
+    /// Without a command the control behaves as a plain suggestion box.
+    /// </summary>
+    public ICommand? CommitCommand
+    {
+        get => GetValue(CommitCommandProperty);
+        set => SetValue(CommitCommandProperty, value);
+    }
+
     // Arrow keys only preview items: the text and the committed selection are saved here and restored
     // when the list closes without Enter or a mouse click.
     private string?  _navigationSavedText;
     private object?  _navigationSavedItem;
     private bool     _suppressAutoOpen;
+    private bool     _handlingTextChange;
     private TextBox? _inputTextBox;
 
     protected override Type StyleKeyOverride => typeof(ComboBox);
@@ -111,7 +126,17 @@ public class SuggestComboBox : ComboBox
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
-        base.OnPropertyChanged(change);
+        if (change.Property == TextProperty)
+        {
+            var wasHandling = _handlingTextChange;
+            _handlingTextChange = true;
+            try { base.OnPropertyChanged(change); }
+            finally { _handlingTextChange = wasHandling; }
+        }
+        else
+        {
+            base.OnPropertyChanged(change);
+        }
 
         if (change.Property == TextProperty)
         {
@@ -130,7 +155,24 @@ public class SuggestComboBox : ComboBox
         {
             // An item was chosen with the mouse during a preview: that choice is a commit.
             EndPreview();
+            RaiseCommitAfterSelection(change.NewValue);
         }
+        else if (change.Property == SelectedItemProperty && !IsKeyboardNavigating)
+        {
+            RaiseCommitAfterSelection(change.NewValue);
+        }
+    }
+
+    private void RaiseCommitAfterSelection(object? picked)
+    {
+        if (picked is null || CommitCommand is null) return;
+
+        // Typing the full name of an item makes Avalonia select that item while the text change is being
+        // handled. That is not a pick by the user.
+        if (_handlingTextChange) return;
+
+        // Posted so the text of the chosen item has reached the view model before it reads the field.
+        Dispatcher.UIThread.Post(() => CommitCommand?.Execute(null));
     }
 
     private void BeginPreview()
@@ -242,6 +284,11 @@ public class SuggestComboBox : ComboBox
                 IsDropDownOpen = true;
                 e.Handled = true;
             }
+            else if (e.Key == Key.Return && CommitCommand is { } commit)
+            {
+                commit.Execute(null);
+                e.Handled = true;
+            }
             return;
         }
 
@@ -270,6 +317,7 @@ public class SuggestComboBox : ComboBox
                     IsKeyboardNavigating = false;
                 }
                 IsDropDownOpen = false;
+                CommitCommand?.Execute(null);
                 e.Handled = true;
                 break;
             }

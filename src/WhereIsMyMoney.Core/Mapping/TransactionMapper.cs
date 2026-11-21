@@ -24,6 +24,7 @@ public static class TransactionMapper
             CategoryId             = entity.CategoryId,
             Category               = entity.Category?.ToModel(),
             CounterpartyId         = entity.CounterpartyId,
+            TagIds                 = entity.TransactionTags.Select(l => l.TagId).ToList(),
             Color                  = entity.Color,
             IsDebit                = entity.IsDebit,
             IsEdited               = entity.IsEdited,
@@ -53,6 +54,9 @@ public static class TransactionMapper
             LinkedTransactionId    = model.LinkedTransactionId,
             CategoryId             = model.CategoryId,
             CounterpartyId         = model.CounterpartyId,
+            TransactionTags        = model.TagIds.Distinct()
+                .Select(tagId => new TransactionTagEntity { TransactionId = model.Id, TagId = tagId })
+                .ToList(),
             Color                  = model.Color,
             IsDebit                = model.IsDebit,
             IsEdited               = model.IsEdited,

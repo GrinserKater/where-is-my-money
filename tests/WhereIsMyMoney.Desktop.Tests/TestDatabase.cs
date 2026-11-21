@@ -18,6 +18,7 @@ internal sealed class TestDatabase : IDisposable
     public ITransactionAgent   Transactions   { get; }
     public ICategoryAgent      Categories     { get; }
     public ICounterpartyAgent  Counterparties { get; }
+    public ITagAgent           Tags           { get; }
 
     public TestDatabase()
     {
@@ -31,6 +32,7 @@ internal sealed class TestDatabase : IDisposable
         Transactions   = new TransactionAgent(new TransactionRepository(Context));
         Categories     = new CategoryAgent(new CategoryRepository(Context), Transactions);
         Counterparties = new CounterpartyAgent(new CounterpartyRepository(Context), Transactions);
+        Tags           = new TagAgent(new TagRepository(Context), Transactions);
 
         Context.AddRange(
             new CurrencyEntity { Code = "EUR", Name = "Euro", Symbol = "€" },
@@ -47,6 +49,14 @@ internal sealed class TestDatabase : IDisposable
         return item;
     }
 
+    public async Task<Tag> AddTagAsync(string name, bool isArchived = false)
+    {
+        var item = new Tag { Id = Guid.CreateVersion7(), Name = name, IsArchived = isArchived };
+        Assert.True((await Tags.AddAsync(item)).IsSuccess);
+        Context.ChangeTracker.Clear();
+        return item;
+    }
+
     public async Task<Category> AddCategoryAsync(string name, Guid? parentId = null, bool isArchived = false)
     {
         var item = new Category { Id = Guid.CreateVersion7(), Name = name, ParentId = parentId, IsArchived = isArchived };
@@ -55,7 +65,7 @@ internal sealed class TestDatabase : IDisposable
         return item;
     }
 
-    public async Task AddTransactionAsync(Guid? counterpartyId = null, Guid? categoryId = null)
+    public async Task AddTransactionAsync(Guid? counterpartyId = null, Guid? categoryId = null, params Guid[] tagIds)
     {
         var date = DateTimeOffset.UtcNow;
         var result = await Transactions.AddAsync(new Transaction
@@ -70,6 +80,7 @@ internal sealed class TestDatabase : IDisposable
             ExchangeRate        = 1m,
             CounterpartyId      = counterpartyId,
             CategoryId          = categoryId,
+            TagIds              = tagIds,
             TransactionDate     = date,
             IsDebit             = true,
             CreatedAt           = date,

@@ -27,6 +27,9 @@ public abstract partial class ArchivableListViewModel<TModel, TRow>(IArchivableA
     /// <summary>Lower-case singular noun used in messages, e.g. "category".</summary>
     protected abstract string ItemNoun { get; }
 
+    /// <summary>Longest name accepted for an item, or null when there is no limit.</summary>
+    protected virtual int? MaxNameLength => null;
+
     public string AddButtonText   => $"Add {Capitalized(ItemNoun)}";
     public string EmptyText       => $"No {Title.ToLowerInvariant()} yet. Add one below.";
     public string NamePlaceholder => $"{Capitalized(ItemNoun)} name";
@@ -123,6 +126,11 @@ public abstract partial class ArchivableListViewModel<TModel, TRow>(IArchivableA
         CancelAdd();
     }
 
+    private string? ValidateLength(string name) =>
+        MaxNameLength is { } max && name.Length > max
+            ? $"A {ItemNoun} name can have at most {max} characters."
+            : null;
+
     private bool CanConfirmAdd() => !string.IsNullOrWhiteSpace(NewName);
 
     [RelayCommand(CanExecute = nameof(CanConfirmAdd))]
@@ -130,7 +138,7 @@ public abstract partial class ArchivableListViewModel<TModel, TRow>(IArchivableA
     {
         var trimmed = NewName.Trim();
 
-        var validationError = ValidateNew(trimmed);
+        var validationError = ValidateLength(trimmed) ?? ValidateNew(trimmed);
         if (validationError is not null)
         {
             Error = validationError;
@@ -163,7 +171,7 @@ public abstract partial class ArchivableListViewModel<TModel, TRow>(IArchivableA
             return;
         }
 
-        var validationError = ValidateEdit(row, trimmed);
+        var validationError = ValidateLength(trimmed) ?? ValidateEdit(row, trimmed);
         if (validationError is not null)
         {
             Error = validationError;

@@ -59,6 +59,14 @@ public class ManagementViewsTests
         return (window.SelectedList, view, host);
     }
 
+    private static async Task<(TagManagementViewModel Vm, TagManagementView View, Window Window)> ShowTagsAsync(TestDatabase db)
+    {
+        var vm = new TagManagementViewModel(db.Tags, () => { });
+        await vm.LoadAsync();
+        var view = new TagManagementView { DataContext = vm };
+        return (vm, view, Show(view));
+    }
+
     private static async Task<(CategoryManagementViewModel Vm, CategoryManagementView View, Window Window)> ShowCategoriesAsync(TestDatabase db)
     {
         var vm = new CategoryManagementViewModel(db.Categories, () => { });
@@ -371,5 +379,201 @@ public class ManagementViewsTests
 
         Assert.DoesNotContain(All<TextBox>(view), t => t.Name == "NewNameBox" && t.IsEffectivelyVisible);
         Assert.False(window.Payees.IsAdding);
+    });
+
+    [Fact]
+    public Task TagsView_ShowsTitleRowsAndTagWording() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        var (_, emptyView, _) = await ShowTagsAsync(db);
+        Assert.True(HasText(emptyView, "Tags"));
+        Assert.True(HasText(emptyView, "Add Tag"));
+        Assert.True(HasText(emptyView, "No tags yet. Add one below."));
+
+        await db.AddTagAsync("holiday");
+        await db.AddTagAsync("work");
+        var (_, view, _) = await ShowTagsAsync(db);
+
+        Assert.True(HasText(view, "holiday"));
+        Assert.True(HasText(view, "work"));
+        Assert.DoesNotContain(All<TextBlock>(view),
+            t => t.Text == "No tags yet. Add one below." && t.IsEffectivelyVisible);
+    });
+
+    [Fact]
+    public Task TagsAddForm_HasOnlyTheNameField_WithTagPlaceholder() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        var (vm, view, _) = await ShowTagsAsync(db);
+
+        vm.StartAddCommand.Execute(null);
+        Flush();
+
+        var nameBox = All<TextBox>(view).First(t => t.Name == "NewNameBox");
+        Assert.True(nameBox.IsEffectivelyVisible);
+        Assert.Equal("Tag name", nameBox.PlaceholderText);
+        Assert.DoesNotContain(All<ComboBox>(view), c => c.IsEffectivelyVisible);
+    });
+
+    [Fact]
+    public Task TagsAddForm_EnterAddsATag() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        var (vm, view, window) = await ShowTagsAsync(db);
+        vm.StartAddCommand.Execute(null);
+        Flush();
+        Assert.True(All<TextBox>(view).First(t => t.Name == "NewNameBox").IsFocused);
+
+        window.KeyTextInput("holiday");
+        Flush();
+        window.KeyPress(Key.Return, RawInputModifiers.None, PhysicalKey.Enter, null);
+        window.KeyRelease(Key.Return, RawInputModifiers.None, PhysicalKey.Enter, null);
+
+        await WaitUntilAsync(() => vm.Items.Any(r => r.Name == "holiday"));
+        Assert.False(vm.IsAdding);
+    });
+
+    [Fact]
+    public Task TagsAddForm_ATooLongName_ShowsTheLimitMessage_AndAddsNothing() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        var (vm, view, window) = await ShowTagsAsync(db);
+        vm.StartAddCommand.Execute(null);
+        Flush();
+
+        window.KeyTextInput(new string('a', 26));
+        Flush();
+        window.KeyPress(Key.Return, RawInputModifiers.None, PhysicalKey.Enter, null);
+        window.KeyRelease(Key.Return, RawInputModifiers.None, PhysicalKey.Enter, null);
+
+        await WaitUntilAsync(() => HasText(view, "A tag name can have at most 25 characters."));
+        Assert.Empty(vm.Items);
+        Assert.True(vm.IsAdding);
+    });
+
+    [Fact]
+    public Task TagRows_ArchivedShowsOnlyUnarchive_UsedShowsArchive_UnusedShowsTrash() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        await db.AddTagAsync("old", isArchived: true);
+        var used = await db.AddTagAsync("holiday");
+        await db.AddTagAsync("spare");
+        await db.AddTransactionAsync(tagIds: used.Id);
+        var (vm, view, _) = await ShowTagsAsync(db);
+
+        var archived = vm.Items.Single(r => r.Name == "old");
+        Assert.True(ButtonsWith(view, archived.UnarchiveCommand).Single().IsEffectivelyVisible);
+        Assert.All(ButtonsWith(view, archived.DeleteCommand), b => Assert.False(b.IsEffectivelyVisible));
+
+        var usedButton   = ButtonsWith(view, vm.Items.Single(r => r.Name == "holiday").DeleteCommand).Single(b => b.IsEffectivelyVisible);
+        var unusedButton = ButtonsWith(view, vm.Items.Single(r => r.Name == "spare").DeleteCommand).Single(b => b.IsEffectivelyVisible);
+        Assert.Equal("Archive", ToolTip.GetTip(usedButton));
+        Assert.Null(ToolTip.GetTip(unusedButton));
+    });
+
+    [Fact]
+    public Task TagRows_EditRowHasNoParentPicker_AndAShowsTheLimitMessage() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        await db.AddTagAsync("holiday");
+        var (vm, view, window) = await ShowTagsAsync(db);
+        var row = vm.Items.Single();
+
+        row.StartEditCommand!.Execute(null);
+        Flush();
+        var editBox = All<TextBox>(view).First(t => t.Name == "EditNameBox" && t.IsEffectivelyVisible);
+        Assert.DoesNotContain(All<ComboBox>(view), c => c.IsEffectivelyVisible);
+
+        editBox.Focus();
+        editBox.Text = new string('b', 26);
+        Flush();
+        window.KeyPress(Key.Return, RawInputModifiers.None, PhysicalKey.Enter, null);
+        window.KeyRelease(Key.Return, RawInputModifiers.None, PhysicalKey.Enter, null);
+
+        await WaitUntilAsync(() => HasText(view, "A tag name can have at most 25 characters."));
+        Assert.Equal("holiday", row.Name);
+    });
+
+    private static void AssertEditBoxReadyForTyping(Control view, string expectedText)
+    {
+        var editBox = All<TextBox>(view).First(t => t.Name == "EditNameBox" && t.IsEffectivelyVisible);
+        Assert.True(editBox.IsFocused);
+        Assert.Equal(expectedText, editBox.Text);
+        Assert.Equal(expectedText.Length, editBox.CaretIndex);
+        Assert.Equal(editBox.SelectionStart, editBox.SelectionEnd);
+    }
+
+    [Fact]
+    public Task EditRow_Tag_FocusesTheNameBox_WithCaretAtEnd_AndNothingSelected() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        await db.AddTagAsync("holiday");
+        var (vm, view, _) = await ShowTagsAsync(db);
+
+        vm.Items.Single().StartEditCommand!.Execute(null);
+        Flush();
+
+        AssertEditBoxReadyForTyping(view, "holiday");
+    });
+
+    [Fact]
+    public Task EditRow_Counterparty_FocusesTheNameBox_WithCaretAtEnd_AndNothingSelected() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        await db.AddCounterpartyAsync("Shop");
+        var (vm, view, _) = await ShowCounterpartiesAsync(db);
+
+        vm.Items.Single().StartEditCommand!.Execute(null);
+        Flush();
+
+        AssertEditBoxReadyForTyping(view, "Shop");
+    });
+
+    [Fact]
+    public Task EditRow_Category_FocusesTheNameBox_WithCaretAtEnd_AndNothingSelected() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        await db.AddCategoryAsync("Food");
+        var (vm, view, _) = await ShowCategoriesAsync(db);
+
+        vm.Items.Single().StartEditCommand!.Execute(null);
+        Flush();
+
+        AssertEditBoxReadyForTyping(view, "Food");
+    });
+
+    [Fact]
+    public Task EditRow_StartingTheEditAgain_FocusesTheNameBoxAgain() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        await db.AddTagAsync("holiday");
+        var (vm, view, _) = await ShowTagsAsync(db);
+        var row = vm.Items.Single();
+
+        row.StartEditCommand!.Execute(null);
+        Flush();
+        row.CancelEditCommand!.Execute(null);
+        Flush();
+
+        row.StartEditCommand!.Execute(null);
+        Flush();
+
+        AssertEditBoxReadyForTyping(view, "holiday");
+    });
+
+    [Fact]
+    public Task EditRow_TypingRightAfterStartingTheEdit_AppendsToTheName() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        await db.AddTagAsync("holiday");
+        var (vm, view, window) = await ShowTagsAsync(db);
+        var row = vm.Items.Single();
+
+        row.StartEditCommand!.Execute(null);
+        Flush();
+        window.KeyTextInput("s");
+        Flush();
+
+        Assert.Equal("holidays", row.PendingName);
     });
 }

@@ -38,10 +38,16 @@ public class TransactionAgent(TransactionRepository repository) : ITransactionAg
         repository.FetchTransactionSumsByAccountAsync();
 
     public async Task<Result> AddAsync(Transaction transaction) =>
-        await repository.AddAsync(transaction.ToEntity());
+        ValidateTags(transaction) ?? await repository.AddAsync(transaction.ToEntity());
 
     public async Task<Result> UpdateAsync(Transaction transaction) =>
-        await repository.UpdateAsync((transaction with { IsEdited = true, UpdatedAt = DateTimeOffset.UtcNow }).ToEntity());
+        ValidateTags(transaction)
+        ?? await repository.UpdateAsync((transaction with { IsEdited = true, UpdatedAt = DateTimeOffset.UtcNow }).ToEntity());
+
+    private static Result? ValidateTags(Transaction transaction) =>
+        transaction.TagIds.Distinct().Count() > Transaction.MaxTags
+            ? Result.Failure(new InvalidOperationException($"A transaction can have at most {Transaction.MaxTags} tags."))
+            : null;
 
     public async Task<Result> DeleteAsync(Transaction transaction)
     {
@@ -66,6 +72,12 @@ public class TransactionAgent(TransactionRepository repository) : ITransactionAg
 
     public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCounterpartyAsync() =>
         repository.FetchCountsByCounterpartyAsync();
+
+    public Task<Result<int>> CountByTagAsync(Guid tagId) =>
+        repository.CountByTagAsync(tagId);
+
+    public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByTagAsync() =>
+        repository.FetchCountsByTagAsync();
 
     public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCategoryAsync() =>
         repository.FetchCountsByCategoryAsync();

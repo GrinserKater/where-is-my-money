@@ -158,6 +158,27 @@ namespace WhereIsMyMoney.Persistence.Migrations
                     b.ToTable("Currencies");
                 });
 
+            modelBuilder.Entity("WhereIsMyMoney.Persistence.Entities.TagEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsArchived")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(25)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Tags");
+                });
+
             modelBuilder.Entity("WhereIsMyMoney.Persistence.Entities.TransactionEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -251,6 +272,21 @@ namespace WhereIsMyMoney.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("WhereIsMyMoney.Persistence.Entities.TransactionTagEntity", b =>
+                {
+                    b.Property<Guid>("TransactionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TagId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("TransactionId", "TagId");
+
+                    b.HasIndex("TagId");
+
+                    b.ToTable("TransactionTags");
+                });
+
             modelBuilder.Entity("WhereIsMyMoney.Persistence.Entities.AccountEntity", b =>
                 {
                     b.HasOne("WhereIsMyMoney.Persistence.Entities.CurrencyEntity", "Currency")
@@ -312,6 +348,25 @@ namespace WhereIsMyMoney.Persistence.Migrations
                     b.Navigation("Currency");
                 });
 
+            modelBuilder.Entity("WhereIsMyMoney.Persistence.Entities.TransactionTagEntity", b =>
+                {
+                    b.HasOne("WhereIsMyMoney.Persistence.Entities.TagEntity", "Tag")
+                        .WithMany()
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WhereIsMyMoney.Persistence.Entities.TransactionEntity", "Transaction")
+                        .WithMany("TransactionTags")
+                        .HasForeignKey("TransactionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tag");
+
+                    b.Navigation("Transaction");
+                });
+
             modelBuilder.Entity("WhereIsMyMoney.Persistence.Entities.AccountGroupEntity", b =>
                 {
                     b.Navigation("Accounts");
@@ -320,6 +375,11 @@ namespace WhereIsMyMoney.Persistence.Migrations
             modelBuilder.Entity("WhereIsMyMoney.Persistence.Entities.CategoryEntity", b =>
                 {
                     b.Navigation("Children");
+                });
+
+            modelBuilder.Entity("WhereIsMyMoney.Persistence.Entities.TransactionEntity", b =>
+                {
+                    b.Navigation("TransactionTags");
                 });
 #pragma warning restore 612, 618
         }

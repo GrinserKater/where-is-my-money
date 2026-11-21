@@ -52,6 +52,43 @@ internal sealed class FakeCounterpartyAgent(IReadOnlyList<Counterparty> counterp
     public Task<Result> UnarchiveAsync(Counterparty counterparty) => throw new NotImplementedException();
 }
 
+internal sealed class FakeTagAgent(IReadOnlyList<Tag> tags) : ITagAgent
+{
+    public List<Tag> Added { get; } = [];
+
+    /// <summary>When set, the next AddAsync fails with this error.</summary>
+    public Exception? FailNextAddWith { get; set; }
+
+    public Task<Result<IReadOnlyList<Tag>>> FetchAllAsync() =>
+        Task.FromResult(Result<IReadOnlyList<Tag>>.Success(tags));
+
+    /// <summary>When set, the AddAsync call with this number (1-based, counted over the agent's life) fails once.</summary>
+    public int? FailAddCall { get; set; }
+
+    private int _addCalls;
+
+    public Task<Result> AddAsync(Tag tag)
+    {
+        _addCalls++;
+        if (_addCalls == FailAddCall)
+            return Task.FromResult(Result.Failure(new InvalidOperationException("second failed")));
+        if (FailNextAddWith is { } error)
+        {
+            FailNextAddWith = null;
+            return Task.FromResult(Result.Failure(error));
+        }
+        Added.Add(tag);
+        return Task.FromResult(Result.Success());
+    }
+
+    public Task<Result<int>> CountTransactionsAsync(Guid id) => throw new NotImplementedException();
+    public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchTransactionCountsAsync() => throw new NotImplementedException();
+    public Task<Result> UpdateAsync(Tag tag) => throw new NotImplementedException();
+    public Task<Result> DeleteAsync(Tag tag) => throw new NotImplementedException();
+    public Task<Result> ArchiveAsync(Tag tag) => throw new NotImplementedException();
+    public Task<Result> UnarchiveAsync(Tag tag) => throw new NotImplementedException();
+}
+
 internal sealed class FakeTransactionAgent : ITransactionAgent
 {
     public List<Transaction> Added   { get; } = [];
@@ -78,4 +115,6 @@ internal sealed class FakeTransactionAgent : ITransactionAgent
     public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCategoryAsync() => throw new NotImplementedException();
     public Task<Result<int>> CountByCounterpartyAsync(Guid counterpartyId) => throw new NotImplementedException();
     public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCounterpartyAsync() => throw new NotImplementedException();
+    public Task<Result<int>> CountByTagAsync(Guid tagId) => throw new NotImplementedException();
+    public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByTagAsync() => throw new NotImplementedException();
 }

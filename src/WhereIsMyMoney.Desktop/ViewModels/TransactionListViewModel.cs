@@ -15,6 +15,7 @@ public partial class TransactionListViewModel : ViewModelBase
     private readonly ICurrencyAgent         _currencyAgent;
     private readonly ICategoryAgent?        _categoryAgent;
     private readonly ICounterpartyAgent?    _counterpartyAgent;
+    private readonly ITagAgent?             _tagAgent;
     private readonly Action<ViewModelBase?> _showOverlay;
     private readonly Action<decimal>?       _onDataChanged;
 
@@ -51,7 +52,8 @@ public partial class TransactionListViewModel : ViewModelBase
         Action<ViewModelBase?> showOverlay,
         Action<decimal>? onDataChanged = null,
         ICategoryAgent? categoryAgent = null,
-        ICounterpartyAgent? counterpartyAgent = null)
+        ICounterpartyAgent? counterpartyAgent = null,
+        ITagAgent? tagAgent = null)
     {
         _accountId        = accountId;
         _initialBalance   = initialBalance;
@@ -59,6 +61,7 @@ public partial class TransactionListViewModel : ViewModelBase
         _currencyAgent    = currencyAgent;
         _categoryAgent    = categoryAgent;
         _counterpartyAgent = counterpartyAgent;
+        _tagAgent          = tagAgent;
         _showOverlay      = showOverlay;
         _onDataChanged    = onDataChanged;
         AccountName       = accountName;
@@ -98,7 +101,8 @@ public partial class TransactionListViewModel : ViewModelBase
             _accountId, CurrencyCode, CloseOverlay,
             _transactionAgent, _currencyAgent,
             categoryAgent: _categoryAgent,
-            counterpartyAgent: _counterpartyAgent);
+            counterpartyAgent: _counterpartyAgent,
+            tagAgent: _tagAgent);
         _showOverlay(vm);
         await vm.LoadAsync();
     }
@@ -111,6 +115,7 @@ public partial class TransactionListViewModel : ViewModelBase
             _transactionAgent, _currencyAgent,
             categoryAgent: _categoryAgent,
             counterpartyAgent: _counterpartyAgent,
+            tagAgent: _tagAgent,
             editTransaction: row.OriginalTransaction);
         _showOverlay(vm);
         await vm.LoadAsync();

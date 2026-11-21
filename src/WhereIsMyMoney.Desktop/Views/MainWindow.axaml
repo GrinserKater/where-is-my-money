@@ -25,6 +25,8 @@
                                         Command="{Binding OpenCategoriesCommand}"/>
                         <NativeMenuItem Header="Counterparties…"
                                         Command="{Binding OpenCounterpartiesCommand}"/>
+                        <NativeMenuItem Header="Tags…"
+                                        Command="{Binding OpenTagsCommand}"/>
                     </NativeMenu>
                 </NativeMenuItem.Menu>
             </NativeMenuItem>
@@ -38,8 +40,9 @@
     </Window.KeyBindings>
 
     <Panel>
-        <!-- Main layout -->
-        <Grid ColumnDefinitions="260,*">
+        <!-- Main layout; disabled while an overlay is open so the overlay is truly modal (mouse and keyboard) -->
+        <Grid x:Name="MainLayout" ColumnDefinitions="260,*"
+              IsEnabled="{Binding !IsOverlayVisible}">
             <views:AccountsView Grid.Column="0"/>
             <ContentControl Grid.Column="1"
                             Content="{Binding CurrentPage}" />

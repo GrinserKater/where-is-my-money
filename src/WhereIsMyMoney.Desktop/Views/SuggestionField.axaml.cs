@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
@@ -24,6 +25,26 @@ public partial class SuggestionField : UserControl
 
     public static readonly StyledProperty<IDataTemplate?> ItemTemplateProperty =
         AvaloniaProperty.Register<SuggestionField, IDataTemplate?>(nameof(ItemTemplate));
+
+    public static readonly StyledProperty<ICommand?> CommitCommandProperty =
+        AvaloniaProperty.Register<SuggestionField, ICommand?>(nameof(CommitCommand));
+
+    public static readonly StyledProperty<bool> ShowCaptionProperty =
+        AvaloniaProperty.Register<SuggestionField, bool>(nameof(ShowCaption), defaultValue: true);
+
+    /// <summary>Executed when the user commits the box (Enter or a pick from the list); see <see cref="SuggestComboBox.CommitCommand"/>.</summary>
+    public ICommand? CommitCommand
+    {
+        get => GetValue(CommitCommandProperty);
+        set => SetValue(CommitCommandProperty, value);
+    }
+
+    /// <summary>Whether the caption row ("LABEL (optional)") is shown above the box.</summary>
+    public bool ShowCaption
+    {
+        get => GetValue(ShowCaptionProperty);
+        set => SetValue(ShowCaptionProperty, value);
+    }
 
     /// <summary>The field state shown by this control.</summary>
     public ISuggestionFieldViewModel? Field
@@ -73,5 +94,9 @@ public partial class SuggestionField : UserControl
             HintBlock.Text = change.NewValue as string;
         else if (change.Property == ItemTemplateProperty)
             Box.ItemTemplate = change.NewValue as IDataTemplate;
+        else if (change.Property == CommitCommandProperty)
+            Box.CommitCommand = change.NewValue as ICommand;
+        else if (change.Property == ShowCaptionProperty)
+            CaptionRow.IsVisible = change.NewValue is true;
     }
 }
