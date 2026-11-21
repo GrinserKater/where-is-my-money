@@ -16,6 +16,7 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
                 .Where(t => t.AccountId == accountId)
                 .Include(t => t.Currency)
                 .Include(t => t.Category)
+                .Include(t => t.TransactionTags)
                 .OrderByDescending(t => t.TransactionDateTicks)
                 .ToListAsync();
             return Result<IReadOnlyList<TransactionEntity>>.Success(list);
@@ -36,6 +37,7 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
                 .Where(t => t.AccountId == accountId)
                 .Include(t => t.Currency)
                 .Include(t => t.Category)
+                .Include(t => t.TransactionTags)
                 .OrderByDescending(t => t.TransactionDateTicks)
                 .Skip(skip)
                 .Take(take)
@@ -56,6 +58,7 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
             var entity = await Set.AsNoTracking()
                 .Include(t => t.Currency)
                 .Include(t => t.Category)
+                .Include(t => t.TransactionTags)
                 .FirstOrDefaultAsync(t => t.Id == id);
             return Result<TransactionEntity?>.Success(entity);
         }
@@ -63,6 +66,61 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
         {
             return Result<TransactionEntity?>.Failure(
                 new PersistenceException("Failed to fetch transaction.", ex));
+        }
+    }
+
+    /// <summary>Saves the transaction and replaces the set of its tag links with the one on <paramref name="entity"/>.</summary>
+    public override async Task<Result> UpdateAsync(TransactionEntity entity)
+    {
+        var links = entity.TransactionTags;
+        try
+        {
+            Context.ChangeTracker.Clear();
+            entity.TransactionTags = [];
+            Set.Update(entity);
+
+            var linkSet  = Context.Set<TransactionTagEntity>();
+            var existing = await linkSet.Where(l => l.TransactionId == entity.Id).ToListAsync();
+            linkSet.RemoveRange(existing.Where(e => links.All(l => l.TagId != e.TagId)));
+            linkSet.AddRange(links
+                .Where(l => existing.All(e => e.TagId != l.TagId))
+                .Select(l => new TransactionTagEntity { TransactionId = entity.Id, TagId = l.TagId }));
+
+            await Context.SaveChangesAsync();
+            return Result.Success();
+        }
+        catch (Exception ex)
+        {
+            return Result.Failure(new PersistenceException("Failed to update entity.", ex));
+        }
+    }
+
+    public async Task<Result<int>> CountByTagAsync(Guid tagId)
+    {
+        try
+        {
+            return Result<int>.Success(await Context.Set<TransactionTagEntity>().CountAsync(l => l.TagId == tagId));
+        }
+        catch (Exception ex)
+        {
+            return Result<int>.Failure(new PersistenceException("Failed to count transactions by tag.", ex));
+        }
+    }
+
+    public async Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByTagAsync()
+    {
+        try
+        {
+            var counts = await Context.Set<TransactionTagEntity>().AsNoTracking()
+                .GroupBy(l => l.TagId)
+                .Select(g => new { TagId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(g => g.TagId, g => g.Count);
+            return Result<IReadOnlyDictionary<Guid, int>>.Success(counts);
+        }
+        catch (Exception ex)
+        {
+            return Result<IReadOnlyDictionary<Guid, int>>.Failure(
+                new PersistenceException("Failed to count transactions per tag.", ex));
         }
     }
 

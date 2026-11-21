@@ -18,6 +18,7 @@ public static class CoreServiceCollectionExtensions
             services.AddScoped<ITransactionAgent, TransactionAgent>();
             services.AddScoped<ICategoryAgent, CategoryAgent>();
             services.AddScoped<ICounterpartyAgent, CounterpartyAgent>();
+            services.AddScoped<ITagAgent, TagAgent>();
 
             return services;
         }

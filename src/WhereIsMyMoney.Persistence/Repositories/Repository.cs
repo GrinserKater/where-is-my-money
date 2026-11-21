@@ -9,6 +9,8 @@ public class Repository<T>(AppDbContext context) where T : class
 {
     protected readonly DbSet<T> Set = context.Set<T>();
 
+    protected AppDbContext Context => context;
+
     public async Task<Result<IReadOnlyList<T>>> FetchAllAsync(
         params Expression<Func<T, object?>>[] includes)
     {
@@ -57,7 +59,7 @@ public class Repository<T>(AppDbContext context) where T : class
         }
     }
 
-    public async Task<Result> UpdateAsync(T entity)
+    public virtual async Task<Result> UpdateAsync(T entity)
     {
         try
         {

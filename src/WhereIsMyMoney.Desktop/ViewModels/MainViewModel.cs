@@ -13,7 +13,8 @@ public partial class MainViewModel(
     ICurrencyAgent currencyAgent,
     ITransactionAgent transactionAgent,
     ICategoryAgent categoryAgent,
-    ICounterpartyAgent counterpartyAgent) : ViewModelBase
+    ICounterpartyAgent counterpartyAgent,
+    ITagAgent tagAgent) : ViewModelBase
 {
     private readonly IAccountAgent      _accountAgent      = accountAgent;
     private readonly IAccountGroupAgent _groupAgent        = groupAgent;
@@ -21,6 +22,7 @@ public partial class MainViewModel(
     private readonly ITransactionAgent  _transactionAgent  = transactionAgent;
     private readonly ICategoryAgent     _categoryAgent     = categoryAgent;
     private readonly ICounterpartyAgent _counterpartyAgent = counterpartyAgent;
+    private readonly ITagAgent          _tagAgent          = tagAgent;
 
     private IReadOnlyList<Currency>     _availableCurrencies = [];
     private IReadOnlyList<AccountGroup> _availableGroups     = [];
@@ -29,7 +31,15 @@ public partial class MainViewModel(
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOverlayVisible))]
+    [NotifyCanExecuteChangedFor(nameof(OpenAddAccountCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenCategoriesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenCounterpartiesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenTagsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(UndoTransactionDeleteCommand))]
     public partial ViewModelBase? ActiveOverlay { get; set; }
+
+    /// <summary>An open overlay is modal: nothing else may open another one or change the data underneath it.</summary>
+    private bool CanOpenOverlay() => !IsOverlayVisible;
 
     [ObservableProperty]
     public partial ViewModelBase? CurrentPage { get; set; }
@@ -75,7 +85,7 @@ public partial class MainViewModel(
     public ObservableCollection<AccountRowViewModel>    HiddenAccounts  { get; } = [];
     public ObservableCollection<AccountRowViewModel>    ArchivedAccounts { get; } = [];
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
     private void OpenAddAccount()
     {
         ActiveOverlay = new AddEditAccountViewModel(
@@ -94,7 +104,7 @@ public partial class MainViewModel(
         ActiveOverlay = null;
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
     private async Task OpenCategories()
     {
         var vm = new CategoryManagementViewModel(_categoryAgent, () => ActiveOverlay = null);
@@ -102,7 +112,15 @@ public partial class MainViewModel(
         await vm.LoadAsync();
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
+    private async Task OpenTags()
+    {
+        var vm = new TagManagementViewModel(_tagAgent, () => ActiveOverlay = null);
+        ActiveOverlay = vm;
+        await vm.LoadAsync();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
     private async Task OpenCounterparties()
     {
         var vm = new CounterpartiesViewModel(_counterpartyAgent, () => ActiveOverlay = null);
@@ -110,7 +128,7 @@ public partial class MainViewModel(
         await vm.LoadAsync();
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
     private async Task UndoTransactionDelete()
     {
         if (CurrentPage is TransactionListViewModel vm)
@@ -132,7 +150,8 @@ public partial class MainViewModel(
             showOverlay: vm => ActiveOverlay = vm,
             onDataChanged: balance => { if (SelectedAccount is not null) SelectedAccount.Balance = balance; },
             categoryAgent: _categoryAgent,
-            counterpartyAgent: _counterpartyAgent);
+            counterpartyAgent: _counterpartyAgent,
+            tagAgent: _tagAgent);
         CurrentPage = page;
         await page.LoadAsync();
     }

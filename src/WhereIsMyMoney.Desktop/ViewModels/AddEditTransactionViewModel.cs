@@ -15,6 +15,9 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     private readonly ICurrencyAgent    _currencyAgent;
     private readonly ICategoryAgent?   _categoryAgent;
     private readonly ICounterpartyAgent? _counterpartyAgent;
+    private readonly ITagAgent?          _tagAgent;
+    private readonly IReadOnlyList<Guid> _editTagIds;
+    private          bool                _tagsLoaded;
     private readonly Action            _onClose;
     private readonly Guid?             _editId;
     private readonly string?           _editCurrencyCode;
@@ -36,6 +39,9 @@ public partial class AddEditTransactionViewModel : ViewModelBase
 
     /// <summary>Payee (expense) or payer (income) field; the list changes with the transaction type.</summary>
     public SuggestionFieldViewModel<CounterpartyPickerItem> CounterpartyField { get; } = new();
+
+    /// <summary>Tags of the transaction: chips plus a field for adding more.</summary>
+    public TagsFieldViewModel TagsField { get; } = new();
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
@@ -143,7 +149,8 @@ public partial class AddEditTransactionViewModel : ViewModelBase
         ICurrencyAgent currencyAgent,
         ICategoryAgent? categoryAgent = null,
         Transaction? editTransaction = null,
-        ICounterpartyAgent? counterpartyAgent = null)
+        ICounterpartyAgent? counterpartyAgent = null,
+        ITagAgent? tagAgent = null)
     {
         _accountId           = accountId;
         _accountCurrencyCode = accountCurrencyCode;
@@ -151,6 +158,8 @@ public partial class AddEditTransactionViewModel : ViewModelBase
         _currencyAgent       = currencyAgent;
         _categoryAgent       = categoryAgent;
         _counterpartyAgent   = counterpartyAgent;
+        _tagAgent            = tagAgent;
+        _editTagIds          = editTransaction?.TagIds ?? [];
         _onClose             = onClose;
         _editId              = editTransaction?.Id;
         _editCurrencyCode    = editTransaction?.Currency.Code;
@@ -169,7 +178,7 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             Description  = editTransaction.Description;
             Note         = editTransaction.Note;
             Color        = editTransaction.Color;
-            IsDetailsExpanded = Description is not null || Note is not null || Color is not null || _editCategoryId.HasValue || _editCounterpartyId.HasValue;
+            IsDetailsExpanded = Description is not null || Note is not null || Color is not null || _editCategoryId.HasValue || _editCounterpartyId.HasValue || _editTagIds.Count > 0;
 
             var local  = editTransaction.TransactionDate.ToLocalTime().DateTime;
             _defaultDate = local;
@@ -185,6 +194,7 @@ public partial class AddEditTransactionViewModel : ViewModelBase
 
         CategoryField.PropertyChanged     += OnFieldChanged;
         CounterpartyField.PropertyChanged += OnFieldChanged;
+        TagsField.Changed                 += (_, _) => SaveCommand.NotifyCanExecuteChanged();
     }
 
     private void OnFieldChanged(object? sender, PropertyChangedEventArgs e)
@@ -247,6 +257,16 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             }
         }
 
+        if (_tagAgent is not null)
+        {
+            var tagResult = await _tagAgent.FetchAllAsync();
+            if (tagResult.IsSuccess)
+            {
+                TagsField.Load(tagResult.Value!, _editTagIds);
+                _tagsLoaded = true;
+            }
+        }
+
         SelectedDate = _defaultDate;
 
         if (IsEditMode)
@@ -295,7 +315,8 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     /// <summary>Closes an open suggestion list; returns whether one was open.</summary>
     public bool CloseOpenSuggestions()
     {
-        var wasOpen = CategoryField.IsDropDownOpen || CounterpartyField.IsDropDownOpen;
+        var wasOpen = CategoryField.IsDropDownOpen || CounterpartyField.IsDropDownOpen || TagsField.Input.IsDropDownOpen;
+        TagsField.CloseSuggestions();
         CategoryField.IsDropDownOpen     = false;
         CounterpartyField.IsDropDownOpen = false;
         return wasOpen;
@@ -328,6 +349,7 @@ public partial class AddEditTransactionViewModel : ViewModelBase
         hc.Add(ExchangeRate);
         hc.Add(CategoryField.Key);
         hc.Add(CounterpartyField.Key);
+        hc.Add(TagsField.Key);
         return hc.ToHashCode();
     }
 
@@ -368,6 +390,10 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             return;
         }
 
+        // Text typed in the tag field but not added yet counts as Enter; if it is not valid, nothing is saved.
+        if (_tagAgent is not null && _tagsLoaded && TagsField.HasPendingText && !TagsField.Commit())
+            return;
+
         var category = _categoryAgent is null
             ? (Ok: true, Id: CategoryField.SelectedItem?.Id)
             : await ResolveAsync(CategoryField, "category", "Categories", async name =>
@@ -387,6 +413,22 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             });
         if (!counterparty.Ok) return;
 
+        if (_tagAgent is not null && _tagsLoaded)
+        {
+            foreach (var chip in TagsField.NewChips)
+            {
+                var created = await _tagAgent.AddAsync(new Tag { Id = chip.Id, Name = chip.Name });
+                if (!created.IsSuccess)
+                {
+                    SaveError = created.Error is InvalidOperationException
+                        ? created.Error.Message
+                        : $"Failed to create tag \"{chip.Name}\".";
+                    return;
+                }
+                chip.MarkCreated();
+            }
+        }
+
         var transaction = new Transaction
         {
             Id                  = _editId ?? Guid.CreateVersion7(),
@@ -402,6 +444,7 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             Color               = Color,
             CategoryId          = category.Id,
             CounterpartyId      = counterparty.Id,
+            TagIds              = _tagsLoaded ? TagsField.TagIds : _editTagIds,
             IsDebit             = SelectedType == TransactionType.Expense,
             TransactionDate     = transactionDate,
             CreatedAt           = _originalCreatedAt,

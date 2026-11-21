@@ -2,6 +2,8 @@ namespace WhereIsMyMoney.Core.Models;
 
 public record Transaction
 {
+    public const int MaxTags = 5;
+
     public static readonly Transaction Empty = new();
 
     public Guid            Id                     { get; init; }
@@ -19,6 +21,7 @@ public record Transaction
     public Guid?           CategoryId             { get; init; }
     public Category?       Category               { get; init; }
     public Guid?           CounterpartyId         { get; init; }
+    public IReadOnlyList<Guid> TagIds             { get; init; } = [];
     public string?         Color                  { get; init; }
     public bool            IsDebit                { get; init; }
     public bool            IsEdited               { get; init; }

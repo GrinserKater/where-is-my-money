@@ -17,4 +17,6 @@ public interface ITransactionAgent
     Task<Result<IReadOnlyDictionary<Guid, int>>>      FetchCountsByCategoryAsync();
     Task<Result<int>>                                 CountByCounterpartyAsync(Guid counterpartyId);
     Task<Result<IReadOnlyDictionary<Guid, int>>>      FetchCountsByCounterpartyAsync();
+    Task<Result<int>>                                 CountByTagAsync(Guid tagId);
+    Task<Result<IReadOnlyDictionary<Guid, int>>>      FetchCountsByTagAsync();
 }

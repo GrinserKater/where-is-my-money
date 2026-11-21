@@ -11,6 +11,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<TransactionEntity>  Transactions  => Set<TransactionEntity>();
     public DbSet<CategoryEntity>     Categories    => Set<CategoryEntity>();
     public DbSet<CounterpartyEntity> Counterparties => Set<CounterpartyEntity>();
+    public DbSet<TagEntity>              Tags             => Set<TagEntity>();
+    public DbSet<TransactionTagEntity>   TransactionTags  => Set<TransactionTagEntity>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

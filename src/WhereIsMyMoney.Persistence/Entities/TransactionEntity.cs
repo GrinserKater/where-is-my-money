@@ -29,4 +29,6 @@ public class TransactionEntity
     public CurrencyEntity  Currency { get; set; } = null!;
     public CategoryEntity?     Category     { get; set; }
     public CounterpartyEntity? Counterparty { get; set; }
+
+    public List<TransactionTagEntity> TransactionTags { get; set; } = [];
 }
