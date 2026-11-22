@@ -35,6 +35,7 @@ public partial class MainViewModel(
     [NotifyCanExecuteChangedFor(nameof(OpenCategoriesCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenCounterpartiesCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenTagsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddTransactionToAccountCommand))]
     [NotifyCanExecuteChangedFor(nameof(UndoTransactionDeleteCommand))]
     public partial ViewModelBase? ActiveOverlay { get; set; }
 
@@ -138,6 +139,15 @@ public partial class MainViewModel(
     [RelayCommand]
     private void ToggleNetWealthVisibility() => IsNetWealthVisible = !IsNetWealthVisible;
 
+    /// <summary>Opens the account and its new-transaction dialog (the "Add transaction…" item of the account menu).</summary>
+    [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
+    private async Task AddTransactionToAccount(AccountRowViewModel row)
+    {
+        await SelectAccount(row);
+        if (CurrentPage is TransactionListViewModel page)
+            await page.OpenAddTransactionCommand.ExecuteAsync(null);
+    }
+
     [RelayCommand]
     private async Task SelectAccount(AccountRowViewModel account)
     {
@@ -157,7 +167,8 @@ public partial class MainViewModel(
             categoryAgent: _categoryAgent,
             counterpartyAgent: _counterpartyAgent,
             tagAgent: _tagAgent,
-            accountNameOf: AccountNameOf);
+            accountNameOf: AccountNameOf,
+            accountsProvider: AccountPickers);
         CurrentPage = page;
         await page.LoadAsync();
     }
@@ -372,6 +383,11 @@ public partial class MainViewModel(
     private IEnumerable<AccountRowViewModel> AllAccountRows() =>
         Groups.SelectMany(g => g.Accounts).Concat(HiddenAccounts).Concat(ArchivedAccounts);
 
+    /// <summary>The accounts a transfer can be made between (the transaction dialog drops the archived ones).</summary>
+    private IReadOnlyList<AccountPickerItem> AccountPickers() => AllAccountRows()
+        .Select(r => new AccountPickerItem(r.Id, r.Name, r.CurrencyCode, r.IsArchived))
+        .ToList();
+
     private string? AccountNameOf(Guid accountId) => AllAccountRows().FirstOrDefault(r => r.Id == accountId)?.Name;
 
     /// <summary>Recomputes the balance of every account in the sidebar and the net wealth from the stored transactions.</summary>
@@ -449,6 +465,8 @@ public partial class MainViewModel(
             SortOrder    = account.SortOrder,
             GroupId      = account.Group?.Id,
         };
+        if (!account.IsArchived)
+            row.AddTransactionCommand = new RelayCommand(() => AddTransactionToAccountCommand.Execute(row));
         row.EditCommand      = new RelayCommand(() => OpenEditAccountCommand.Execute(row));
         row.DeleteCommand    = new RelayCommand(() => DeleteAccountCommand.Execute(row));
         row.HideCommand      = new RelayCommand(() => HideAccountCommand.Execute(row));

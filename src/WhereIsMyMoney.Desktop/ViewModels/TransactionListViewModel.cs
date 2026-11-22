@@ -20,6 +20,7 @@ public partial class TransactionListViewModel : ViewModelBase
     private readonly Action<ViewModelBase?> _showOverlay;
     private readonly Func<decimal, Task>?   _onDataChanged;
     private readonly Func<Guid, string?>?   _accountNameOf;
+    private readonly Func<IReadOnlyList<AccountPickerItem>>? _accountsProvider;
 
     /// <summary>The last deleted transaction (for undo); a transfer is remembered with both of its legs.</summary>
     private sealed record DeletedTransaction(Transaction First, Transaction? OtherLeg);
@@ -65,7 +66,8 @@ public partial class TransactionListViewModel : ViewModelBase
         ICategoryAgent? categoryAgent = null,
         ICounterpartyAgent? counterpartyAgent = null,
         ITagAgent? tagAgent = null,
-        Func<Guid, string?>? accountNameOf = null)
+        Func<Guid, string?>? accountNameOf = null,
+        Func<IReadOnlyList<AccountPickerItem>>? accountsProvider = null)
     {
         _accountId        = accountId;
         _initialBalance   = initialBalance;
@@ -77,6 +79,7 @@ public partial class TransactionListViewModel : ViewModelBase
         _showOverlay      = showOverlay;
         _onDataChanged    = onDataChanged;
         _accountNameOf    = accountNameOf;
+        _accountsProvider = accountsProvider;
         AccountName       = accountName;
         CurrencyCode      = currencyCode;
         IsArchived        = isArchived;
@@ -101,8 +104,7 @@ public partial class TransactionListViewModel : ViewModelBase
             var row = new TransactionRowViewModel(tx, CurrencyCode, counterpartName);
             if (!IsArchived)
             {
-                // Transfers are edited as a pair, which the transaction dialog does not support yet.
-                if (tx.Type is not (TransactionType.BalanceAdjustment or TransactionType.Transfer))
+                if (tx.Type != TransactionType.BalanceAdjustment)
                     row.EditCommand = new RelayCommand(() => RequestEditTransactionCommand.Execute(row));
                 row.DeleteCommand = new RelayCommand(() => RequestDeleteTransactionCommand.Execute(row));
             }
@@ -141,7 +143,8 @@ public partial class TransactionListViewModel : ViewModelBase
             _transactionAgent, _currencyAgent,
             categoryAgent: _categoryAgent,
             counterpartyAgent: _counterpartyAgent,
-            tagAgent: _tagAgent);
+            tagAgent: _tagAgent,
+            accountsProvider: _accountsProvider);
         _showOverlay(vm);
         await vm.LoadAsync();
     }
@@ -149,13 +152,25 @@ public partial class TransactionListViewModel : ViewModelBase
     [RelayCommand]
     private async Task RequestEditTransaction(TransactionRowViewModel row)
     {
+        // A transfer is edited as a whole, so the dialog gets both of its legs.
+        Transaction? otherLeg = null;
+        if (row.OriginalTransaction.Type == TransactionType.Transfer)
+        {
+            if (row.OriginalTransaction.LinkedTransactionId is not { } otherId) return;
+            var other = await _transactionAgent.FetchByIdAsync(otherId);
+            if (!other.IsSuccess || other.Value is null) return;
+            otherLeg = other.Value;
+        }
+
         var vm = new AddEditTransactionViewModel(
             _accountId, CurrencyCode, CloseOverlay,
             _transactionAgent, _currencyAgent,
             categoryAgent: _categoryAgent,
             counterpartyAgent: _counterpartyAgent,
             tagAgent: _tagAgent,
-            editTransaction: row.OriginalTransaction);
+            editTransaction: row.OriginalTransaction,
+            accountsProvider: _accountsProvider,
+            editOtherLeg: otherLeg);
         _showOverlay(vm);
         await vm.LoadAsync();
     }

@@ -19,6 +19,8 @@ public partial class AccountRowViewModel : ViewModelBase
     public int     SortOrder  { get; init; }
     public Guid?   GroupId    { get; init; }
 
+    /// <summary>Opens the new-transaction dialog for this account; null for archived accounts.</summary>
+    public ICommand? AddTransactionCommand { get; set; }
     public ICommand? EditCommand      { get; set; }
     public ICommand? DeleteCommand    { get; set; }
     public ICommand? HideCommand      { get; set; }

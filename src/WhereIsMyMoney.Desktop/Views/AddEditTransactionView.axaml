@@ -42,7 +42,7 @@
                 <StackPanel Spacing="5" Margin="0,0,0,14">
                     <TextBlock Text="TYPE" FontSize="11" FontWeight="Bold"
                                Foreground="#7A7A90" LetterSpacing="0.8"/>
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
                         <Button Grid.Column="0" HorizontalAlignment="Stretch"
                                 Command="{Binding SelectIncomeCommand}"
                                 Height="38" CornerRadius="8" BorderThickness="1.5" Cursor="Hand"
@@ -71,23 +71,118 @@
                                            Foreground="{Binding ExpenseTextColor}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
+                        <Button Grid.Column="2" HorizontalAlignment="Stretch"
+                                x:Name="TransferButton"
+                                Command="{Binding SelectTransferCommand}"
+                                Height="38" CornerRadius="8" BorderThickness="1.5" Cursor="Hand"
+                                Background="{Binding TransferBackground}"
+                                BorderBrush="{Binding TransferBorder}"
+                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                <TextBlock Text="&#x21C4;" FontSize="15" FontWeight="SemiBold"
+                                           Foreground="{Binding TransferTextColor}" VerticalAlignment="Center"
+                                           Margin="0,-1,0,0"/>
+                                <TextBlock Text="Transfer" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{Binding TransferTextColor}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+
+                <!-- ACCOUNTS (transfer only) -->
+                <StackPanel x:Name="TransferAccounts" Spacing="5" Margin="0,0,0,14"
+                            IsVisible="{Binding IsTransfer}">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <StackPanel Grid.Column="0" Spacing="5">
+                            <StackPanel Orientation="Horizontal" Spacing="3">
+                                <TextBlock Text="FROM ACCOUNT" FontSize="11" FontWeight="Bold"
+                                           Foreground="#7A7A90" LetterSpacing="0.8" VerticalAlignment="Center"/>
+                                <TextBlock Text="*" FontSize="11" FontWeight="Bold"
+                                           Foreground="#7C6AF7" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <ComboBox x:Name="SourceAccountBox"
+                                      ItemsSource="{Binding AvailableAccounts}"
+                                      SelectedItem="{Binding SourceAccount}"
+                                      PlaceholderText="Source account"
+                                      HorizontalAlignment="Stretch"
+                                      Height="40"
+                                      Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                      CornerRadius="8" Foreground="#F0F0F5"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="5">
+                            <StackPanel Orientation="Horizontal" Spacing="3">
+                                <TextBlock Text="TO ACCOUNT" FontSize="11" FontWeight="Bold"
+                                           Foreground="#7A7A90" LetterSpacing="0.8" VerticalAlignment="Center"/>
+                                <TextBlock Text="*" FontSize="11" FontWeight="Bold"
+                                           Foreground="#7C6AF7" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <ComboBox x:Name="TargetAccountBox"
+                                      ItemsSource="{Binding TargetAccounts}"
+                                      SelectedItem="{Binding TargetAccount}"
+                                      PlaceholderText="Target account"
+                                      HorizontalAlignment="Stretch"
+                                      Height="40"
+                                      Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                      CornerRadius="8" Foreground="#F0F0F5"/>
+                        </StackPanel>
                     </Grid>
                 </StackPanel>
 
                 <!-- AMOUNT -->
                 <StackPanel Spacing="5" Margin="0,0,0,14">
                     <StackPanel Orientation="Horizontal" Spacing="3">
-                        <TextBlock Text="AMOUNT" FontSize="11" FontWeight="Bold"
+                        <TextBlock Text="{Binding AmountLabel}" FontSize="11" FontWeight="Bold"
                                    Foreground="#7A7A90" LetterSpacing="0.8" VerticalAlignment="Center"/>
                         <TextBlock Text="*" FontSize="11" FontWeight="Bold"
                                    Foreground="#7C6AF7" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <TextBox Text="{Binding AmountText}"
+                    <TextBox x:Name="AmountBox"
+                             Text="{Binding AmountText}"
                              PlaceholderText="0.00"
                              Height="40" Padding="12,0"
                              VerticalContentAlignment="Center"
                              Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
                              CornerRadius="8" Foreground="#F0F0F5"/>
+                </StackPanel>
+
+                <!-- TARGET AMOUNT + EXCHANGE RATE (transfer between different currencies) -->
+                <StackPanel x:Name="TransferConversion" Spacing="5" Margin="0,0,0,14"
+                            IsVisible="{Binding HasTwoAmounts}">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <StackPanel Grid.Column="0" Spacing="5">
+                            <StackPanel Orientation="Horizontal" Spacing="3">
+                                <TextBlock Text="{Binding TargetAmountLabel}" FontSize="11" FontWeight="Bold"
+                                           Foreground="#7A7A90" LetterSpacing="0.8" VerticalAlignment="Center"/>
+                                <TextBlock Text="*" FontSize="11" FontWeight="Bold"
+                                           Foreground="#7C6AF7" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBox x:Name="TargetAmountBox"
+                                     Text="{Binding TargetAmountText}"
+                                     PlaceholderText="0.00"
+                                     Height="40" Padding="12,0"
+                                     VerticalContentAlignment="Center"
+                                     Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                     CornerRadius="8" Foreground="#F0F0F5"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="5">
+                            <StackPanel Orientation="Horizontal" Spacing="3">
+                                <TextBlock Text="EXCHANGE RATE" FontSize="11" FontWeight="Bold"
+                                           Foreground="#7A7A90" LetterSpacing="0.8" VerticalAlignment="Center"/>
+                                <TextBlock Text="*" FontSize="11" FontWeight="Bold"
+                                           Foreground="#7C6AF7" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBox x:Name="TransferRateBox"
+                                     Text="{Binding ExchangeRate, StringFormat='{}{0:F4}'}"
+                                     Height="40" Padding="12,0"
+                                     VerticalContentAlignment="Center"
+                                     Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                     CornerRadius="8" Foreground="#F0F0F5"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock x:Name="ExchangeRateHintBlock"
+                               Text="{Binding ExchangeRateHint}"
+                               FontSize="11" Foreground="#7A7A90"
+                               HorizontalAlignment="Right"/>
                 </StackPanel>
 
                 <!-- DATE & TIME -->
@@ -185,7 +280,8 @@
                 </StackPanel>
 
                 <!-- CURRENCY + EXCHANGE RATE -->
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,0,0,4">
+                <Grid x:Name="PlainCurrencyRow" ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,0,0,4"
+                      IsVisible="{Binding !IsTransfer}">
                     <StackPanel Grid.Column="0" Spacing="5">
                         <StackPanel Orientation="Horizontal" Spacing="3">
                             <TextBlock Text="CURRENCY" FontSize="11" FontWeight="Bold"
@@ -230,7 +326,9 @@
                 </Grid>
 
                 <!-- ACCOUNT AMOUNT -->
-                <TextBlock Text="{Binding AccountAmountDisplay}"
+                <TextBlock x:Name="AccountAmountHint"
+                           Text="{Binding AccountAmountDisplay}"
+                           IsVisible="{Binding !IsTransfer}"
                            FontSize="11" Foreground="#5A5A6E"
                            Margin="0,3,0,10" HorizontalAlignment="Right"/>
 
@@ -278,6 +376,7 @@
 
                     <!-- PAYEE / PAYER -->
                     <views:SuggestionField x:Name="CounterpartyField"
+                                           IsVisible="{Binding !IsTransfer}"
                                            Field="{Binding CounterpartyField}"
                                            Label="{Binding CounterpartyLabel}"
                                            HintText="{Binding CounterpartyArchivedHint}">
@@ -295,6 +394,7 @@
 
                     <!-- CATEGORY -->
                     <views:SuggestionField x:Name="CategoryField"
+                                           IsVisible="{Binding !IsTransfer}"
                                            Field="{Binding CategoryField}"
                                            Label="CATEGORY"
                                            HintText="Archived category">
@@ -315,7 +415,8 @@
                     </views:SuggestionField>
 
                     <!-- TAGS -->
-                    <views:TagsField x:Name="TagsFieldView" Field="{Binding TagsField}"/>
+                    <views:TagsField x:Name="TagsFieldView" Field="{Binding TagsField}"
+                                     IsVisible="{Binding !IsTransfer}"/>
 
                     <!-- NOTE -->
                     <StackPanel Spacing="5" Margin="0,0,0,14">

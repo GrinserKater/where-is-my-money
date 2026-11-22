@@ -138,4 +138,22 @@ public class AccountBalanceRefreshTests
         Assert.Equal(900m, main.Balance);
         Assert.Equal(600m, savings.Balance);
     });
+
+    [Fact]
+    public Task TheTransactionDialog_OffersTheAccountsOfTheSidebar_WithoutTheArchivedOnes() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        var (vm, main, savings) = CreateWithRows(db);
+        var archived = Row(Guid.CreateVersion7(), "Old", 0m, archived: true);
+        vm.ArchivedAccounts.Add(archived);
+        await vm.SelectAccountCommand.ExecuteAsync(main);
+        var list = (TransactionListViewModel)vm.CurrentPage!;
+
+        await list.OpenAddTransactionCommand.ExecuteAsync(null);
+
+        var dialog = Assert.IsType<AddEditTransactionViewModel>(vm.ActiveOverlay);
+        Assert.Equal(["Main", "Savings"], dialog.AvailableAccounts.Select(a => a.Name));
+        Assert.Equal(main.Id, dialog.SourceAccount!.Id);
+        _ = savings;
+    });
 }

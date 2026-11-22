@@ -38,14 +38,20 @@ public class TransactionListTransferTests
         public List<decimal> DataChanged { get; } = [];
     }
 
-    private static async Task<Harness> OpenAsync(TestDatabase db, Guid accountId, string name, bool withNames = true)
+    private static IReadOnlyList<AccountPickerItem> Pickers(TestDatabase db) =>
+        [new(db.AccountId, "Main", "EUR"), new(db.SecondAccountId, "Savings", "EUR")];
+
+    private static async Task<Harness> OpenAsync(
+        TestDatabase db, Guid accountId, string name, bool withNames = true,
+        Func<IReadOnlyList<AccountPickerItem>>? accountsProvider = null)
     {
         Harness? harness = null;
         var vm = new TransactionListViewModel(
             accountId, name, "EUR", 0m, false, db.Transactions, new FakeCurrencyAgent([Eur]),
             showOverlay: overlay => harness!.Overlay = overlay,
             onDataChanged: balance => { harness!.DataChanged.Add(balance); return Task.CompletedTask; },
-            accountNameOf: withNames ? id => NameOf(db, id) : null);
+            accountNameOf: withNames ? id => NameOf(db, id) : null,
+            accountsProvider: accountsProvider);
         harness = new Harness { Vm = vm };
         await vm.LoadAsync();
         return harness;
@@ -124,7 +130,7 @@ public class TransactionListTransferTests
     }
 
     [Fact]
-    public async Task TransferRows_HaveNoEditCommandYet_ButCanBeDeleted()
+    public async Task TransferRows_CanBeEditedAndDeleted()
     {
         using var db = new TestDatabase();
         await AddTransferAsync(db);
@@ -132,8 +138,66 @@ public class TransactionListTransferTests
         var main = await OpenAsync(db, db.AccountId, "Main");
 
         var row = main.Vm.Transactions.Single();
-        Assert.Null(row.EditCommand);
+        Assert.NotNull(row.EditCommand);
         Assert.NotNull(row.DeleteCommand);
+    }
+
+    [Fact]
+    public async Task EditingATransferRow_OpensTheTransferForm_WithBothLegs()
+    {
+        using var db = new TestDatabase();
+        await AddTransferAsync(db, amount: 30m);
+        var savings = await OpenAsync(db, db.SecondAccountId, "Savings", accountsProvider: () => Pickers(db));
+
+        await savings.Vm.RequestEditTransactionCommand.ExecuteAsync(savings.Vm.Transactions.Single());
+
+        var dialog = Assert.IsType<AddEditTransactionViewModel>(savings.Overlay);
+        Assert.True(dialog.IsTransfer);
+        Assert.Equal("Edit Transfer", dialog.Title);
+        Assert.Equal(db.AccountId, dialog.SourceAccount!.Id);
+        Assert.Equal(db.SecondAccountId, dialog.TargetAccount!.Id);
+        Assert.Equal("30.00", dialog.AmountText);
+    }
+
+    [Fact]
+    public async Task EditingATransferRow_WhoseOtherLegIsMissing_OpensNothing()
+    {
+        using var db = new TestDatabase();
+        var orphan = Leg(db.AccountId, isDebit: true) with { LinkedTransactionId = Guid.CreateVersion7() };
+        db.Context.Add(WhereIsMyMoney.Core.Mapping.TransactionMapper.ToEntity(orphan));
+        await db.Context.SaveChangesAsync();
+        db.Context.ChangeTracker.Clear();
+        var main = await OpenAsync(db, db.AccountId, "Main", accountsProvider: () => Pickers(db));
+
+        await main.Vm.RequestEditTransactionCommand.ExecuteAsync(main.Vm.Transactions.Single());
+
+        Assert.Null(main.Overlay);
+    }
+
+    [Fact]
+    public async Task EditingAPlainRow_StillOpensThePlainDialog()
+    {
+        using var db = new TestDatabase();
+        await db.AddTransactionAsync();
+        var main = await OpenAsync(db, db.AccountId, "Main", accountsProvider: () => Pickers(db));
+
+        await main.Vm.RequestEditTransactionCommand.ExecuteAsync(main.Vm.Transactions.Single());
+
+        var dialog = Assert.IsType<AddEditTransactionViewModel>(main.Overlay);
+        Assert.False(dialog.IsTransfer);
+        Assert.Equal("Edit Transaction", dialog.Title);
+    }
+
+    [Fact]
+    public async Task TheNewTransactionDialog_GetsTheAccountList()
+    {
+        using var db = new TestDatabase();
+        var main = await OpenAsync(db, db.AccountId, "Main", accountsProvider: () => Pickers(db));
+
+        await main.Vm.OpenAddTransactionCommand.ExecuteAsync(null);
+
+        var dialog = Assert.IsType<AddEditTransactionViewModel>(main.Overlay);
+        Assert.Equal(["Main", "Savings"], dialog.AvailableAccounts.Select(a => a.Name));
     }
 
     [Fact]
