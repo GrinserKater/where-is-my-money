@@ -3,6 +3,7 @@
              xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
              xmlns:converters="using:Avalonia.Data.Converters"
              xmlns:localConverters="using:WhereIsMyMoney.Desktop.Converters"
+             xmlns:app="using:WhereIsMyMoney.Desktop"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -21,7 +22,7 @@
                                Foreground="White"
                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
-                <TextBlock Text="Where Is My Money"
+                <TextBlock Text="{x:Static app:AppInfo.Name}"
                            FontSize="14" FontWeight="Bold" Foreground="#F0F0F5"
                            LetterSpacing="-0.2"
                            VerticalAlignment="Center"/>

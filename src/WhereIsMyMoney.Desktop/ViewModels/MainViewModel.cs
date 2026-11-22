@@ -36,6 +36,7 @@ public partial class MainViewModel(
     [NotifyCanExecuteChangedFor(nameof(OpenCounterpartiesCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenTagsCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddTransactionToAccountCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ShowAboutCommand))]
     [NotifyCanExecuteChangedFor(nameof(UndoTransactionDeleteCommand))]
     public partial ViewModelBase? ActiveOverlay { get; set; }
 
@@ -112,6 +113,10 @@ public partial class MainViewModel(
         ActiveOverlay = vm;
         await vm.LoadAsync();
     }
+
+    /// <summary>The "About" item of the application menu.</summary>
+    [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
+    private void ShowAbout() => ActiveOverlay = new AboutViewModel(() => ActiveOverlay = null);
 
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
     private async Task OpenTags()

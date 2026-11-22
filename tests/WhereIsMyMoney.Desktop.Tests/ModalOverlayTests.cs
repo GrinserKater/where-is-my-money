@@ -23,7 +23,7 @@ public class ModalOverlayTests
     private static ICommand[] GuardedCommands(MainViewModel vm) =>
     [
         vm.OpenAddAccountCommand, vm.OpenCategoriesCommand, vm.OpenCounterpartiesCommand,
-        vm.OpenTagsCommand, vm.UndoTransactionDeleteCommand,
+        vm.OpenTagsCommand, vm.UndoTransactionDeleteCommand, vm.ShowAboutCommand,
     ];
 
     private static ViewModelBase[] Overlays(TestDatabase db) =>
