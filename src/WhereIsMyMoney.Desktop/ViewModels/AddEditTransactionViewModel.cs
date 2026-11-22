@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -24,6 +25,14 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     private readonly decimal?          _editExchangeRate;
     private readonly Guid?             _editCategoryId;
     private readonly Guid?             _editCounterpartyId;
+    private readonly Func<IReadOnlyList<AccountPickerItem>>? _accountsProvider;
+    private readonly Transaction?      _editDebit;
+    private readonly Transaction?      _editCredit;
+    private readonly bool              _isEditingTransfer;
+    private readonly decimal           _editSourceAmount;
+    private readonly decimal           _editTargetAmount;
+    private readonly decimal           _editRate = 1m;
+    private          TransactionType   _typeBeforeTransfer = TransactionType.Expense;
     private readonly TransactionType   _editType;
     private readonly DateTimeOffset    _originalCreatedAt;
     private readonly DateTime          _defaultDate;
@@ -55,6 +64,16 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(ExpenseTextColor))]
     [NotifyPropertyChangedFor(nameof(CounterpartyLabel))]
     [NotifyPropertyChangedFor(nameof(CounterpartyArchivedHint))]
+    [NotifyPropertyChangedFor(nameof(IsTransfer))]
+    [NotifyPropertyChangedFor(nameof(TransferBackground))]
+    [NotifyPropertyChangedFor(nameof(TransferBorder))]
+    [NotifyPropertyChangedFor(nameof(TransferTextColor))]
+    [NotifyPropertyChangedFor(nameof(IsExchangeRateEnabled))]
+    [NotifyPropertyChangedFor(nameof(ExchangeRateOpacity))]
+    [NotifyPropertyChangedFor(nameof(AccountAmountDisplay))]
+    [NotifyPropertyChangedFor(nameof(HasTwoAmounts))]
+    [NotifyPropertyChangedFor(nameof(AmountLabel))]
+    [NotifyPropertyChangedFor(nameof(ExchangeRateHint))]
     public partial TransactionType SelectedType { get; set; } = TransactionType.Expense;
 
     public string CounterpartyLabel        => IsIncome ? "PAYER" : "PAYEE";
@@ -69,6 +88,54 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     public string ExpenseBackground => IsExpense ? "#2E1B1B" : "#1C1C28";
     public string ExpenseBorder     => IsExpense ? "#EF5350" : "#30303E";
     public string ExpenseTextColor  => IsExpense ? "#EF5350" : "#7A7A90";
+
+    public bool   IsTransfer         => SelectedType == TransactionType.Transfer;
+    public string TransferBackground => IsTransfer ? "#25203F" : "#1C1C28";
+    public string TransferBorder     => IsTransfer ? "#7C6AF7" : "#30303E";
+    public string TransferTextColor  => IsTransfer ? "#7C6AF7" : "#7A7A90";
+
+    /// <summary>The accounts a transfer can start from or end on.</summary>
+    public ObservableCollection<AccountPickerItem> AvailableAccounts { get; } = [];
+
+    /// <summary>The accounts a transfer can end on: the available accounts without the source account.</summary>
+    public ObservableCollection<AccountPickerItem> TargetAccounts { get; } = [];
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    [NotifyPropertyChangedFor(nameof(IsExchangeRateEnabled))]
+    [NotifyPropertyChangedFor(nameof(ExchangeRateOpacity))]
+    [NotifyPropertyChangedFor(nameof(HasTwoAmounts))]
+    [NotifyPropertyChangedFor(nameof(AmountLabel))]
+    [NotifyPropertyChangedFor(nameof(ExchangeRateHint))]
+    public partial AccountPickerItem? SourceAccount { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    [NotifyPropertyChangedFor(nameof(IsExchangeRateEnabled))]
+    [NotifyPropertyChangedFor(nameof(ExchangeRateOpacity))]
+    [NotifyPropertyChangedFor(nameof(HasTwoAmounts))]
+    [NotifyPropertyChangedFor(nameof(TargetAmountLabel))]
+    [NotifyPropertyChangedFor(nameof(ExchangeRateHint))]
+    public partial AccountPickerItem? TargetAccount { get; set; }
+
+    /// <summary>The amount that arrives on the target account (shown when its currency differs from the source's).</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial string TargetAmountText { get; set; } = string.Empty;
+
+    /// <summary>A transfer between accounts in different currencies has a source and a target amount.</summary>
+    public bool HasTwoAmounts =>
+        IsTransfer && SourceAccount is not null && TargetAccount is not null
+        && SourceAccount.CurrencyCode != TargetAccount.CurrencyCode;
+
+    public string AmountLabel       => IsTransfer && SourceAccount is not null ? $"AMOUNT ({SourceAccount.CurrencyCode})" : "AMOUNT";
+    public string TargetAmountLabel => TargetAccount is not null ? $"AMOUNT ({TargetAccount.CurrencyCode})" : "AMOUNT";
+
+    /// <summary>The rate as "1 SOURCE = rate TARGET" (target currency per one unit of the source currency).</summary>
+    public string? ExchangeRateHint =>
+        HasTwoAmounts && ExchangeRate > 0
+            ? $"1 {SourceAccount!.CurrencyCode} = {ExchangeRate.ToString("0.####", CultureInfo.InvariantCulture)} {TargetAccount!.CurrencyCode}"
+            : null;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
@@ -114,6 +181,7 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     [NotifyPropertyChangedFor(nameof(AccountAmountDisplay))]
+    [NotifyPropertyChangedFor(nameof(ExchangeRateHint))]
     public partial decimal ExchangeRate { get; set; } = 1m;
 
     [ObservableProperty]
@@ -126,7 +194,9 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     public partial bool IsDetailsExpanded { get; set; }
 
     public bool IsExchangeRateEnabled =>
-        SelectedCurrency is not null && SelectedCurrency.Code != _accountCurrencyCode;
+        IsTransfer
+            ? HasTwoAmounts
+            : SelectedCurrency is not null && SelectedCurrency.Code != _accountCurrencyCode;
 
     public string AccountAmountDisplay
     {
@@ -139,7 +209,7 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     }
 
     public bool   IsEditMode => _editId.HasValue;
-    public string Title      => IsEditMode ? "Edit Transaction" : "New Transaction";
+    public string Title      => !IsEditMode ? "New Transaction" : _isEditingTransfer ? "Edit Transfer" : "Edit Transaction";
 
     public AddEditTransactionViewModel(
         Guid accountId,
@@ -150,7 +220,9 @@ public partial class AddEditTransactionViewModel : ViewModelBase
         ICategoryAgent? categoryAgent = null,
         Transaction? editTransaction = null,
         ICounterpartyAgent? counterpartyAgent = null,
-        ITagAgent? tagAgent = null)
+        ITagAgent? tagAgent = null,
+        Func<IReadOnlyList<AccountPickerItem>>? accountsProvider = null,
+        Transaction? editOtherLeg = null)
     {
         _accountId           = accountId;
         _accountCurrencyCode = accountCurrencyCode;
@@ -162,8 +234,27 @@ public partial class AddEditTransactionViewModel : ViewModelBase
         _editTagIds          = editTransaction?.TagIds ?? [];
         _onClose             = onClose;
         _editId              = editTransaction?.Id;
+        _accountsProvider    = accountsProvider;
+        _isEditingTransfer   = editTransaction?.Type == TransactionType.Transfer;
+        if (_isEditingTransfer)
+        {
+            // The form shows the transfer as a whole, whichever of its two legs was opened.
+            (_editDebit, _editCredit) = editTransaction!.IsDebit
+                ? (editTransaction, editOtherLeg)
+                : (editOtherLeg, editTransaction);
+
+            // Each leg holds its amount in its own account's currency (ConvertedAmount in both formats).
+            _editSourceAmount = _editDebit?.ConvertedAmount ?? 0m;
+            _editTargetAmount = _editCredit?.ConvertedAmount ?? 0m;
+            // A leg in the account's own currency stores the rate; an older transfer (money in the target
+            // currency on the source leg) did not, so its rate is worked out from the two amounts.
+            var storesRate = _editDebit is not null && _editDebit.Currency.Code == _editDebit.AccountCurrencyCode;
+            _editRate = storesRate
+                ? _editDebit!.ExchangeRate
+                : _editSourceAmount > 0 ? Math.Round(_editTargetAmount / _editSourceAmount, 4) : 1m;
+        }
         _editCurrencyCode    = editTransaction?.Currency.Code;
-        _editExchangeRate    = editTransaction?.ExchangeRate;
+        _editExchangeRate    = _isEditingTransfer ? _editRate : editTransaction?.ExchangeRate;
         _editCategoryId      = editTransaction?.CategoryId;
         _editCounterpartyId  = editTransaction?.CounterpartyId;
         _editType            = editTransaction?.Type ?? TransactionType.Expense;
@@ -174,7 +265,9 @@ public partial class AddEditTransactionViewModel : ViewModelBase
         if (editTransaction is not null)
         {
             SelectedType = editTransaction.Type;
-            AmountText   = editTransaction.Amount.ToString("F2", CultureInfo.InvariantCulture);
+            AmountText   = _isEditingTransfer
+                ? FormatAmount(_editSourceAmount)
+                : editTransaction.Amount.ToString("F2", CultureInfo.InvariantCulture);
             Description  = editTransaction.Description;
             Note         = editTransaction.Note;
             Color        = editTransaction.Color;
@@ -216,6 +309,8 @@ public partial class AddEditTransactionViewModel : ViewModelBase
 
         if (_editId.HasValue && _editExchangeRate is { } rate)
             ExchangeRate = rate;
+
+        LoadAccounts();
 
         if (_categoryAgent is not null)
         {
@@ -282,10 +377,176 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             ExchangeRate = 1m;
     }
 
-    partial void OnSelectedTypeChanged(TransactionType value)
+    partial void OnSourceAccountChanged(AccountPickerItem? oldValue, AccountPickerItem? newValue)
     {
-        if (_counterpartiesLoaded)
+        UpdateTargetAccounts(oldValue, newValue);
+        SyncTransferCurrency();
+        if (!HasTwoAmounts)
+            ExchangeRate = 1m;
+        RecalculateTargetAmount();
+    }
+
+    partial void OnTargetAccountChanged(AccountPickerItem? value)
+    {
+        if (!HasTwoAmounts)
+            ExchangeRate = 1m;
+        RecalculateTargetAmount();
+    }
+
+    // ── Amounts of a transfer between currencies ────────────────────────────────
+    // Editing the source amount or the rate recalculates the target amount; editing the target amount
+    // recalculates the source amount (the rate stays). All amounts are rounded to two decimals.
+
+    private bool _syncingAmounts;
+
+    private static decimal Round2(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+
+    private static bool TryAmount(string? text, out decimal value) =>
+        decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out value);
+
+    private static decimal AmountOrZero(string? text) => TryAmount(text, out var value) ? value : 0m;
+
+    private static string FormatAmount(decimal value) => value.ToString("F2", CultureInfo.InvariantCulture);
+
+    partial void OnAmountTextChanged(string value) => RecalculateTargetAmount();
+
+    partial void OnTargetAmountTextChanged(string value) => RecalculateSourceAmount();
+
+    partial void OnExchangeRateChanged(decimal value) => RecalculateTargetAmount();
+
+    private void RecalculateTargetAmount()
+    {
+        if (_syncingAmounts || !IsTransfer) return;
+        _syncingAmounts = true;
+        try
+        {
+            if (!HasTwoAmounts)
+                TargetAmountText = AmountText;
+            else if (TryAmount(AmountText, out var source) && source > 0 && ExchangeRate > 0)
+                TargetAmountText = FormatAmount(Round2(source * ExchangeRate));
+            else
+                TargetAmountText = string.Empty;
+        }
+        finally
+        {
+            _syncingAmounts = false;
+        }
+    }
+
+    private void RecalculateSourceAmount()
+    {
+        if (_syncingAmounts || !IsTransfer || !HasTwoAmounts) return;
+        _syncingAmounts = true;
+        try
+        {
+            AmountText = TryAmount(TargetAmountText, out var target) && target > 0 && ExchangeRate > 0
+                ? FormatAmount(Round2(target / ExchangeRate))
+                : string.Empty;
+        }
+        finally
+        {
+            _syncingAmounts = false;
+        }
+    }
+
+    /// <summary>The target list offers every account except the source; choosing the current target as the source clears the target.</summary>
+    private void UpdateTargetAccounts(AccountPickerItem? oldSource, AccountPickerItem? newSource)
+    {
+        if (newSource is not null && TargetAccount?.Id == newSource.Id)
+            TargetAccount = null;
+
+        if (oldSource is not null
+            && AvailableAccounts.Any(a => a.Id == oldSource.Id)
+            && !TargetAccounts.Any(a => a.Id == oldSource.Id))
+        {
+            var index = TargetAccounts
+                .TakeWhile(a => string.Compare(a.Name, oldSource.Name, StringComparison.OrdinalIgnoreCase) < 0)
+                .Count();
+            TargetAccounts.Insert(index, oldSource);
+        }
+
+        if (newSource is not null && TargetAccounts.FirstOrDefault(a => a.Id == newSource.Id) is { } sourceInTargets)
+            TargetAccounts.Remove(sourceInTargets);
+    }
+
+    partial void OnSelectedTypeChanged(TransactionType oldValue, TransactionType newValue)
+    {
+        // Income and expense have separate payee and payer lists, so changing between them clears the field.
+        // A transfer only hides the field: going back to the type it came from keeps what was typed.
+        if (newValue == TransactionType.Transfer)
+            _typeBeforeTransfer = oldValue;
+
+        var visitingTransfer = newValue == TransactionType.Transfer
+                               || (oldValue == TransactionType.Transfer && newValue == _typeBeforeTransfer);
+        if (_counterpartiesLoaded && !visitingTransfer)
             ApplyCounterpartyKind();
+
+        if (newValue == TransactionType.Transfer)
+        {
+            SyncTransferCurrency();
+            RecalculateTargetAmount();
+        }
+        else if (oldValue == TransactionType.Transfer && !IsEditMode)
+        {
+            // Back to a plain transaction: the currency is the account's again.
+            SelectedCurrency = AvailableCurrencies.FirstOrDefault(c => c.Code == _accountCurrencyCode) ?? SelectedCurrency;
+            ExchangeRate     = 1m;
+        }
+    }
+
+    /// <summary>The currency of a transfer's main amount is the currency of the source account.</summary>
+    private void SyncTransferCurrency()
+    {
+        if (!IsTransfer || SourceAccount is null) return;
+        SelectedCurrency = AvailableCurrencies.FirstOrDefault(c => c.Code == SourceAccount.CurrencyCode) ?? SelectedCurrency;
+    }
+
+    /// <summary>Fills the account lists (active accounts, plus the ones of the edited transfer) and picks the defaults.</summary>
+    private void LoadAccounts()
+    {
+        if (_accountsProvider is null) return;
+
+        var keep = new HashSet<Guid>();
+        if (_editDebit is not null)  keep.Add(_editDebit.AccountId);
+        if (_editCredit is not null) keep.Add(_editCredit.AccountId);
+
+        AvailableAccounts.Clear();
+        foreach (var account in _accountsProvider()
+                     .Where(a => !a.IsArchived || keep.Contains(a.Id))
+                     .OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase))
+            AvailableAccounts.Add(account);
+
+        TargetAccounts.Clear();
+        foreach (var account in AvailableAccounts)
+            TargetAccounts.Add(account);
+
+        if (_isEditingTransfer)
+        {
+            SourceAccount = AvailableAccounts.FirstOrDefault(a => a.Id == _editDebit?.AccountId);
+            TargetAccount = AvailableAccounts.FirstOrDefault(a => a.Id == _editCredit?.AccountId);
+        }
+        else
+        {
+            SourceAccount = AvailableAccounts.FirstOrDefault(a => a.Id == _accountId);
+        }
+
+        SyncTransferCurrency();
+
+        if (_isEditingTransfer)
+        {
+            // Setting the accounts recalculated the amounts: put back exactly what the transfer was saved with.
+            _syncingAmounts = true;
+            try
+            {
+                AmountText       = FormatAmount(_editSourceAmount);
+                TargetAmountText = FormatAmount(_editTargetAmount);
+                ExchangeRate     = HasTwoAmounts ? _editRate : 1m;
+            }
+            finally
+            {
+                _syncingAmounts = false;
+            }
+        }
     }
 
     private (IReadOnlyList<CounterpartyPickerItem> Items, IReadOnlyList<string> ArchivedNames) BuildCounterpartyItems(
@@ -322,8 +583,14 @@ public partial class AddEditTransactionViewModel : ViewModelBase
         return wasOpen;
     }
 
-    [RelayCommand] private void SelectIncome()  => SelectedType = TransactionType.Income;
-    [RelayCommand] private void SelectExpense() => SelectedType = TransactionType.Expense;
+    // The type of an existing transaction cannot change between plain and transfer: a transfer's direction
+    // follows from its accounts, and a plain transaction has only one account.
+    private bool CanChooseIncomeOrExpense() => !_isEditingTransfer;
+    private bool CanChooseTransfer()        => !IsEditMode;
+
+    [RelayCommand(CanExecute = nameof(CanChooseIncomeOrExpense))] private void SelectIncome()  => SelectedType = TransactionType.Income;
+    [RelayCommand(CanExecute = nameof(CanChooseIncomeOrExpense))] private void SelectExpense() => SelectedType = TransactionType.Expense;
+    [RelayCommand(CanExecute = nameof(CanChooseTransfer))]        private void SelectTransfer() => SelectedType = TransactionType.Transfer;
 
     [RelayCommand]
     private void SelectColor(string color) => Color = string.IsNullOrEmpty(color) ? null : color;
@@ -350,6 +617,9 @@ public partial class AddEditTransactionViewModel : ViewModelBase
         hc.Add(CategoryField.Key);
         hc.Add(CounterpartyField.Key);
         hc.Add(TagsField.Key);
+        hc.Add(IsTransfer ? SourceAccount?.Id : null);
+        hc.Add(IsTransfer ? TargetAccount?.Id : null);
+        hc.Add(IsTransfer && HasTwoAmounts ? AmountOrZero(TargetAmountText) : (decimal?)null);
         return hc.ToHashCode();
     }
 
@@ -359,12 +629,19 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             return false;
         if (SelectedCurrency is null)
             return false;
+        if (IsTransfer && !IsTransferComplete())
+            return false;
         if (!SelectedDate.HasValue)
             return false;
         if (TimeHour < 0 || TimeHour > 23 || TimeMinute < 0 || TimeMinute > 59)
             return false;
         return IsDirty();
     }
+
+    private bool IsTransferComplete() =>
+        SourceAccount is not null && TargetAccount is not null
+        && SourceAccount.Id != TargetAccount.Id
+        && (!HasTwoAmounts || (ExchangeRate > 0 && AmountOrZero(TargetAmountText) > 0));
 
     public static DateTimeOffset ComposeTransactionDate(DateTime date, int hour, int minute, TimeZoneInfo zone)
     {
@@ -387,6 +664,13 @@ public partial class AddEditTransactionViewModel : ViewModelBase
         catch
         {
             SaveError = "Invalid date or time.";
+            return;
+        }
+
+        // A transfer has no category, payee or payer, or tags: whatever was typed there is never stored.
+        if (IsTransfer)
+        {
+            await SaveTransferAsync(transactionDate);
             return;
         }
 
@@ -459,6 +743,56 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             _onClose();
         else
             SaveError = "Failed to save transaction. Please try again.";
+    }
+
+    /// <summary>
+    /// Stores a transfer as two linked legs, each in the currency of its own account: a debit on the source account
+    /// for the source amount and a credit on the target account for the target amount. Both legs hold the rate.
+    /// </summary>
+    private async Task SaveTransferAsync(DateTimeOffset transactionDate)
+    {
+        var source       = SourceAccount!;
+        var target       = TargetAccount!;
+        var sourceAmount = AmountOrZero(AmountText);
+        var targetAmount = HasTwoAmounts ? AmountOrZero(TargetAmountText) : sourceAmount;
+        var rate         = HasTwoAmounts ? ExchangeRate : 1m;
+        var now          = DateTimeOffset.UtcNow;
+        var description  = string.IsNullOrWhiteSpace(Description) ? null : Description.Trim();
+        var note         = string.IsNullOrWhiteSpace(Note) ? null : Note.Trim();
+
+        Transaction Leg(Transaction? existing, AccountPickerItem account, bool isDebit, decimal amount) => new()
+        {
+            Id                  = existing?.Id ?? Guid.CreateVersion7(),
+            AccountId           = account.Id,
+            Type                = TransactionType.Transfer,
+            Amount              = amount,
+            ConvertedAmount     = amount,
+            Currency            = AvailableCurrencies.FirstOrDefault(c => c.Code == account.CurrencyCode)
+                                  ?? new Currency { Code = account.CurrencyCode, Name = account.CurrencyCode },
+            AccountCurrencyCode = account.CurrencyCode,
+            ExchangeRate        = rate,
+            Description         = description,
+            Note                = note,
+            Color               = Color,
+            IsDebit             = isDebit,
+            TransactionDate     = transactionDate,
+            CreatedAt           = existing?.CreatedAt ?? now,
+            UpdatedAt           = now,
+        };
+
+        var debit  = Leg(_editDebit,  source, isDebit: true,  sourceAmount);
+        var credit = Leg(_editCredit, target, isDebit: false, targetAmount);
+
+        var result = IsEditMode
+            ? await _transactionAgent.UpdateTransferAsync(debit, credit)
+            : await _transactionAgent.AddTransferAsync(debit, credit);
+
+        if (result.IsSuccess)
+            _onClose();
+        else
+            SaveError = result.Error is InvalidOperationException
+                ? result.Error.Message
+                : "Failed to save the transfer. Please try again.";
     }
 
     /// <summary>

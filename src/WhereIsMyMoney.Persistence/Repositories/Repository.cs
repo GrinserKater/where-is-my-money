@@ -59,6 +59,39 @@ public class Repository<T>(AppDbContext context) where T : class
         }
     }
 
+    /// <summary>Adds all entities in one save: either all are stored or none.</summary>
+    public async Task<Result> AddRangeAsync(IEnumerable<T> entities)
+    {
+        try
+        {
+            await Set.AddRangeAsync(entities);
+            await context.SaveChangesAsync();
+            return Result.Success();
+        }
+        catch (Exception ex)
+        {
+            context.ChangeTracker.Clear();
+            return Result.Failure(new PersistenceException("Failed to add entities.", ex));
+        }
+    }
+
+    /// <summary>Removes all entities in one save: either all are removed or none.</summary>
+    public async Task<Result> DeleteRangeAsync(IEnumerable<T> entities)
+    {
+        try
+        {
+            context.ChangeTracker.Clear();
+            Set.RemoveRange(entities);
+            await context.SaveChangesAsync();
+            return Result.Success();
+        }
+        catch (Exception ex)
+        {
+            context.ChangeTracker.Clear();
+            return Result.Failure(new PersistenceException("Failed to delete entities.", ex));
+        }
+    }
+
     public virtual async Task<Result> UpdateAsync(T entity)
     {
         try

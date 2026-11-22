@@ -16,14 +16,30 @@ public class TransactionRowViewModel : ViewModelBase
     public string TypeBackground { get; }
 
     public bool      IsEdited      { get; }
+
+    /// <summary>True for a leg of a transfer between two accounts.</summary>
+    public bool IsTransfer { get; }
+
+    /// <summary>For a transfer leg: where the money went ("→ name") or came from ("← name").</summary>
+    public string? TransferText { get; }
+
+    public bool HasTransferText => TransferText is not null;
+
+    /// <summary>For a transfer leg: the account on the other side.</summary>
+    public string? CounterpartAccountName { get; }
     public ICommand? EditCommand   { get; set; }
     public ICommand? DeleteCommand { get; set; }
 
-    public TransactionRowViewModel(Transaction tx, string accountCurrencyCode)
+    public TransactionRowViewModel(Transaction tx, string accountCurrencyCode, string? counterpartAccountName = null)
     {
         Id                  = tx.Id;
         OriginalTransaction = tx;
         IsEdited       = tx.IsEdited;
+        IsTransfer     = tx.Type == TransactionType.Transfer;
+        CounterpartAccountName = IsTransfer ? counterpartAccountName : null;
+        TransferText   = IsTransfer && !string.IsNullOrWhiteSpace(counterpartAccountName)
+            ? $"{(tx.IsDebit ? "→" : "←")} {counterpartAccountName}"
+            : null;
         DateDisplay    = tx.TransactionDate.LocalDateTime.ToString("dd.MM.yyyy");
         Description    = tx.Description ?? string.Empty;
         AmountDisplay  = $"{(tx.IsDebit ? "-" : "+")}{tx.ConvertedAmount:N2} {accountCurrencyCode}";

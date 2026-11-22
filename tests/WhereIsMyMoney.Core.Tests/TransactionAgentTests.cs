@@ -336,8 +336,13 @@ public class TransactionAgentTests : IDisposable
             TransactionType.Transfer,
             TransactionType.BalanceAdjustment,
         };
-        foreach (var type in types)
+        foreach (var type in types.Where(t => t != TransactionType.Transfer))
             await _agent.AddAsync(BuildTransaction(type));
+
+        // A transfer is always stored as a pair of legs.
+        var debit  = BuildTransaction(TransactionType.Transfer, isDebit: true);
+        var credit = BuildTransaction(TransactionType.Transfer, accountId: _otherAccountId, isDebit: false);
+        await _agent.AddTransferAsync(debit, credit);
         _context.ChangeTracker.Clear();
 
         var result = await _agent.FetchByAccountAsync(_accountId);

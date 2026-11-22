@@ -51,6 +51,24 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
         }
     }
 
+    /// <summary>The account of each of the given transactions (id → account id); unknown ids are left out.</summary>
+    public async Task<Result<IReadOnlyDictionary<Guid, Guid>>> FetchAccountIdsAsync(IReadOnlyCollection<Guid> transactionIds)
+    {
+        try
+        {
+            var map = await Set.AsNoTracking()
+                .Where(t => transactionIds.Contains(t.Id))
+                .Select(t => new { t.Id, t.AccountId })
+                .ToDictionaryAsync(t => t.Id, t => t.AccountId);
+            return Result<IReadOnlyDictionary<Guid, Guid>>.Success(map);
+        }
+        catch (Exception ex)
+        {
+            return Result<IReadOnlyDictionary<Guid, Guid>>.Failure(
+                new PersistenceException("Failed to fetch transaction accounts.", ex));
+        }
+    }
+
     public async Task<Result<TransactionEntity?>> FetchByIdWithCurrencyAsync(Guid id)
     {
         try
