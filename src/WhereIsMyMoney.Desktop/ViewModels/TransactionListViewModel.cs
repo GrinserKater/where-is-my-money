@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using System.Globalization;
 using WhereIsMyMoney.Core.Agents;
 using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Shared.Results;
 
 namespace WhereIsMyMoney.Desktop.ViewModels;
 
@@ -17,9 +18,19 @@ public partial class TransactionListViewModel : ViewModelBase
     private readonly ICounterpartyAgent?    _counterpartyAgent;
     private readonly ITagAgent?             _tagAgent;
     private readonly Action<ViewModelBase?> _showOverlay;
-    private readonly Action<decimal>?       _onDataChanged;
+    private readonly Func<decimal, Task>?   _onDataChanged;
+    private readonly Func<Guid, string?>?   _accountNameOf;
 
-    private Transaction? _deletedTransaction;
+    /// <summary>The last deleted transaction (for undo); a transfer is remembered with both of its legs.</summary>
+    private sealed record DeletedTransaction(Transaction First, Transaction? OtherLeg);
+
+    private DeletedTransaction? _deleted;
+
+    private async Task NotifyDataChangedAsync()
+    {
+        if (_onDataChanged is not null)
+            await _onDataChanged(Balance);
+    }
 
     public string AccountName  { get; }
     public string CurrencyCode { get; }
@@ -50,10 +61,11 @@ public partial class TransactionListViewModel : ViewModelBase
         decimal initialBalance, bool isArchived,
         ITransactionAgent transactionAgent, ICurrencyAgent currencyAgent,
         Action<ViewModelBase?> showOverlay,
-        Action<decimal>? onDataChanged = null,
+        Func<decimal, Task>? onDataChanged = null,
         ICategoryAgent? categoryAgent = null,
         ICounterpartyAgent? counterpartyAgent = null,
-        ITagAgent? tagAgent = null)
+        ITagAgent? tagAgent = null,
+        Func<Guid, string?>? accountNameOf = null)
     {
         _accountId        = accountId;
         _initialBalance   = initialBalance;
@@ -64,6 +76,7 @@ public partial class TransactionListViewModel : ViewModelBase
         _tagAgent          = tagAgent;
         _showOverlay      = showOverlay;
         _onDataChanged    = onDataChanged;
+        _accountNameOf    = accountNameOf;
         AccountName       = accountName;
         CurrencyCode      = currencyCode;
         IsArchived        = isArchived;
@@ -77,13 +90,19 @@ public partial class TransactionListViewModel : ViewModelBase
 
         var transactions = result.Value!;
 
+        var counterpartNames = await FetchTransferCounterpartNamesAsync(transactions);
+
         Transactions.Clear();
         foreach (var tx in transactions)
         {
-            var row = new TransactionRowViewModel(tx, CurrencyCode);
+            var counterpartName = tx.LinkedTransactionId is { } linkedId
+                ? counterpartNames.GetValueOrDefault(linkedId)
+                : null;
+            var row = new TransactionRowViewModel(tx, CurrencyCode, counterpartName);
             if (!IsArchived)
             {
-                if (tx.Type != TransactionType.BalanceAdjustment)
+                // Transfers are edited as a pair, which the transaction dialog does not support yet.
+                if (tx.Type is not (TransactionType.BalanceAdjustment or TransactionType.Transfer))
                     row.EditCommand = new RelayCommand(() => RequestEditTransactionCommand.Execute(row));
                 row.DeleteCommand = new RelayCommand(() => RequestDeleteTransactionCommand.Execute(row));
             }
@@ -92,6 +111,26 @@ public partial class TransactionListViewModel : ViewModelBase
 
         Balance = _initialBalance + transactions.Sum(tx => tx.IsDebit ? -tx.ConvertedAmount : tx.ConvertedAmount);
         IsEmpty = Transactions.Count == 0;
+    }
+
+    /// <summary>Names of the accounts on the other side of the transfers in the list (transaction id of the other leg → name).</summary>
+    private async Task<IReadOnlyDictionary<Guid, string>> FetchTransferCounterpartNamesAsync(IReadOnlyList<Transaction> transactions)
+    {
+        var otherLegIds = transactions
+            .Where(t => t.Type == TransactionType.Transfer && t.LinkedTransactionId.HasValue)
+            .Select(t => t.LinkedTransactionId!.Value)
+            .Distinct()
+            .ToList();
+        if (otherLegIds.Count == 0 || _accountNameOf is null) return new Dictionary<Guid, string>();
+
+        var accounts = await _transactionAgent.FetchAccountIdsAsync(otherLegIds);
+        if (!accounts.IsSuccess) return new Dictionary<Guid, string>();
+
+        var names = new Dictionary<Guid, string>();
+        foreach (var (legId, accountId) in accounts.Value!)
+            if (_accountNameOf(accountId) is { } name)
+                names[legId] = name;
+        return names;
     }
 
     [RelayCommand]
@@ -131,33 +170,54 @@ public partial class TransactionListViewModel : ViewModelBase
                 _showOverlay(null);
                 _ = DeleteTransactionAsync(row);
             },
-            onCancel: () => _showOverlay(null));
+            onCancel: () => _showOverlay(null),
+            isTransfer: row.IsTransfer,
+            otherAccountName: row.CounterpartAccountName);
         _showOverlay(vm);
     }
 
     private async Task DeleteTransactionAsync(TransactionRowViewModel row)
     {
-        var result = await _transactionAgent.DeleteAsync(row.OriginalTransaction);
+        var transaction = row.OriginalTransaction;
+
+        // A transfer is deleted with its other leg, so both are remembered for undo.
+        Transaction? otherLeg = null;
+        if (transaction.Type == TransactionType.Transfer && transaction.LinkedTransactionId is { } otherId)
+        {
+            var other = await _transactionAgent.FetchByIdAsync(otherId);
+            if (other.IsSuccess) otherLeg = other.Value;
+        }
+
+        var result = await _transactionAgent.DeleteAsync(transaction);
         if (!result.IsSuccess) return;
-        _deletedTransaction = row.OriginalTransaction;
+        _deleted = new DeletedTransaction(transaction, otherLeg);
         await LoadAsync();
-        _onDataChanged?.Invoke(Balance);
+        await NotifyDataChangedAsync();
     }
 
     [RelayCommand]
     private async Task UndoDelete()
     {
-        if (_deletedTransaction is null) return;
-        var txToRestore     = _deletedTransaction;
-        _deletedTransaction = null;
-        var result = await _transactionAgent.AddAsync(txToRestore);
+        if (_deleted is null) return;
+        var toRestore = _deleted;
+        _deleted      = null;
+
+        var result = toRestore.OtherLeg is { } otherLeg
+            ? await RestoreTransferAsync(toRestore.First, otherLeg)
+            : await _transactionAgent.AddAsync(toRestore.First);
         if (!result.IsSuccess)
         {
-            _deletedTransaction = txToRestore;
+            _deleted = toRestore;
             return;
         }
         await LoadAsync();
-        _onDataChanged?.Invoke(Balance);
+        await NotifyDataChangedAsync();
+    }
+
+    private Task<Result> RestoreTransferAsync(Transaction one, Transaction other)
+    {
+        var (debit, credit) = one.IsDebit ? (one, other) : (other, one);
+        return _transactionAgent.AddTransferAsync(debit, credit);
     }
 
     private void CloseOverlay()
@@ -169,7 +229,7 @@ public partial class TransactionListViewModel : ViewModelBase
     private async Task CloseOverlayAsync()
     {
         await LoadAsync();
-        _onDataChanged?.Invoke(Balance);
+        await NotifyDataChangedAsync();
     }
 
     [RelayCommand]
@@ -214,6 +274,6 @@ public partial class TransactionListViewModel : ViewModelBase
         if (!result.IsSuccess) return;
 
         await LoadAsync();
-        _onDataChanged?.Invoke(Balance);
+        await NotifyDataChangedAsync();
     }
 }

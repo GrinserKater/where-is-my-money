@@ -14,7 +14,7 @@
         <StackPanel Spacing="20">
 
             <StackPanel Spacing="10">
-                <TextBlock Text="Delete Transaction"
+                <TextBlock Text="{Binding Title}"
                            FontSize="16" FontWeight="Bold" Foreground="#F0F0F5"/>
                 <TextBlock Text="{Binding ConfirmMessage}"
                            FontSize="13" Foreground="#B0B0C8"

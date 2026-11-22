@@ -8,13 +8,14 @@ using WhereIsMyMoney.Persistence.Repositories;
 
 namespace WhereIsMyMoney.Desktop.Tests;
 
-/// <summary>In-memory SQLite database with real agents, seeded with one currency and one account.</summary>
+/// <summary>In-memory SQLite database with real agents, seeded with one currency and two accounts ("Main" and "Savings").</summary>
 internal sealed class TestDatabase : IDisposable
 {
     private readonly SqliteConnection _connection;
 
     public AppDbContext        Context        { get; }
     public Guid                AccountId      { get; } = Guid.CreateVersion7();
+    public Guid                SecondAccountId { get; } = Guid.CreateVersion7();
     public ITransactionAgent   Transactions   { get; }
     public ICategoryAgent      Categories     { get; }
     public ICounterpartyAgent  Counterparties { get; }
@@ -36,7 +37,8 @@ internal sealed class TestDatabase : IDisposable
 
         Context.AddRange(
             new CurrencyEntity { Code = "EUR", Name = "Euro", Symbol = "€" },
-            new AccountEntity  { Id = AccountId, Name = "Main", CurrencyCode = "EUR", InitialBalance = 0m, SortOrder = 0 });
+            new AccountEntity  { Id = AccountId, Name = "Main", CurrencyCode = "EUR", InitialBalance = 0m, SortOrder = 0 },
+            new AccountEntity  { Id = SecondAccountId, Name = "Savings", CurrencyCode = "EUR", InitialBalance = 0m, SortOrder = 1 });
         Context.SaveChanges();
         Context.ChangeTracker.Clear();
     }

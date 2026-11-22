@@ -148,10 +148,16 @@ public partial class MainViewModel(
             account.InitialBalance, account.IsArchived,
             _transactionAgent, _currencyAgent,
             showOverlay: vm => ActiveOverlay = vm,
-            onDataChanged: balance => { if (SelectedAccount is not null) SelectedAccount.Balance = balance; },
+            onDataChanged: async balance =>
+            {
+                if (SelectedAccount is not null) SelectedAccount.Balance = balance;
+                // A transfer also changes the other account, and the net wealth.
+                await RefreshAccountBalancesAsync();
+            },
             categoryAgent: _categoryAgent,
             counterpartyAgent: _counterpartyAgent,
-            tagAgent: _tagAgent);
+            tagAgent: _tagAgent,
+            accountNameOf: AccountNameOf);
         CurrentPage = page;
         await page.LoadAsync();
     }
@@ -361,6 +367,24 @@ public partial class MainViewModel(
             if (freshRow is not null)
                 await SelectAccount(freshRow);
         }
+    }
+
+    private IEnumerable<AccountRowViewModel> AllAccountRows() =>
+        Groups.SelectMany(g => g.Accounts).Concat(HiddenAccounts).Concat(ArchivedAccounts);
+
+    private string? AccountNameOf(Guid accountId) => AllAccountRows().FirstOrDefault(r => r.Id == accountId)?.Name;
+
+    /// <summary>Recomputes the balance of every account in the sidebar and the net wealth from the stored transactions.</summary>
+    public async Task RefreshAccountBalancesAsync()
+    {
+        var sums = await _transactionAgent.FetchTransactionSumsByAccountAsync();
+        if (!sums.IsSuccess) return;
+
+        var rows = AllAccountRows().ToList();
+        foreach (var row in rows)
+            row.Balance = row.InitialBalance + sums.Value!.GetValueOrDefault(row.Id, 0m);
+
+        NetWealth = rows.Where(r => !r.IsArchived).Sum(r => r.Balance);
     }
 
     private AccountGroupViewModel CreateGroupVm(AccountGroup group)

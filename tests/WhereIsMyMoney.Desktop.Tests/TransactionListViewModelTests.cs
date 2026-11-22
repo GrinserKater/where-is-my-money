@@ -74,7 +74,7 @@ public class TransactionListViewModelTests : IDisposable
         ICurrencyAgent? currencyAgent = null) =>
         new(_accountId, "Main", "EUR", initialBalance, isArchived, _agent, currencyAgent!,
             showOverlay: showOverlay ?? (_ => { }),
-            onDataChanged: onDataChanged);
+            onDataChanged: onDataChanged is null ? null : balance => { onDataChanged(balance); return Task.CompletedTask; });
 
     [Fact]
     public async Task LoadAsync_SetsIsEmpty_WhenNoTransactions()

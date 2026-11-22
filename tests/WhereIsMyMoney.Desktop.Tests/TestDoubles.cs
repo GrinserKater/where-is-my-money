@@ -103,6 +103,7 @@ internal sealed class FakeTransactionAgent : ITransactionAgent
     public Task<Result<IReadOnlyList<Transaction>>> FetchByAccountAsync(Guid accountId) => throw new NotImplementedException();
     public Task<Result<IReadOnlyList<Transaction>>> FetchPagedByAccountAsync(Guid accountId, int skip, int take) => throw new NotImplementedException();
     public Task<Result<Transaction?>> FetchByIdAsync(Guid id) => throw new NotImplementedException();
+    public Task<Result<IReadOnlyDictionary<Guid, Guid>>> FetchAccountIdsAsync(IReadOnlyCollection<Guid> transactionIds) => throw new NotImplementedException();
     public Task<Result<IReadOnlyDictionary<Guid, decimal>>> FetchTransactionSumsByAccountAsync() => throw new NotImplementedException();
     public Task<Result> UpdateAsync(Transaction transaction)
     {
@@ -111,6 +112,7 @@ internal sealed class FakeTransactionAgent : ITransactionAgent
     }
     public Task<Result> DeleteAsync(Transaction transaction) => throw new NotImplementedException();
     public Task<Result> AddTransferAsync(Transaction debit, Transaction credit) => throw new NotImplementedException();
+    public Task<Result> UpdateTransferAsync(Transaction debit, Transaction credit) => throw new NotImplementedException();
     public Task<Result<int>> CountByCategoryAsync(Guid categoryId) => throw new NotImplementedException();
     public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCategoryAsync() => throw new NotImplementedException();
     public Task<Result<int>> CountByCounterpartyAsync(Guid counterpartyId) => throw new NotImplementedException();
