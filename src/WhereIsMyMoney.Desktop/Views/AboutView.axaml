@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             x:Class="WhereIsMyMoney.Desktop.Views.AboutView"
+             x:DataType="vm:AboutViewModel">
+
+    <Border Background="#252530" CornerRadius="14"
+            Width="340"
+            BoxShadow="0 8 40 0 #50000000"
+            Padding="28,28,28,24">
+        <StackPanel Spacing="18" HorizontalAlignment="Center">
+
+            <Image x:Name="AppIconImage"
+                   Source="avares://WhereIsMyMoney.Desktop/Assets/AppIcon/app-icon-1024.png"
+                   Width="88" Height="88"
+                   HorizontalAlignment="Center"/>
+
+            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                <TextBlock x:Name="AppNameText"
+                           Text="{Binding Name}"
+                           FontSize="20" FontWeight="Bold" Foreground="#F0F0F5"
+                           HorizontalAlignment="Center"/>
+                <TextBlock x:Name="AppVersionText"
+                           Text="{Binding VersionText}"
+                           FontSize="13" Foreground="#7A7A90"
+                           HorizontalAlignment="Center"/>
+            </StackPanel>
+
+            <Button x:Name="AboutCloseButton"
+                    Command="{Binding CloseCommand}"
+                    Content="OK"
+                    Width="120" Height="38" HorizontalAlignment="Center"
+                    Background="#7C6AF7" BorderThickness="0"
+                    CornerRadius="8" Foreground="White" FontWeight="SemiBold"
+                    Cursor="Hand"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+        </StackPanel>
+    </Border>
+
+</UserControl>

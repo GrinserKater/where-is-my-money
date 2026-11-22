@@ -20,6 +20,12 @@ public partial class App : Application
         AvaloniaXamlLoader.Load(this);
     }
 
+    private void OnAboutClick(object? sender, EventArgs e)
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow.DataContext: MainViewModel vm })
+            vm.ShowAboutCommand.Execute(null);
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
         var dbPath = Path.Combine(

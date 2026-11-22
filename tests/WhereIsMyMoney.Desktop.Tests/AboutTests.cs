@@ -1,0 +1,205 @@
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using WhereIsMyMoney.Core.Agents;
+using WhereIsMyMoney.Desktop.ViewModels;
+using WhereIsMyMoney.Desktop.Views;
+using WhereIsMyMoney.Persistence.Repositories;
+
+namespace WhereIsMyMoney.Desktop.Tests;
+
+/// <summary>The application name and version, and the "About" popup.</summary>
+public class AboutTests
+{
+    private static MainViewModel CreateMain(TestDatabase db) => new(
+        new AccountAgent(new AccountRepository(db.Context)),
+        new AccountGroupAgent(new AccountGroupRepository(db.Context)),
+        new CurrencyAgent(new CurrencyRepository(db.Context)),
+        db.Transactions, db.Categories, db.Counterparties, db.Tags);
+
+    private static List<TextBlock> VisibleTexts(Control root) =>
+        root.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).ToList();
+
+    // ── Name and version ────────────────────────────────────────────────────────
+
+    [Fact]
+    public void TheApplicationName_IsWrittenExactlyAsInTheTask()
+    {
+        Assert.Equal("Where is My Money", AppInfo.Name);
+    }
+
+    [Fact]
+    public void TheVersion_IsTheOneFromTheProjectFile_WithoutBuildMetadata()
+    {
+        Assert.Equal("0.1", AppInfo.Version);
+        Assert.DoesNotContain('+', AppInfo.Version);
+    }
+
+    [Fact]
+    public Task TheApplicationName_IsTheSameInTheAppAndTheWindowAndTheSidebar() => UiTest.Run(() =>
+    {
+        using var db = new TestDatabase();
+        var vm     = CreateMain(db);
+        var window = new MainWindow { DataContext = vm };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal("Where is My Money", window.Title);
+        Assert.Contains("Where is My Money", VisibleTexts(window).Select(t => t.Text));
+        Assert.DoesNotContain(VisibleTexts(window), t => t.Text == "Where Is My Money");
+        return Task.CompletedTask;
+    });
+
+    // ── The popup ───────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void AboutViewModel_ShowsTheNameAndTheVersion_AndClosesThroughTheCallback()
+    {
+        var closed = 0;
+        var vm = new AboutViewModel(() => closed++);
+
+        Assert.Equal("Where is My Money", vm.Name);
+        Assert.Equal("Version 0.1", vm.VersionText);
+
+        vm.CloseCommand.Execute(null);
+        Assert.Equal(1, closed);
+    }
+
+    [Fact]
+    public Task AboutView_ShowsTheIcon_TheNameAndTheVersion() => UiTest.Run(() =>
+    {
+        var view   = new AboutView { DataContext = new AboutViewModel(() => { }) };
+        var window = new Window { Content = view, Width = 500, Height = 500 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        var icon = view.GetVisualDescendants().OfType<Image>().Single(i => i.Name == "AppIconImage");
+        Assert.NotNull(icon.Source);
+        Assert.True(icon.IsEffectivelyVisible);
+        var texts = VisibleTexts(view).Select(t => t.Text).ToList();
+        Assert.Contains("Where is My Money", texts);
+        Assert.Contains("Version 0.1", texts);
+        Assert.Contains(view.GetVisualDescendants().OfType<Button>(), b => b.Name == "AboutCloseButton" && b.IsEffectivelyVisible);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheOkButton_ClosesThePopup() => UiTest.Run(() =>
+    {
+        var closed = 0;
+        var view   = new AboutView { DataContext = new AboutViewModel(() => closed++) };
+        var window = new Window { Content = view, Width = 500, Height = 500 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var button = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "AboutCloseButton");
+
+        button.Command!.Execute(null);
+
+        Assert.Equal(1, closed);
+        return Task.CompletedTask;
+    });
+
+    // ── Opening it ──────────────────────────────────────────────────────────────
+
+    [Fact]
+    public Task ShowAbout_OpensThePopupAsAnOverlay_AndItCanBeClosed() => UiTest.Run(() =>
+    {
+        using var db = new TestDatabase();
+        var vm = CreateMain(db);
+
+        vm.ShowAboutCommand.Execute(null);
+
+        Assert.IsType<AboutViewModel>(vm.ActiveOverlay);
+        Assert.True(vm.IsOverlayVisible);
+
+        ((AboutViewModel)vm.ActiveOverlay!).CloseCommand.Execute(null);
+        Assert.Null(vm.ActiveOverlay);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Escape_ClosesThePopup() => UiTest.Run(() =>
+    {
+        using var db = new TestDatabase();
+        var vm = CreateMain(db);
+        vm.ShowAboutCommand.Execute(null);
+
+        vm.CloseOverlayCommand.Execute(null);
+
+        Assert.Null(vm.ActiveOverlay);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ShowAbout_IsDisabledWhileAnotherOverlayIsOpen_AndEnabledAgainAfterwards() => UiTest.Run(() =>
+    {
+        using var db = new TestDatabase();
+        var vm = CreateMain(db);
+        Assert.True(vm.ShowAboutCommand.CanExecute(null));
+
+        vm.ActiveOverlay = new TagManagementViewModel(db.Tags, () => { });
+        Assert.False(vm.ShowAboutCommand.CanExecute(null));
+
+        vm.CloseOverlayCommand.Execute(null);
+        Assert.True(vm.ShowAboutCommand.CanExecute(null));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheAboutPopup_IsShownByTheMainWindow() => UiTest.Run(() =>
+    {
+        using var db = new TestDatabase();
+        var vm     = CreateMain(db);
+        var window = new MainWindow { DataContext = vm };
+        window.DataTemplates.Add(new ViewLocator());   // the application registers it in App.axaml
+        window.Show();
+        vm.ShowAboutCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Contains(window.GetVisualDescendants().OfType<AboutView>(), v => v.IsEffectivelyVisible);
+        Assert.Contains("Version 0.1", VisibleTexts(window).Select(t => t.Text));
+        return Task.CompletedTask;
+    });
+
+    // ── The application menu (native, so only its definition can be checked here) ──
+
+    private static string DesktopFile(string name)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "src", "WhereIsMyMoney.Desktop", name)))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        return File.ReadAllText(Path.Combine(dir!.FullName, "src", "WhereIsMyMoney.Desktop", name));
+    }
+
+    [Fact]
+    public void TheApplication_IsNamedFromTheOnePlace_AndItsMenuHasTheAboutItem()
+    {
+        var xaml = DesktopFile("App.axaml");
+
+        // The name replaces the default "Avalonia Application" of the macOS application menu.
+        Assert.Contains("Name=\"{x:Static local:AppInfo.Name}\"", xaml);
+        Assert.Contains("<NativeMenuItem Header=\"About Where is My Money\" Click=\"OnAboutClick\"/>", xaml);
+        Assert.DoesNotContain("Avalonia Application", xaml);
+    }
+
+    [Fact]
+    public void TheAboutItem_OpensThePopupOfTheMainViewModel()
+    {
+        var code = DesktopFile("App.axaml.cs");
+
+        Assert.Contains("OnAboutClick", code);
+        Assert.Contains("vm.ShowAboutCommand.Execute(null)", code);
+    }
+
+    [Fact]
+    public void TheVersion_IsDefinedOnlyInTheProjectFile()
+    {
+        var project = DesktopFile("WhereIsMyMoney.Desktop.csproj");
+
+        Assert.Contains("<Version>0.1</Version>", project);
+        Assert.Contains("<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>", project);
+    }
+}
