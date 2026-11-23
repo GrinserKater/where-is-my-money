@@ -7,6 +7,14 @@ public class TransactionRowViewModel : ViewModelBase
 {
     public Guid        Id                  { get; }
     public Transaction OriginalTransaction { get; }
+    /// <summary>How much of the transaction's colour is mixed into the row background.</summary>
+    public const double RowTintStrength = 0.12;
+
+    public const string DefaultRowBackground = "#1A1A24";
+
+    /// <summary>The row background: the default one, or the transaction's colour mixed into it.</summary>
+    public string RowBackground  { get; }
+
     public string DateDisplay    { get; }
     public string Description    { get; }
     public string AmountDisplay  { get; }
@@ -35,6 +43,7 @@ public class TransactionRowViewModel : ViewModelBase
         Id                  = tx.Id;
         OriginalTransaction = tx;
         IsEdited       = tx.IsEdited;
+        RowBackground  = ColorTint.Blend(DefaultRowBackground, tx.Color, RowTintStrength);
         IsTransfer     = tx.Type == TransactionType.Transfer;
         CounterpartAccountName = IsTransfer ? counterpartAccountName : null;
         TransferText   = IsTransfer && !string.IsNullOrWhiteSpace(counterpartAccountName)

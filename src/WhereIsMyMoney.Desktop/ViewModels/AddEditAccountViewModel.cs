@@ -49,10 +49,7 @@ public partial class AddEditAccountViewModel : ViewModelBase
     public bool IsEmojiIconSelected => Icon is not null && !PredefinedIcons.Contains(Icon);
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsNoColorSelected))]
     public partial string? Color { get; set; }
-
-    public bool IsNoColorSelected => Color is null;
 
     [ObservableProperty]
     public partial Currency? SelectedCurrency { get; set; }
@@ -175,9 +172,6 @@ public partial class AddEditAccountViewModel : ViewModelBase
         GroupNameInput = _originalGroupNameInput;
         OnGroupTextResetRequested?.Invoke(_originalGroup?.Name ?? _originalGroupNameInput);
     }
-
-    [RelayCommand]
-    private void SelectColor(string color) => Color = string.IsNullOrEmpty(color) ? null : color;
 
     private bool CanSave() => !string.IsNullOrWhiteSpace(Name) && !string.IsNullOrEmpty(CurrencyCode);
 
