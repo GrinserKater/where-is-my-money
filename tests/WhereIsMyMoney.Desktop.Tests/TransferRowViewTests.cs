@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using WhereIsMyMoney.Core.Models;
@@ -19,6 +20,10 @@ public class TransferRowViewTests
         TransactionDate = new DateTimeOffset(2026, 11, 20, 10, 30, 0, TimeSpan.Zero),
         CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
     };
+
+    /// <summary>The text of a block, also when it is made of several runs.</summary>
+    private static string? TextOf(TextBlock block) =>
+        block.Text ?? (block.Inlines is { Count: > 0 } ? string.Concat(block.Inlines.OfType<Run>().Select(r => r.Text)) : null);
 
     private static List<TextBlock> VisibleTexts(Control root) =>
         root.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).ToList();
@@ -48,13 +53,13 @@ public class TransferRowViewTests
         var (mainView, _)    = await ShowListAsync(db, db.AccountId, "Main");
         var (savingsView, _) = await ShowListAsync(db, db.SecondAccountId, "Savings");
 
-        var main = VisibleTexts(mainView).Select(t => t.Text).ToList();
+        var main = VisibleTexts(mainView).Select(TextOf).ToList();
         Assert.Contains("TRF", main);
         Assert.Contains("→ Savings", main);
         Assert.Contains("monthly", main);
         Assert.Contains("-100.00 EUR", main);
 
-        var savings = VisibleTexts(savingsView).Select(t => t.Text).ToList();
+        var savings = VisibleTexts(savingsView).Select(TextOf).ToList();
         Assert.Contains("TRF", savings);
         Assert.Contains("← Main", savings);
         Assert.Contains("+100.00 EUR", savings);
@@ -69,7 +74,7 @@ public class TransferRowViewTests
 
         var (view, _) = await ShowListAsync(db, db.AccountId, "Main");
 
-        Assert.Contains("→ Savings", VisibleTexts(view).Select(t => t.Text));
+        Assert.Contains("→ Savings", VisibleTexts(view).Select(TextOf));
     });
 
     [Fact]
@@ -80,7 +85,7 @@ public class TransferRowViewTests
 
         var (view, _) = await ShowListAsync(db, db.AccountId, "Main");
 
-        var texts = VisibleTexts(view).Select(t => t.Text).ToList();
+        var texts = VisibleTexts(view).Select(TextOf).ToList();
         Assert.DoesNotContain("TRF", texts);
         Assert.DoesNotContain(VisibleTexts(view), t => t.Name == "TransferText");
     });
@@ -95,7 +100,7 @@ public class TransferRowViewTests
         window.Show();
         Dispatcher.UIThread.RunJobs();
 
-        var texts = VisibleTexts(view).Select(t => t.Text).ToList();
+        var texts = VisibleTexts(view).Select(TextOf).ToList();
         Assert.Contains("Delete Transfer", texts);
         Assert.Contains("Delete transfer: -100.00 EUR from 20.11.2026? The other leg on Savings will be deleted too.", texts);
         return Task.CompletedTask;
@@ -110,7 +115,7 @@ public class TransferRowViewTests
         window.Show();
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Contains("Delete Transaction", VisibleTexts(view).Select(t => t.Text));
+        Assert.Contains("Delete Transaction", VisibleTexts(view).Select(TextOf));
         return Task.CompletedTask;
     });
 }

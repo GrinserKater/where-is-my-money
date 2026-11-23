@@ -17,6 +17,13 @@ public class TransactionRowViewModel : ViewModelBase
 
     public string DateDisplay    { get; }
     public string Description    { get; }
+
+    /// <summary>What the row shows as text (see <see cref="TransactionRowContent"/>).</summary>
+    public string? MainLead      { get; }
+    public string? MainTrail     { get; }
+    public string? DetailLine    { get; }
+    public bool    HasMainText   { get; }
+    public bool    HasDetailLine { get; }
     public string AmountDisplay  { get; }
     public string AmountColor    { get; }
     public string TypeLabel      { get; }
@@ -38,7 +45,9 @@ public class TransactionRowViewModel : ViewModelBase
     public ICommand? EditCommand   { get; set; }
     public ICommand? DeleteCommand { get; set; }
 
-    public TransactionRowViewModel(Transaction tx, string accountCurrencyCode, string? counterpartAccountName = null)
+    public TransactionRowViewModel(
+        Transaction tx, string accountCurrencyCode, string? counterpartAccountName = null,
+        string? categoryPath = null, string? counterpartyName = null)
     {
         Id                  = tx.Id;
         OriginalTransaction = tx;
@@ -51,6 +60,13 @@ public class TransactionRowViewModel : ViewModelBase
             : null;
         DateDisplay    = tx.TransactionDate.LocalDateTime.ToString("dd.MM.yyyy");
         Description    = tx.Description ?? string.Empty;
+
+        var content    = TransactionRowContent.For(tx, categoryPath, counterpartyName);
+        MainLead       = content.MainLead;
+        MainTrail      = content.MainTrail;
+        DetailLine     = content.DetailLine;
+        HasMainText    = content.HasMainText;
+        HasDetailLine  = content.HasDetailLine;
         AmountDisplay  = $"{(tx.IsDebit ? "-" : "+")}{tx.ConvertedAmount:N2} {accountCurrencyCode}";
         AmountColor    = tx.IsDebit ? "#EF5350" : "#4CAF50";
         TypeLabel      = LabelFor(tx.Type);
