@@ -94,6 +94,8 @@ public partial class TransactionListViewModel : ViewModelBase
         var transactions = result.Value!;
 
         var counterpartNames = await FetchTransferCounterpartNamesAsync(transactions);
+        var categoryPaths    = await FetchCategoryPathsAsync(transactions);
+        var counterpartyNames = await FetchCounterpartyNamesAsync(transactions);
 
         Transactions.Clear();
         foreach (var tx in transactions)
@@ -101,7 +103,13 @@ public partial class TransactionListViewModel : ViewModelBase
             var counterpartName = tx.LinkedTransactionId is { } linkedId
                 ? counterpartNames.GetValueOrDefault(linkedId)
                 : null;
-            var row = new TransactionRowViewModel(tx, CurrencyCode, counterpartName);
+            var categoryPath = tx.CategoryId is { } categoryId
+                ? categoryPaths.GetValueOrDefault(categoryId) ?? tx.Category?.Name
+                : null;
+            var counterpartyName = tx.CounterpartyId is { } counterpartyId
+                ? counterpartyNames.GetValueOrDefault(counterpartyId)
+                : null;
+            var row = new TransactionRowViewModel(tx, CurrencyCode, counterpartName, categoryPath, counterpartyName);
             if (!IsArchived)
             {
                 if (tx.Type != TransactionType.BalanceAdjustment)
@@ -113,6 +121,34 @@ public partial class TransactionListViewModel : ViewModelBase
 
         Balance = _initialBalance + transactions.Sum(tx => tx.IsDebit ? -tx.ConvertedAmount : tx.ConvertedAmount);
         IsEmpty = Transactions.Count == 0;
+    }
+
+    /// <summary>The categories used by the transactions as shown on a row (id → "Parent › Child").</summary>
+    private async Task<IReadOnlyDictionary<Guid, string>> FetchCategoryPathsAsync(IReadOnlyList<Transaction> transactions)
+    {
+        if (_categoryAgent is null || transactions.All(t => t.CategoryId is null))
+            return new Dictionary<Guid, string>();
+
+        var all = await _categoryAgent.FetchAllAsync();
+        if (!all.IsSuccess) return new Dictionary<Guid, string>();
+
+        var names = all.Value!.ToDictionary(c => c.Id, c => c.Name);
+        return all.Value!.ToDictionary(
+            c => c.Id,
+            c => TransactionRowContent.CategoryPath(
+                c.Name, c.ParentId is { } parentId ? names.GetValueOrDefault(parentId) : null));
+    }
+
+    /// <summary>The counterparties used by the transactions (id → name).</summary>
+    private async Task<IReadOnlyDictionary<Guid, string>> FetchCounterpartyNamesAsync(IReadOnlyList<Transaction> transactions)
+    {
+        if (_counterpartyAgent is null || transactions.All(t => t.CounterpartyId is null))
+            return new Dictionary<Guid, string>();
+
+        var all = await _counterpartyAgent.FetchAllAsync();
+        return all.IsSuccess
+            ? all.Value!.ToDictionary(c => c.Id, c => c.Name)
+            : new Dictionary<Guid, string>();
     }
 
     /// <summary>Names of the accounts on the other side of the transfers in the list (transaction id of the other leg → name).</summary>

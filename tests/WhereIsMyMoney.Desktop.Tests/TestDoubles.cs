@@ -14,8 +14,13 @@ internal sealed class FakeCategoryAgent(IReadOnlyList<Category> categories) : IC
 {
     public List<Category> Added { get; } = [];
 
-    public Task<Result<IReadOnlyList<Category>>> FetchAllAsync() =>
-        Task.FromResult(Result<IReadOnlyList<Category>>.Success(categories));
+    public int FetchAllCalls { get; private set; }
+
+    public Task<Result<IReadOnlyList<Category>>> FetchAllAsync()
+    {
+        FetchAllCalls++;
+        return Task.FromResult(Result<IReadOnlyList<Category>>.Success(categories));
+    }
 
     public Task<Result> AddAsync(Category category)
     {
@@ -35,8 +40,13 @@ internal sealed class FakeCounterpartyAgent(IReadOnlyList<Counterparty> counterp
 {
     public List<Counterparty> Added { get; } = [];
 
-    public Task<Result<IReadOnlyList<Counterparty>>> FetchAllAsync() =>
-        Task.FromResult(Result<IReadOnlyList<Counterparty>>.Success(counterparties));
+    public int FetchAllCalls { get; private set; }
+
+    public Task<Result<IReadOnlyList<Counterparty>>> FetchAllAsync()
+    {
+        FetchAllCalls++;
+        return Task.FromResult(Result<IReadOnlyList<Counterparty>>.Success(counterparties));
+    }
 
     public Task<Result> AddAsync(Counterparty counterparty)
     {
