@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             x:Class="WhereIsMyMoney.Desktop.Views.ColorPicker">
+
+    <!-- The colours of the palette plus "no colour"; the selected one has a white ring. -->
+    <StackPanel Orientation="Horizontal" Spacing="8">
+
+        <!-- No colour: a circle with a diagonal slash -->
+        <Canvas Width="34" Height="34" ClipToBounds="False">
+            <Ellipse x:Name="NoColorRing"
+                     Canvas.Left="-2" Canvas.Top="-2" Width="38" Height="38"
+                     Stroke="White" StrokeThickness="2" Fill="Transparent"/>
+            <Button x:Name="NoColorButton"
+                    Canvas.Left="0" Canvas.Top="0" Classes="colorCircle"
+                    Width="34" Height="34" CornerRadius="17" Cursor="Hand"
+                    Click="NoColorButton_Click"
+                    Background="Transparent" BorderThickness="0" Padding="0"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                <Grid Width="30" Height="30">
+                    <Path Stroke="#7A7A90" StrokeThickness="1.5" Fill="#252530">
+                        <Path.Data>
+                            <EllipseGeometry Center="15,15" RadiusX="14" RadiusY="14"/>
+                        </Path.Data>
+                    </Path>
+                    <Path Stroke="#7A7A90" StrokeThickness="1.5" StrokeLineCap="Round">
+                        <Path.Data>
+                            <LineGeometry StartPoint="9,9" EndPoint="21,21"/>
+                        </Path.Data>
+                    </Path>
+                </Grid>
+            </Button>
+        </Canvas>
+
+        <ItemsControl x:Name="Swatches">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="8"/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ColorSwatchViewModel">
+                    <Canvas Width="34" Height="34" ClipToBounds="False">
+                        <Ellipse Canvas.Left="-2" Canvas.Top="-2" Width="38" Height="38"
+                                 Stroke="White" StrokeThickness="2" Fill="Transparent"
+                                 IsVisible="{Binding IsSelected}"/>
+                        <Button Canvas.Left="0" Canvas.Top="0" Classes="colorCircle"
+                                Width="34" Height="34" CornerRadius="17" Cursor="Hand"
+                                Command="{Binding SelectCommand}"
+                                Background="{Binding Hex}" BorderThickness="0"/>
+                    </Canvas>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+    </StackPanel>
+
+</UserControl>

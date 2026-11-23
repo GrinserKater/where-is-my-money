@@ -164,10 +164,7 @@ public partial class AddEditTransactionViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-    [NotifyPropertyChangedFor(nameof(IsNoColorSelected))]
     public partial string? Color { get; set; }
-
-    public bool IsNoColorSelected => Color is null;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
@@ -591,9 +588,6 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanChooseIncomeOrExpense))] private void SelectIncome()  => SelectedType = TransactionType.Income;
     [RelayCommand(CanExecute = nameof(CanChooseIncomeOrExpense))] private void SelectExpense() => SelectedType = TransactionType.Expense;
     [RelayCommand(CanExecute = nameof(CanChooseTransfer))]        private void SelectTransfer() => SelectedType = TransactionType.Transfer;
-
-    [RelayCommand]
-    private void SelectColor(string color) => Color = string.IsNullOrEmpty(color) ? null : color;
 
     [RelayCommand]
     private void ToggleDetails() => IsDetailsExpanded = !IsDetailsExpanded;
