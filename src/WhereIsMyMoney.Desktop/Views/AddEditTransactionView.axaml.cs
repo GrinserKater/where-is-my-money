@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -11,39 +10,11 @@ namespace WhereIsMyMoney.Desktop.Views;
 
 public partial class AddEditTransactionView : UserControl
 {
-    private Currency?                    _savedCurrency;
-    private AddEditTransactionViewModel? _vm;
+    private Currency? _savedCurrency;
 
     public AddEditTransactionView()
     {
         InitializeComponent();
-        DataContextChanged += OnDataContextChanged;
-    }
-
-    private void OnDataContextChanged(object? sender, EventArgs e)
-    {
-        if (_vm is not null)
-            _vm.PropertyChanged -= OnVmPropertyChanged;
-
-        _vm = DataContext as AddEditTransactionViewModel;
-
-        if (_vm is not null)
-        {
-            TransactionDatePicker.SelectedDate  = _vm.SelectedDate;
-            _vm.PropertyChanged                += OnVmPropertyChanged;
-        }
-    }
-
-    private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(AddEditTransactionViewModel.SelectedDate))
-            TransactionDatePicker.SelectedDate = _vm?.SelectedDate;
-    }
-
-    private void TransactionDatePicker_OnSelectedDateChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_vm is not null)
-            _vm.SelectedDate = TransactionDatePicker.SelectedDate;
     }
 
     private void CurrencyBox_GotFocus(object? sender, RoutedEventArgs e)

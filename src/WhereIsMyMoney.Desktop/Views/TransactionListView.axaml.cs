@@ -11,6 +11,16 @@ public partial class TransactionListView : UserControl
         InitializeComponent();
     }
 
+    /// <summary>Puts the cursor in the search box (Cmd/Ctrl+F) and selects what is typed there.</summary>
+    public bool FocusSearch()
+    {
+        if (!SearchBox.IsEffectivelyVisible || !SearchBox.IsEffectivelyEnabled) return false;
+
+        SearchBox.Focus();
+        SearchBox.SelectAll();
+        return true;
+    }
+
     private void OnMenuButtonClick(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button btn) return;

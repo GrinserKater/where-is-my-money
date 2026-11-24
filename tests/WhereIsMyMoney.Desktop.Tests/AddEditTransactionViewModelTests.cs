@@ -118,50 +118,6 @@ public class AddEditTransactionViewModelTests
         Assert.Equal(local.Minute, vm.TimeMinute);
     }
 
-    [Fact]
-    public void IncrementHour_WrapsFrom23To0()
-    {
-        var vm = CreateNewVm();
-        vm.TimeHour = 23;
-
-        vm.IncrementHourCommand.Execute(null);
-
-        Assert.Equal(0, vm.TimeHour);
-    }
-
-    [Fact]
-    public void DecrementHour_WrapsFrom0To23()
-    {
-        var vm = CreateNewVm();
-        vm.TimeHour = 0;
-
-        vm.DecrementHourCommand.Execute(null);
-
-        Assert.Equal(23, vm.TimeHour);
-    }
-
-    [Fact]
-    public void IncrementMinute_WrapsFrom59To0()
-    {
-        var vm = CreateNewVm();
-        vm.TimeMinute = 59;
-
-        vm.IncrementMinuteCommand.Execute(null);
-
-        Assert.Equal(0, vm.TimeMinute);
-    }
-
-    [Fact]
-    public void DecrementMinute_WrapsFrom0To59()
-    {
-        var vm = CreateNewVm();
-        vm.TimeMinute = 0;
-
-        vm.DecrementMinuteCommand.Execute(null);
-
-        Assert.Equal(59, vm.TimeMinute);
-    }
-
     [Theory]
     [InlineData(2026, 1, 15)]
     [InlineData(2026, 7, 15)]

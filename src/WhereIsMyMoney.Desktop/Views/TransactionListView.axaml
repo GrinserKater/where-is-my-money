@@ -2,6 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
              xmlns:converters="using:Avalonia.Data.Converters"
+             xmlns:controls="using:WhereIsMyMoney.Desktop.Controls"
+             xmlns:views="using:WhereIsMyMoney.Desktop.Views"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -11,7 +13,7 @@
 
     <Panel>
 
-        <Grid RowDefinitions="Auto,*">
+        <Grid RowDefinitions="Auto,Auto,*">
 
             <!-- Header -->
             <Border Grid.Row="0" Padding="28,24,28,20"
@@ -94,8 +96,118 @@
                 </Grid>
             </Border>
 
+            <!-- Search and filters -->
+            <StackPanel Grid.Row="1" Spacing="10"
+                        Margin="28,14,28,6">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                    <TextBox x:Name="SearchBox" Grid.Column="0"
+                             Text="{Binding SearchText, Mode=TwoWay}"
+                             PlaceholderText="Search text, tags or amounts (10..50 for a range)"
+                             Height="38" Padding="4,0"
+                             Background="#1A1A24" BorderBrush="#2E2E3E" BorderThickness="1"
+                             CornerRadius="8" Foreground="#F0F0F5"
+                             VerticalContentAlignment="Center">
+                        <TextBox.InnerLeftContent>
+                            <Path Data="M5.5,1 A4.5,4.5 0 1 0 5.5,10 A4.5,4.5 0 1 0 5.5,1 M9,9 L13,13"
+                                  Stroke="#5A5A6E" StrokeThickness="1.5" StrokeLineCap="Round"
+                                  Width="14" Height="14" Stretch="Uniform"
+                                  Margin="10,0,4,0" VerticalAlignment="Center"/>
+                        </TextBox.InnerLeftContent>
+                    </TextBox>
+
+                    <TextBlock Grid.Column="1" x:Name="ResultCount"
+                               Text="{Binding ResultCountText}"
+                               IsVisible="{Binding ShowResultCount}"
+                               Margin="14,0,0,0" VerticalAlignment="Center"
+                               FontSize="12" Foreground="#7A7A90"/>
+
+                    <Button Grid.Column="2" x:Name="ClearFiltersButton"
+                            Command="{Binding ClearFiltersCommand}"
+                            IsVisible="{Binding IsFiltering}"
+                            Margin="10,0,0,0" Height="38" Padding="12,0"
+                            Background="Transparent" BorderBrush="#3A3A4E" BorderThickness="1"
+                            CornerRadius="8" Cursor="Hand"
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                        <TextBlock Text="Clear" FontSize="12" FontWeight="Medium"
+                                   Foreground="#B8B8CC" VerticalAlignment="Center"/>
+                    </Button>
+
+                    <Button Grid.Column="3" x:Name="FilterToggleButton"
+                            Command="{Binding ToggleFilterPanelCommand}"
+                            Margin="10,0,0,0" Height="38" Padding="12,0"
+                            Background="Transparent" BorderBrush="#3A3265" BorderThickness="1"
+                            CornerRadius="8" Cursor="Hand"
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Path Data="M1,2 L13,2 L8,8 L8,12 L6,13 L6,8 Z"
+                                  Stroke="#7C6AF7" StrokeThickness="1.4" StrokeJoin="Round"
+                                  Width="13" Height="13" Stretch="Uniform"/>
+                            <TextBlock Text="Filters" FontSize="12" FontWeight="Medium"
+                                       Foreground="#7C6AF7" VerticalAlignment="Center"/>
+                            <Border x:Name="FilterBadge"
+                                    IsVisible="{Binding HasActiveFilters}"
+                                    Background="#7C6AF7" CornerRadius="8"
+                                    MinWidth="16" Height="16" Padding="4,0">
+                                <TextBlock Text="{Binding ActiveFilterCount}"
+                                           FontSize="10" FontWeight="Bold" Foreground="#141417"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <Border x:Name="FilterPanel" IsVisible="{Binding IsFilterPanelOpen}"
+                        Background="#1A1A24" BorderBrush="#252530" BorderThickness="1"
+                        CornerRadius="10" Padding="16,14">
+                    <StackPanel Spacing="14">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="TYPE" FontSize="10" FontWeight="Bold"
+                                       Foreground="#5A5A6E" LetterSpacing="0.8"/>
+                            <StackPanel Orientation="Horizontal" Spacing="18">
+                                <CheckBox x:Name="FilterIncomeBox" Content="Income"
+                                          IsChecked="{Binding FilterIncome, Mode=TwoWay}"/>
+                                <CheckBox x:Name="FilterExpenseBox" Content="Expense"
+                                          IsChecked="{Binding FilterExpense, Mode=TwoWay}"/>
+                                <CheckBox x:Name="FilterTransferBox" Content="Transfer"
+                                          IsChecked="{Binding FilterTransfer, Mode=TwoWay}"/>
+                                <CheckBox x:Name="FilterAdjustmentBox" Content="Balance adjustment"
+                                          IsChecked="{Binding FilterBalanceAdjustment, Mode=TwoWay}"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="*,32,*">
+                            <StackPanel Grid.Column="0" Spacing="6">
+                                <TextBlock Text="FROM" FontSize="10" FontWeight="Bold"
+                                           Foreground="#5A5A6E" LetterSpacing="0.8"/>
+                                <views:DateTimeField x:Name="FromField"
+                                                     AllowEmptyTime="True" CanClearDate="True"
+                                                     SelectedDate="{Binding FromDate, Mode=TwoWay}"
+                                                     HasTime="{Binding FromHasTime, Mode=TwoWay}"
+                                                     Hour="{Binding FromHour, Mode=TwoWay}"
+                                                     Minute="{Binding FromMinute, Mode=TwoWay}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="6">
+                                <TextBlock Text="TO" FontSize="10" FontWeight="Bold"
+                                           Foreground="#5A5A6E" LetterSpacing="0.8"/>
+                                <views:DateTimeField x:Name="ToField"
+                                                     AllowEmptyTime="True" CanClearDate="True"
+                                                     SelectedDate="{Binding ToDate, Mode=TwoWay}"
+                                                     HasTime="{Binding ToHasTime, Mode=TwoWay}"
+                                                     Hour="{Binding ToHour, Mode=TwoWay}"
+                                                     Minute="{Binding ToMinute, Mode=TwoWay}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock x:Name="DateRangeHintText"
+                                   Text="{Binding DateRangeHint}"
+                                   IsVisible="{Binding DateRangeHint, Converter={x:Static converters:ObjectConverters.IsNotNull}}"
+                                   FontSize="12" Foreground="#7A7A90"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
             <!-- Content -->
-            <Grid Grid.Row="1">
+            <Grid Grid.Row="2">
 
                 <!-- Empty state -->
                 <StackPanel IsVisible="{Binding IsEmpty}"
@@ -105,6 +217,18 @@
                                FontSize="16" FontWeight="SemiBold" Foreground="#3A3A4E"
                                HorizontalAlignment="Center"/>
                     <TextBlock Text="Add your first transaction to get started"
+                               FontSize="13" Foreground="#2A2A3A"
+                               HorizontalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- Nothing matches the search / filters -->
+                <StackPanel x:Name="NoMatches" IsVisible="{Binding ShowNoMatches}"
+                            HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Spacing="8">
+                    <TextBlock Text="No matching transactions"
+                               FontSize="16" FontWeight="SemiBold" Foreground="#3A3A4E"
+                               HorizontalAlignment="Center"/>
+                    <TextBlock Text="Change the search or clear the filters"
                                FontSize="13" Foreground="#2A2A3A"
                                HorizontalAlignment="Center"/>
                 </StackPanel>
@@ -156,20 +280,19 @@
                                         <StackPanel Grid.Column="1" Spacing="2"
                                                     VerticalAlignment="Center"
                                                     Margin="14,0,12,0">
-                                            <TextBlock x:Name="RowMainText"
+                                            <controls:HighlightedTextBlock x:Name="RowMainText"
+                                                       Parts="{Binding MainParts}"
                                                        FontSize="13.5" FontWeight="Medium"
                                                        Foreground="#B8B8CC"
                                                        TextTrimming="CharacterEllipsis"
-                                                       IsVisible="{Binding HasMainText}">
-                                                <Run Text="{Binding MainLead}"/><Run Text="{Binding MainTrail}" Foreground="#7A7A90"/>
-                                            </TextBlock>
-                                            <TextBlock x:Name="RowDetailText"
-                                                       Text="{Binding DetailLine}"
+                                                       IsVisible="{Binding HasMainText}"/>
+                                            <controls:HighlightedTextBlock x:Name="RowDetailText"
+                                                       Parts="{Binding DetailParts}"
                                                        FontSize="12" Foreground="#7A7A90"
                                                        TextTrimming="CharacterEllipsis"
                                                        IsVisible="{Binding HasDetailLine}"/>
-                                            <TextBlock x:Name="TransferText"
-                                                       Text="{Binding TransferText}"
+                                            <controls:HighlightedTextBlock x:Name="TransferText"
+                                                       Parts="{Binding TransferParts}"
                                                        FontSize="12" Foreground="#7A7A90"
                                                        TextTrimming="CharacterEllipsis"
                                                        IsVisible="{Binding HasTransferText}"/>
@@ -178,7 +301,8 @@
                                         <!-- Amount + menu button -->
                                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8"
                                                     HorizontalAlignment="Right" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding AmountDisplay}"
+                                            <controls:HighlightedTextBlock x:Name="RowAmountText"
+                                                       Parts="{Binding AmountParts}"
                                                        FontSize="13.5" FontWeight="SemiBold"
                                                        Foreground="{Binding AmountColor}"
                                                        VerticalAlignment="Center"/>
