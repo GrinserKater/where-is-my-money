@@ -821,11 +821,6 @@ public partial class AddEditTransactionViewModel : ViewModelBase
         return (true, id);
     }
 
-    [RelayCommand] private void IncrementHour()   => TimeHour   = TimeHour   >= 23 ? 0  : TimeHour   + 1;
-    [RelayCommand] private void DecrementHour()   => TimeHour   = TimeHour   <= 0  ? 23 : TimeHour   - 1;
-    [RelayCommand] private void IncrementMinute() => TimeMinute = TimeMinute >= 59 ? 0  : TimeMinute + 1;
-    [RelayCommand] private void DecrementMinute() => TimeMinute = TimeMinute <= 0  ? 59 : TimeMinute - 1;
-
     [RelayCommand]
     private void Cancel() => _onClose();
 }

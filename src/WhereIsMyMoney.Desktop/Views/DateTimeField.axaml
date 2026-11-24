@@ -1,0 +1,108 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             x:Class="WhereIsMyMoney.Desktop.Views.DateTimeField">
+
+    <!-- A date (calendar) with a 24h time (hour and minute with arrows); the time may be left unset (shown as dashes). -->
+    <Grid x:Name="LayoutGrid" RowDefinitions="Auto,Auto,Auto">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="12"/>
+            <ColumnDefinition Width="52"/>
+            <ColumnDefinition Width="10"/>
+            <ColumnDefinition Width="52"/>
+            <ColumnDefinition Width="0"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Row 0: up arrows -->
+        <Button x:Name="HourUpButton" Grid.Column="2" Grid.Row="0"
+                Click="HourUp_Click"
+                Width="52" Height="18" Padding="0"
+                Background="Transparent" BorderThickness="0"
+                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                Cursor="Hand">
+            <Path Data="M2,6 L9,1 L16,6" Stroke="#5A5A70" StrokeThickness="1.5"
+                  StrokeLineCap="Round" Fill="Transparent"
+                  Width="16" Height="7" Stretch="Uniform"/>
+        </Button>
+        <Button x:Name="MinuteUpButton" Grid.Column="4" Grid.Row="0"
+                Click="MinuteUp_Click"
+                Width="52" Height="18" Padding="0"
+                Background="Transparent" BorderThickness="0"
+                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                Cursor="Hand">
+            <Path Data="M2,6 L9,1 L16,6" Stroke="#5A5A70" StrokeThickness="1.5"
+                  StrokeLineCap="Round" Fill="Transparent"
+                  Width="16" Height="7" Stretch="Uniform"/>
+        </Button>
+
+        <!-- Row 1: date picker, hour : minute (MinWidth 0: the theme gives a number box a minimum width of 64, wider than these 52) -->
+        <CalendarDatePicker x:Name="DatePicker" Grid.Column="0" Grid.Row="1"
+                            SelectedDateFormat="Custom"
+                            CustomDateFormatString="dd.MM.yyyy"
+                            FirstDayOfWeek="Monday"
+                            SelectedDateChanged="DatePicker_SelectedDateChanged"
+                            HorizontalAlignment="Stretch"
+                            Height="40"
+                            Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                            CornerRadius="8" Foreground="#F0F0F5"/>
+        <NumericUpDown x:Name="HourBox" Grid.Column="2" Grid.Row="1"
+                       Minimum="0" Maximum="23" PlaceholderText="--"
+                       ValueChanged="HourBox_ValueChanged"
+                       FormatString="00" Width="52" MinWidth="0" Height="40"
+                       Padding="0" ShowButtonSpinner="False"
+                       HorizontalContentAlignment="Center"
+                       VerticalContentAlignment="Center"
+                       Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                       CornerRadius="8" Foreground="#F0F0F5" Increment="1"/>
+        <TextBlock Grid.Column="3" Grid.Row="1"
+                   Text=":" Foreground="#4A4A5E" FontSize="18" FontWeight="Bold"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <NumericUpDown x:Name="MinuteBox" Grid.Column="4" Grid.Row="1"
+                       Minimum="0" Maximum="59" PlaceholderText="--"
+                       ValueChanged="MinuteBox_ValueChanged"
+                       FormatString="00" Width="52" MinWidth="0" Height="40"
+                       Padding="0" ShowButtonSpinner="False"
+                       HorizontalContentAlignment="Center"
+                       VerticalContentAlignment="Center"
+                       Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                       CornerRadius="8" Foreground="#F0F0F5" Increment="1"/>
+        <!-- One clear button in a column of its own that is reserved from the start, so that nothing moves when it appears. -->
+        <Button x:Name="ClearButton" Grid.Column="5" Grid.Row="1"
+                Click="Clear_Click"
+                Width="26" Height="26" Padding="0" CornerRadius="6"
+                Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                Background="Transparent" BorderThickness="0" Cursor="Hand"
+                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                ToolTip.Tip="Clear the date and the time">
+            <Path Width="9" Height="9" Stretch="Uniform"
+                  Stroke="#7A7A90" StrokeThickness="1.6" StrokeLineCap="Round"
+                  Data="M1,1 L8,8 M8,1 L1,8"/>
+        </Button>
+
+        <!-- Row 2: down arrows -->
+        <Button x:Name="HourDownButton" Grid.Column="2" Grid.Row="2"
+                Click="HourDown_Click"
+                Width="52" Height="18" Padding="0"
+                Background="Transparent" BorderThickness="0"
+                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                Cursor="Hand">
+            <Path Data="M2,1 L9,6 L16,1" Stroke="#5A5A70" StrokeThickness="1.5"
+                  StrokeLineCap="Round" Fill="Transparent"
+                  Width="16" Height="7" Stretch="Uniform"/>
+        </Button>
+        <Button x:Name="MinuteDownButton" Grid.Column="4" Grid.Row="2"
+                Click="MinuteDown_Click"
+                Width="52" Height="18" Padding="0"
+                Background="Transparent" BorderThickness="0"
+                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                Cursor="Hand">
+            <Path Data="M2,1 L9,6 L16,1" Stroke="#5A5A70" StrokeThickness="1.5"
+                  StrokeLineCap="Round" Fill="Transparent"
+                  Width="16" Height="7" Stretch="Uniform"/>
+        </Button>
+    </Grid>
+
+</UserControl>

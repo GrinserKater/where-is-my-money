@@ -241,7 +241,7 @@ public class TransactionListRowTextTests
         Assert.Equal(Color.Parse("#7A7A90"), Assert.IsAssignableFrom<ISolidColorBrush>(runs[1].Foreground).Color);
         Assert.Equal(Color.Parse("#B8B8CC"), Assert.IsAssignableFrom<ISolidColorBrush>(runs[0].Foreground).Color);   // the lead keeps the colour of the block
         var detail = Assert.Single(NamedBlocks(view, "RowDetailText"));
-        Assert.Equal("weekly shopping", detail.Text);
+        Assert.Equal("weekly shopping", RunsOf(detail));
     });
 
     [Fact]

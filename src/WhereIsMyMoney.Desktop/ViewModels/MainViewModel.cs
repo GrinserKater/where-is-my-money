@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WhereIsMyMoney.Core.Agents;
 using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Desktop.Search;
 using WhereIsMyMoney.Desktop.Services;
 
 namespace WhereIsMyMoney.Desktop.ViewModels;
@@ -26,6 +27,7 @@ public partial class MainViewModel(
 
     private IReadOnlyList<Currency>     _availableCurrencies = [];
     private IReadOnlyList<AccountGroup> _availableGroups     = [];
+    private TransactionFilterState?     _filterState;
 
     private readonly UiPreferencesStore _uiPrefsStore = new();
 
@@ -158,6 +160,9 @@ public partial class MainViewModel(
     {
         ActiveOverlay = null;
         SelectedAccount = account;
+        // The search and the filters stay while another account is opened.
+        if (CurrentPage is TransactionListViewModel previous)
+            _filterState = previous.CaptureFilterState();
         var page = new TransactionListViewModel(
             account.Id, account.Name, account.CurrencyCode,
             account.InitialBalance, account.IsArchived,
@@ -174,6 +179,8 @@ public partial class MainViewModel(
             tagAgent: _tagAgent,
             accountNameOf: AccountNameOf,
             accountsProvider: AccountPickers);
+        if (_filterState is not null)
+            page.RestoreFilterState(_filterState);
         CurrentPage = page;
         await page.LoadAsync();
     }

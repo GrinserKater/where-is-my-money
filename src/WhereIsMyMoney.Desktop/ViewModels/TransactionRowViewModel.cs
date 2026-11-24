@@ -1,9 +1,11 @@
 using System.Windows.Input;
+using CommunityToolkit.Mvvm.ComponentModel;
 using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Desktop.Search;
 
 namespace WhereIsMyMoney.Desktop.ViewModels;
 
-public class TransactionRowViewModel : ViewModelBase
+public partial class TransactionRowViewModel : ViewModelBase
 {
     public Guid        Id                  { get; }
     public Transaction OriginalTransaction { get; }
@@ -45,9 +47,30 @@ public class TransactionRowViewModel : ViewModelBase
     public ICommand? EditCommand   { get; set; }
     public ICommand? DeleteCommand { get; set; }
 
+    /// <summary>What the search looks at in this transaction.</summary>
+    public TransactionSearchData SearchData { get; }
+
+    // The texts of the row as pieces, with what the user searched for marked (see ApplyHighlight).
+    [ObservableProperty] public partial IReadOnlyList<TextPart> MainParts     { get; set; } = [];
+    [ObservableProperty] public partial IReadOnlyList<TextPart> DetailParts   { get; set; } = [];
+    [ObservableProperty] public partial IReadOnlyList<TextPart> TransferParts { get; set; } = [];
+    [ObservableProperty] public partial IReadOnlyList<TextPart> AmountParts   { get; set; } = [];
+
+    /// <summary>Marks the words of the search in the texts of the row, and the amount when a number or a range matched it.</summary>
+    public void ApplyHighlight(SearchQuery query, bool amountMatches)
+    {
+        var words = query.HighlightWords;
+
+        MainParts     = [.. TextHighlighter.Split(MainLead ?? string.Empty, words),
+                         .. TextHighlighter.Split(MainTrail ?? string.Empty, words, dimmed: true)];
+        DetailParts   = TextHighlighter.Split(DetailLine ?? string.Empty, words);
+        TransferParts = TextHighlighter.Split(TransferText ?? string.Empty, words);
+        AmountParts   = [new TextPart(AmountDisplay, IsMatch: amountMatches)];
+    }
+
     public TransactionRowViewModel(
         Transaction tx, string accountCurrencyCode, string? counterpartAccountName = null,
-        string? categoryPath = null, string? counterpartyName = null)
+        string? categoryPath = null, string? counterpartyName = null, IReadOnlyList<string>? tagNames = null)
     {
         Id                  = tx.Id;
         OriginalTransaction = tx;
@@ -72,6 +95,16 @@ public class TransactionRowViewModel : ViewModelBase
         TypeLabel      = LabelFor(tx.Type);
         TypeColor      = ColorFor(tx.Type);
         TypeBackground = tx.IsDebit ? ChipBackgroundDebit : ChipBackgroundCredit;
+
+        SearchData = new TransactionSearchData(
+            new[] { tx.Description, tx.Note, categoryPath, counterpartyName, counterpartAccountName }
+                .Concat(tagNames ?? [])
+                .Where(t => !string.IsNullOrWhiteSpace(t))
+                .Select(t => t!)
+                .ToList(),
+            new[] { Math.Abs(tx.ConvertedAmount), Math.Abs(tx.Amount) }.Distinct().ToList());
+
+        ApplyHighlight(SearchQuery.Empty, amountMatches: false);
     }
 
     private const string ChipBackgroundDebit  = "#4CAF5022";
