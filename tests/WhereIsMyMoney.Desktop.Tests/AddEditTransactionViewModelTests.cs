@@ -75,27 +75,6 @@ public class AddEditTransactionViewModelTests
         Assert.True(vm.SaveCommand.CanExecute(null));
     }
 
-    private static readonly TimeZoneInfo Zurich = TimeZoneInfo.FindSystemTimeZoneById("Europe/Zurich");
-
-    [Theory]
-    [InlineData(2026, 1, 15, 1)]
-    [InlineData(2026, 7, 15, 2)]
-    public void ComposeTransactionDate_UsesOffsetValidOnThatDate(int year, int month, int day, int expectedOffsetHours)
-    {
-        var result = AddEditTransactionViewModel.ComposeTransactionDate(new DateTime(year, month, day), 10, 30, Zurich);
-
-        Assert.Equal(TimeSpan.FromHours(expectedOffsetHours), result.Offset);
-        Assert.Equal(new DateTime(year, month, day, 10, 30, 0), result.DateTime);
-    }
-
-    [Fact]
-    public void ComposeTransactionDate_IgnoresTimeOfDayOfSelectedDate()
-    {
-        var result = AddEditTransactionViewModel.ComposeTransactionDate(new DateTime(2026, 7, 15, 23, 59, 59), 8, 5, Zurich);
-
-        Assert.Equal(new DateTime(2026, 7, 15, 8, 5, 0), result.DateTime);
-    }
-
     [Fact]
     public void NewVm_DefaultsTime_ToCurrentLocalTime()
     {
@@ -138,6 +117,57 @@ public class AddEditTransactionViewModelTests
         var expectedLocal = new DateTime(year, month, day, 10, 30, 0);
         Assert.Equal(TimeZoneInfo.Local.GetUtcOffset(expectedLocal), saved.TransactionDate.Offset);
         Assert.Equal(expectedLocal, saved.TransactionDate.DateTime);
+    }
+
+    [Fact]
+    public async Task Edit_KeepsTheImportInfo_OfAnImportedTransaction()
+    {
+        var importedAt   = new DateTimeOffset(2026, 11, 24, 18, 5, 0, TimeSpan.Zero);
+        var transactions = new FakeTransactionAgent();
+        var tx = BuildTransaction() with { IsImported = true, ImportedAt = importedAt };
+        var vm = new AddEditTransactionViewModel(
+            tx.AccountId, "EUR", () => { }, transactions, new FakeCurrencyAgent([Eur]), editTransaction: tx);
+        await vm.LoadAsync();
+        vm.AmountText = "123.00";
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        var saved = Assert.Single(transactions.Updated);
+        Assert.True(saved.IsImported);
+        Assert.Equal(importedAt, saved.ImportedAt);
+    }
+
+    [Fact]
+    public async Task Edit_LeavesATypedTransaction_NotImported()
+    {
+        var transactions = new FakeTransactionAgent();
+        var tx = BuildTransaction();
+        var vm = new AddEditTransactionViewModel(
+            tx.AccountId, "EUR", () => { }, transactions, new FakeCurrencyAgent([Eur]), editTransaction: tx);
+        await vm.LoadAsync();
+        vm.AmountText = "123.00";
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        var saved = Assert.Single(transactions.Updated);
+        Assert.False(saved.IsImported);
+        Assert.Null(saved.ImportedAt);
+    }
+
+    [Fact]
+    public async Task NewTransaction_IsNotImported()
+    {
+        var transactions = new FakeTransactionAgent();
+        var vm = new AddEditTransactionViewModel(
+            Guid.NewGuid(), "EUR", () => { }, transactions, new FakeCurrencyAgent([Eur]));
+        await vm.LoadAsync();
+        vm.AmountText = "10.00";
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        var saved = Assert.Single(transactions.Added);
+        Assert.False(saved.IsImported);
+        Assert.Null(saved.ImportedAt);
     }
 
     private static Category Cat(string name, Guid? parentId = null, bool archived = false) => new()

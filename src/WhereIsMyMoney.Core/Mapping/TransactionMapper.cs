@@ -32,6 +32,8 @@ public static class TransactionMapper
             ApplyAtTransactionDate = entity.ApplyAtTransactionDate,
             CreatedAt              = entity.CreatedAt,
             UpdatedAt              = entity.UpdatedAt,
+            IsImported             = entity.IsImported,
+            ImportedAt             = entity.ImportedAt,
         };
     }
 
@@ -64,6 +66,8 @@ public static class TransactionMapper
             ApplyAtTransactionDate = model.ApplyAtTransactionDate,
             CreatedAt              = model.CreatedAt,
             UpdatedAt              = model.UpdatedAt,
+            IsImported             = model.IsImported,
+            ImportedAt             = model.ImportedAt,
         };
     }
 }

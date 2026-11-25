@@ -2,6 +2,9 @@ namespace WhereIsMyMoney.Persistence.Entities;
 
 public class TransactionEntity
 {
+    public const int DescriptionMaxLength = 512;
+    public const int NoteMaxLength        = 2048;
+
     public Guid           Id                     { get; set; }
     public Guid           AccountId              { get; set; }
     public string         Type                   { get; set; } = string.Empty;
@@ -24,6 +27,8 @@ public class TransactionEntity
     public bool           ApplyAtTransactionDate { get; set; }
     public DateTimeOffset CreatedAt              { get; set; }
     public DateTimeOffset UpdatedAt              { get; set; }
+    public bool           IsImported             { get; set; }
+    public DateTimeOffset? ImportedAt            { get; set; }
 
     public AccountEntity   Account  { get; set; } = null!;
     public CurrencyEntity  Currency { get; set; } = null!;

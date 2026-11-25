@@ -121,6 +121,59 @@ public class TransactionAgentTests : IDisposable
     }
 
     [Fact]
+    public async Task AddAsync_StoresTheImportInfo_AndItIsFetchedBack()
+    {
+        var importedAt = new DateTimeOffset(2026, 11, 24, 18, 5, 0, TimeSpan.Zero);
+        var tx         = BuildTransaction() with { IsImported = true, ImportedAt = importedAt };
+        await _agent.AddAsync(tx);
+        _context.ChangeTracker.Clear();
+
+        var fetched = (await _agent.FetchByIdAsync(tx.Id)).Value!;
+
+        Assert.True(fetched.IsImported);
+        Assert.Equal(importedAt, fetched.ImportedAt);
+    }
+
+    [Fact]
+    public async Task AddAsync_LeavesATransaction_NotImportedByDefault()
+    {
+        var tx = BuildTransaction();
+        await _agent.AddAsync(tx);
+        _context.ChangeTracker.Clear();
+
+        var fetched = (await _agent.FetchByIdAsync(tx.Id)).Value!;
+
+        Assert.False(fetched.IsImported);
+        Assert.Null(fetched.ImportedAt);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_KeepsTheImportInfo()
+    {
+        var importedAt = new DateTimeOffset(2026, 11, 24, 18, 5, 0, TimeSpan.Zero);
+        var tx         = BuildTransaction() with { IsImported = true, ImportedAt = importedAt };
+        await _agent.AddAsync(tx);
+        _context.ChangeTracker.Clear();
+
+        await _agent.UpdateAsync(tx with { Description = "Updated" });
+        _context.ChangeTracker.Clear();
+
+        var fetched = (await _agent.FetchByIdAsync(tx.Id)).Value!;
+        Assert.True(fetched.IsImported);
+        Assert.Equal(importedAt, fetched.ImportedAt);
+    }
+
+    [Fact]
+    public void TheFieldLimits_AreTheOnesOfTheDatabase()
+    {
+        Assert.Equal(512, Transaction.MaxDescriptionLength);
+        Assert.Equal(2048, Transaction.MaxNoteLength);
+        Assert.Equal(128, Category.MaxNameLength);
+        Assert.Equal(128, Counterparty.MaxNameLength);
+        Assert.Equal(25, Tag.MaxNameLength);
+    }
+
+    [Fact]
     public async Task FetchByIdAsync_ReturnsNull_WhenNotExists()
     {
         var result = await _agent.FetchByIdAsync(Guid.NewGuid());

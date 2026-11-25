@@ -35,6 +35,8 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     private          TransactionType   _typeBeforeTransfer = TransactionType.Expense;
     private readonly TransactionType   _editType;
     private readonly DateTimeOffset    _originalCreatedAt;
+    private readonly bool              _editIsImported;
+    private readonly DateTimeOffset?   _editImportedAt;
     private readonly DateTime          _defaultDate;
     private          int               _originalHash;
     private          IReadOnlyList<CounterpartyPickerItem> _payeeItems = [];
@@ -256,6 +258,8 @@ public partial class AddEditTransactionViewModel : ViewModelBase
         _editCounterpartyId  = editTransaction?.CounterpartyId;
         _editType            = editTransaction?.Type ?? TransactionType.Expense;
         _originalCreatedAt   = editTransaction?.CreatedAt ?? DateTimeOffset.UtcNow;
+        _editIsImported      = editTransaction?.IsImported ?? false;
+        _editImportedAt      = editTransaction?.ImportedAt;
 
         var now = DateTimeOffset.Now;
 
@@ -637,12 +641,6 @@ public partial class AddEditTransactionViewModel : ViewModelBase
         && SourceAccount.Id != TargetAccount.Id
         && (!HasTwoAmounts || (ExchangeRate > 0 && AmountOrZero(TargetAmountText) > 0));
 
-    public static DateTimeOffset ComposeTransactionDate(DateTime date, int hour, int minute, TimeZoneInfo zone)
-    {
-        var local = new DateTime(date.Year, date.Month, date.Day, hour, minute, 0, DateTimeKind.Unspecified);
-        return new DateTimeOffset(local, zone.GetUtcOffset(local));
-    }
-
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
     {
@@ -653,7 +651,7 @@ public partial class AddEditTransactionViewModel : ViewModelBase
         DateTimeOffset transactionDate;
         try
         {
-            transactionDate = ComposeTransactionDate(SelectedDate!.Value, TimeHour, TimeMinute, TimeZoneInfo.Local);
+            transactionDate = TransactionTime.Compose(SelectedDate!.Value, TimeHour, TimeMinute, TimeZoneInfo.Local);
         }
         catch
         {
@@ -727,6 +725,8 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             TransactionDate     = transactionDate,
             CreatedAt           = _originalCreatedAt,
             UpdatedAt           = DateTimeOffset.UtcNow,
+            IsImported          = _editIsImported,
+            ImportedAt          = _editImportedAt,
         };
 
         var result = _editId.HasValue

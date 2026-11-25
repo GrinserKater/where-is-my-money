@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Interactivity;
 using CommunityToolkit.Mvvm.Input;
+using WhereIsMyMoney.Core.Models;
 using WhereIsMyMoney.Desktop.ViewModels;
 
 namespace WhereIsMyMoney.Desktop.Views;

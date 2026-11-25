@@ -1,8 +1,12 @@
+using WhereIsMyMoney.Persistence.Entities;
+
 namespace WhereIsMyMoney.Core.Models;
 
 public record Transaction
 {
-    public const int MaxTags = 5;
+    public const int MaxTags              = 5;
+    public const int MaxDescriptionLength = TransactionEntity.DescriptionMaxLength;
+    public const int MaxNoteLength        = TransactionEntity.NoteMaxLength;
 
     public static readonly Transaction Empty = new();
 
@@ -29,4 +33,7 @@ public record Transaction
     public bool            ApplyAtTransactionDate { get; init; }
     public DateTimeOffset  CreatedAt              { get; init; }
     public DateTimeOffset  UpdatedAt              { get; init; }
+    /// <summary>Internal: set only by the import; never edited by the user.</summary>
+    public bool            IsImported             { get; init; }
+    public DateTimeOffset? ImportedAt             { get; init; }
 }

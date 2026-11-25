@@ -226,10 +226,16 @@ namespace WhereIsMyMoney.Persistence.Migrations
                     b.Property<decimal>("ExchangeRate")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTimeOffset?>("ImportedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsDebit")
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsEdited")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsImported")
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsScheduled")

@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Media;
+using WhereIsMyMoney.Core.Models;
 using WhereIsMyMoney.Desktop;
 
 namespace WhereIsMyMoney.Desktop.Tests;

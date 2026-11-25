@@ -16,8 +16,8 @@ public class TransactionConfiguration : IEntityTypeConfiguration<TransactionEnti
         builder.Property(t => t.ConvertedAmount).HasColumnType("TEXT");
         builder.Property(t => t.ExchangeRate).HasColumnType("TEXT");
         builder.Property(t => t.AccountCurrencyCode).HasMaxLength(3).IsRequired();
-        builder.Property(t => t.Description).HasMaxLength(512);
-        builder.Property(t => t.Note).HasMaxLength(2048);
+        builder.Property(t => t.Description).HasMaxLength(TransactionEntity.DescriptionMaxLength);
+        builder.Property(t => t.Note).HasMaxLength(TransactionEntity.NoteMaxLength);
         builder.Property(t => t.Color).HasMaxLength(7);
         builder.HasOne(t => t.Account)
                .WithMany()

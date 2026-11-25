@@ -1,7 +1,11 @@
+using WhereIsMyMoney.Persistence.Entities;
+
 namespace WhereIsMyMoney.Core.Models;
 
 public record Category
 {
+    public const int MaxNameLength = CategoryEntity.MaxNameLength;
+
     public static readonly Category Empty = new();
 
     public Guid   Id       { get; init; }
