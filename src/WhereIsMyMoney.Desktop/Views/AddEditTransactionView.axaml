@@ -172,7 +172,7 @@
                                            Foreground="#7C6AF7" VerticalAlignment="Center"/>
                             </StackPanel>
                             <TextBox x:Name="TransferRateBox"
-                                     Text="{Binding ExchangeRate, StringFormat='{}{0:F4}'}"
+                                     Text="{Binding ExchangeRate, StringFormat='{}{0:0.0000########################}'}"
                                      Height="40" Padding="12,0"
                                      VerticalContentAlignment="Center"
                                      Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
@@ -235,7 +235,7 @@
                     <StackPanel Grid.Column="1" Spacing="5">
                         <TextBlock Text="EXCHANGE RATE" FontSize="11" FontWeight="Bold"
                                    Foreground="#7A7A90" LetterSpacing="0.8"/>
-                        <TextBox Text="{Binding ExchangeRate, StringFormat='{}{0:F4}'}"
+                        <TextBox Text="{Binding ExchangeRate, StringFormat='{}{0:0.0000########################}'}"
                                  IsEnabled="{Binding IsExchangeRateEnabled}"
                                  Opacity="{Binding ExchangeRateOpacity}"
                                  Height="40" Padding="12,0"
