@@ -13,11 +13,7 @@ namespace WhereIsMyMoney.Desktop.Tests;
 /// <summary>The application name and version, and the "About" popup.</summary>
 public class AboutTests
 {
-    private static MainViewModel CreateMain(TestDatabase db) => new(
-        new AccountAgent(new AccountRepository(db.Context)),
-        new AccountGroupAgent(new AccountGroupRepository(db.Context)),
-        new CurrencyAgent(new CurrencyRepository(db.Context)),
-        db.Transactions, db.Categories, db.Counterparties, db.Tags);
+    private static MainViewModel CreateMain(TestDatabase db) => db.CreateMainViewModel();
 
     private static List<TextBlock> VisibleTexts(Control root) =>
         root.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).ToList();

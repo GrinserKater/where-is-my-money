@@ -483,6 +483,16 @@ public partial class TransactionListViewModel : ViewModelBase
         _ = CloseOverlayAsync();
     }
 
+    /// <summary>
+    /// Reloads after an import has added transactions: the search and the filters start over, as after adding a
+    /// transaction by hand, and the balances are brought up to date.
+    /// </summary>
+    public async Task ReloadAfterImportAsync()
+    {
+        await LoadAfterAddAsync();
+        await NotifyDataChangedAsync();
+    }
+
     private async Task CloseOverlayAsync()
     {
         await LoadAfterAddAsync();

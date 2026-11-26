@@ -21,6 +21,8 @@ public partial class AccountRowViewModel : ViewModelBase
 
     /// <summary>Opens the new-transaction dialog for this account; null for archived accounts.</summary>
     public ICommand? AddTransactionCommand { get; set; }
+    /// <summary>Starts the import of transactions from a JSON file into this account; null for archived accounts.</summary>
+    public ICommand? ImportTransactionsCommand { get; set; }
     public ICommand? EditCommand      { get; set; }
     public ICommand? DeleteCommand    { get; set; }
     public ICommand? HideCommand      { get; set; }

@@ -160,8 +160,12 @@ public class TransactionImportAgentTests : IDisposable
 
     private void Break(string table)
     {
-        _context.Database.ExecuteSqlRaw("PRAGMA foreign_keys = OFF");
-        _context.Database.ExecuteSqlRaw($"DROP TABLE \"{table}\"");
+        foreach (var sql in new[] { "PRAGMA foreign_keys = OFF", $"DROP TABLE \"{table}\"" })
+        {
+            using var command = _connection.CreateCommand();
+            command.CommandText = sql;
+            command.ExecuteNonQuery();
+        }
         _context.ChangeTracker.Clear();
     }
 

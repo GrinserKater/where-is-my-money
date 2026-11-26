@@ -178,6 +178,9 @@
                                                             <MenuItem Header="Add transaction…"
                                                                       Command="{Binding AddTransactionCommand}"
                                                                       IsVisible="{Binding AddTransactionCommand, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
+                                                            <MenuItem Header="Import transactions from JSON…"
+                                                                      Command="{Binding ImportTransactionsCommand}"
+                                                                      IsVisible="{Binding ImportTransactionsCommand, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
                                                             <Separator/>
                                                             <MenuItem Header="Edit account…"
                                                                       Command="{Binding EditCommand}"/>
@@ -340,6 +343,9 @@
                                             <MenuItem Header="Add transaction…"
                                                       Command="{Binding AddTransactionCommand}"
                                                       IsVisible="{Binding AddTransactionCommand, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
+                                            <MenuItem Header="Import transactions from JSON…"
+                                                      Command="{Binding ImportTransactionsCommand}"
+                                                      IsVisible="{Binding ImportTransactionsCommand, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
                                             <Separator/>
                                             <MenuItem Header="Edit account…"
                                                       Command="{Binding EditCommand}"/>

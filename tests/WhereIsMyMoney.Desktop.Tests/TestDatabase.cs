@@ -2,6 +2,8 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using WhereIsMyMoney.Core.Agents;
 using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Desktop.Services;
+using WhereIsMyMoney.Desktop.ViewModels;
 using WhereIsMyMoney.Persistence;
 using WhereIsMyMoney.Persistence.Entities;
 using WhereIsMyMoney.Persistence.Repositories;
@@ -20,6 +22,7 @@ internal sealed class TestDatabase : IDisposable
     public ICategoryAgent      Categories     { get; }
     public ICounterpartyAgent  Counterparties { get; }
     public ITagAgent           Tags           { get; }
+    public ITransactionImportAgent Import     { get; }
 
     public TestDatabase()
     {
@@ -34,6 +37,11 @@ internal sealed class TestDatabase : IDisposable
         Categories     = new CategoryAgent(new CategoryRepository(Context), Transactions);
         Counterparties = new CounterpartyAgent(new CounterpartyRepository(Context), Transactions);
         Tags           = new TagAgent(new TagRepository(Context), Transactions);
+        Import         = new TransactionImportAgent(
+            new TransactionImportRepository(Context),
+            new AccountAgent(new AccountRepository(Context)),
+            new CurrencyAgent(new CurrencyRepository(Context)),
+            Categories, Counterparties, Tags);
 
         Context.AddRange(
             new CurrencyEntity { Code = "EUR", Name = "Euro", Symbol = "€" },
@@ -42,6 +50,13 @@ internal sealed class TestDatabase : IDisposable
         Context.SaveChanges();
         Context.ChangeTracker.Clear();
     }
+
+    /// <summary>The main view model on this database; the file picker answers what the test says (nothing by default).</summary>
+    public MainViewModel CreateMainViewModel(IFilePicker? picker = null, ITransactionImportAgent? import = null) => new(
+        new AccountAgent(new AccountRepository(Context)),
+        new AccountGroupAgent(new AccountGroupRepository(Context)),
+        new CurrencyAgent(new CurrencyRepository(Context)),
+        Transactions, Categories, Counterparties, Tags, import ?? Import, picker ?? new FakeFilePicker());
 
     public async Task<Counterparty> AddCounterpartyAsync(string name, CounterpartyKind kind = CounterpartyKind.Payee, bool isArchived = false)
     {

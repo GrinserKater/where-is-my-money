@@ -537,11 +537,7 @@ public class TransactionListFilterTests
 
     // ── Switching the account ───────────────────────────────────────────────────
 
-    private static MainViewModel CreateMain(TestDatabase db) => new(
-        new AccountAgent(new AccountRepository(db.Context)),
-        new AccountGroupAgent(new AccountGroupRepository(db.Context)),
-        new CurrencyAgent(new CurrencyRepository(db.Context)),
-        db.Transactions, db.Categories, db.Counterparties, db.Tags);
+    private static MainViewModel CreateMain(TestDatabase db) => db.CreateMainViewModel();
 
     private static AccountRowViewModel RowOf(MainViewModel main, Guid id) =>
         main.Groups.SelectMany(g => g.Accounts).First(a => a.Id == id);
@@ -883,11 +879,7 @@ public class TransactionListFilterTests
 
     private static async Task<(MainWindow Window, MainViewModel Vm)> ShowMainAsync(TestDatabase db)
     {
-        var vm = new MainViewModel(
-            new AccountAgent(new AccountRepository(db.Context)),
-            new AccountGroupAgent(new AccountGroupRepository(db.Context)),
-            new CurrencyAgent(new CurrencyRepository(db.Context)),
-            db.Transactions, db.Categories, db.Counterparties, db.Tags);
+        var vm = db.CreateMainViewModel();
         await vm.LoadAsync();
         var window = new MainWindow { DataContext = vm };
         window.DataTemplates.Add(new ViewLocator());   // the test application has none of the real one's data templates

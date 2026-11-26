@@ -1,4 +1,5 @@
 using WhereIsMyMoney.Core.Agents;
+using WhereIsMyMoney.Core.Import;
 using WhereIsMyMoney.Core.Models;
 using WhereIsMyMoney.Shared.Results;
 
@@ -145,4 +146,35 @@ internal sealed class FakeTransactionAgent : ITransactionAgent
     public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCounterpartyAsync() => throw new NotImplementedException();
     public Task<Result<int>> CountByTagAsync(Guid tagId) => throw new NotImplementedException();
     public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByTagAsync() => throw new NotImplementedException();
+}
+
+/// <summary>Answers a file picker with the file the test chose (null: the user cancels).</summary>
+internal sealed class FakeFilePicker : WhereIsMyMoney.Desktop.Services.IFilePicker
+{
+    public WhereIsMyMoney.Desktop.Services.PickedFile? File { get; set; }
+    public int Calls { get; private set; }
+
+    public Task<WhereIsMyMoney.Desktop.Services.PickedFile?> PickJsonFileAsync()
+    {
+        Calls++;
+        return Task.FromResult(File);
+    }
+}
+
+/// <summary>An import agent that does what the test tells it to (by default: every import succeeds).</summary>
+internal sealed class FakeImportAgent : ITransactionImportAgent
+{
+    public List<ImportPlan> Imported { get; } = [];
+
+    public Func<ImportPlan, Task<Result<int>>>? OnImport  { get; set; }
+    public Func<Guid, string, Result<ImportPlan>>? OnPrepare { get; set; }
+
+    public Task<Result<ImportPlan>> PrepareAsync(Guid accountId, string json) =>
+        Task.FromResult(OnPrepare?.Invoke(accountId, json) ?? throw new NotImplementedException());
+
+    public Task<Result<int>> ImportAsync(ImportPlan plan)
+    {
+        Imported.Add(plan);
+        return OnImport?.Invoke(plan) ?? Task.FromResult(Result<int>.Success(plan.Transactions.Count));
+    }
 }
