@@ -442,6 +442,33 @@ public class ImportTransactionsFlowTests
     });
 
     [Fact]
+    public Task TheImportedRow_IsMarked_AndStaysMarkedWithTheSameDateAfterAnEdit() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        var (vm, picker, main, _) = await OpenAsync(db);
+        picker.File = Picked(Row());
+        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        await PreviewOf(vm).ImportCommand.ExecuteAsync(null);
+        PreviewOf(vm).CloseCommand.Execute(null);
+        var page = Assert.IsType<TransactionListViewModel>(vm.CurrentPage);
+        var row  = Assert.Single(page.Transactions);
+        Assert.True(row.IsImported);
+        var tooltip = row.ImportedTooltip;
+        Assert.StartsWith("Imported on ", tooltip);
+
+        await page.RequestEditTransactionCommand.ExecuteAsync(row);
+        var dialog = Assert.IsType<AddEditTransactionViewModel>(vm.ActiveOverlay);
+        dialog.Description = "changed after the import";
+        await dialog.SaveCommand.ExecuteAsync(null);
+
+        var edited = Assert.Single(page.Transactions);
+        Assert.Equal("changed after the import", edited.Description);
+        Assert.True(edited.IsEdited);
+        Assert.True(edited.IsImported);
+        Assert.Equal(tooltip, edited.ImportedTooltip);
+    });
+
+    [Fact]
     public Task ImportingTwice_AddsTheTransactionsTwice_ThereIsNoCheckForDuplicates() => UiTest.Run(async () =>
     {
         using var db = new TestDatabase();
