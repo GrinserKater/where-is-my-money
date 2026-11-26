@@ -20,6 +20,7 @@ public static class PersistenceServiceCollectionExtensions
             services.AddScoped<CategoryRepository>();
             services.AddScoped<CounterpartyRepository>();
             services.AddScoped<TagRepository>();
+            services.AddScoped<TransactionImportRepository>();
 
             return services;
         }

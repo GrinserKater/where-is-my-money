@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using WhereIsMyMoney.Core.Models;
@@ -33,6 +34,12 @@ public partial class TransactionRowViewModel : ViewModelBase
     public string TypeBackground { get; }
 
     public bool      IsEdited      { get; }
+
+    /// <summary>True for a transaction that came from an import (the row shows a small "i").</summary>
+    public bool      IsImported    { get; }
+
+    /// <summary>The tooltip of the "i": when the transaction was imported, in local time.</summary>
+    public string?   ImportedTooltip { get; }
 
     /// <summary>True for a leg of a transfer between two accounts.</summary>
     public bool IsTransfer { get; }
@@ -75,6 +82,11 @@ public partial class TransactionRowViewModel : ViewModelBase
         Id                  = tx.Id;
         OriginalTransaction = tx;
         IsEdited       = tx.IsEdited;
+        IsImported     = tx.IsImported;
+        ImportedTooltip = !tx.IsImported ? null
+            : tx.ImportedAt is { } importedAt
+                ? $"Imported on {importedAt.LocalDateTime.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture)}"
+                : "Imported";
         RowBackground  = ColorTint.Blend(DefaultRowBackground, tx.Color, RowTintStrength);
         IsTransfer     = tx.Type == TransactionType.Transfer;
         CounterpartAccountName = IsTransfer ? counterpartAccountName : null;

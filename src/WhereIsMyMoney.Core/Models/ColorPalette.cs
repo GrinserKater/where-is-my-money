@@ -1,4 +1,4 @@
-namespace WhereIsMyMoney.Desktop;
+namespace WhereIsMyMoney.Core.Models;
 
 /// <summary>The colours offered for accounts and transactions, defined once.</summary>
 public static class ColorPalette

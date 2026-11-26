@@ -9,7 +9,7 @@ public class CounterpartyConfiguration : IEntityTypeConfiguration<CounterpartyEn
     public void Configure(EntityTypeBuilder<CounterpartyEntity> builder)
     {
         builder.HasKey(c => c.Id);
-        builder.Property(c => c.Name).HasMaxLength(128).IsRequired();
+        builder.Property(c => c.Name).HasMaxLength(CounterpartyEntity.MaxNameLength).IsRequired();
         builder.Property(c => c.Kind).HasMaxLength(16).IsRequired();
         builder.Property(c => c.IsArchived).HasDefaultValue(false);
         builder.ToTable(t => t.HasCheckConstraint("CK_Counterparties_Kind", "Kind IN ('Payee', 'Payer')"));

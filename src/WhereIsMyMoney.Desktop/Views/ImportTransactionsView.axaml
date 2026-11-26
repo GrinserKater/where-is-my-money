@@ -1,0 +1,186 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             x:Class="WhereIsMyMoney.Desktop.Views.ImportTransactionsView"
+             x:DataType="vm:ImportTransactionsViewModel">
+
+    <UserControl.Styles>
+        <!-- A list that scrolls inside its own maximum height, and only builds the rows that are in view. -->
+        <Style Selector="ItemsControl.scrolling">
+            <Setter Property="MaxHeight" Value="170"/>
+            <Setter Property="ItemsPanel">
+                <ItemsPanelTemplate>
+                    <VirtualizingStackPanel/>
+                </ItemsPanelTemplate>
+            </Setter>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}"/>
+                    </ScrollViewer>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+    </UserControl.Styles>
+
+    <Border Background="#252530" CornerRadius="14"
+            Width="580"
+            BoxShadow="0 8 40 0 #50000000"
+            Padding="28,24,28,22">
+        <StackPanel Spacing="18">
+
+            <!-- Title and where the file goes -->
+            <StackPanel Spacing="6">
+                <TextBlock x:Name="TitleText" Text="{Binding Title}"
+                           FontSize="16" FontWeight="Bold" Foreground="#F0F0F5"/>
+                <TextBlock x:Name="FileText" FontSize="12.5" Foreground="#B0B0C8" TextWrapping="Wrap">
+                    <Run Text="File: "/><Run Text="{Binding FileName}" FontWeight="SemiBold"/>
+                </TextBlock>
+                <TextBlock x:Name="AccountText" FontSize="12.5" Foreground="#B0B0C8" TextWrapping="Wrap">
+                    <Run Text="Into the account: "/><Run Text="{Binding AccountName}" FontWeight="SemiBold"/><Run Text=" ("/><Run Text="{Binding CurrencyCode}"/><Run Text=")"/>
+                </TextBlock>
+            </StackPanel>
+
+            <!-- The result, after the import -->
+            <Border x:Name="ResultBox" IsVisible="{Binding IsDone}"
+                    Background="#124CAF50" BorderBrush="#4CAF50" BorderThickness="1"
+                    CornerRadius="8" Padding="14,12">
+                <TextBlock x:Name="ResultText" Text="{Binding ResultText}"
+                           FontSize="13" FontWeight="SemiBold" Foreground="#4CAF50" TextWrapping="Wrap"/>
+            </Border>
+
+            <!-- The preview -->
+            <ScrollViewer IsVisible="{Binding IsPreview}"
+                          MaxHeight="440" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="16" Margin="0,0,10,0">
+
+                    <!-- The file as a whole is wrong -->
+                    <Border x:Name="FileErrorBox" IsVisible="{Binding HasFileError}"
+                            Background="#12EF5350" BorderBrush="#EF5350" BorderThickness="1"
+                            CornerRadius="8" Padding="14,12">
+                        <TextBlock x:Name="FileErrorText" Text="{Binding FileError}"
+                                   FontSize="13" Foreground="#EF5350" TextWrapping="Wrap"/>
+                    </Border>
+
+                    <!-- What would be imported -->
+                    <StackPanel x:Name="SummaryPanel" IsVisible="{Binding HasSummary}" Spacing="16">
+
+                        <StackPanel Spacing="4">
+                            <TextBlock x:Name="SummaryText" Text="{Binding SummaryText}"
+                                       FontSize="14" FontWeight="SemiBold" Foreground="#F0F0F5" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="DateRangeText" Text="{Binding DateRangeText}"
+                                       IsVisible="{Binding HasDateRange}"
+                                       FontSize="12.5" Foreground="#B0B0C8"/>
+                        </StackPanel>
+
+                        <StackPanel x:Name="NewCategoriesPanel" IsVisible="{Binding HasNewCategories}" Spacing="6">
+                            <TextBlock Text="{Binding NewCategoriesHeader}"
+                                       FontSize="11" FontWeight="Bold" Foreground="#6A6A80" LetterSpacing="0.6"/>
+                            <ItemsControl x:Name="NewCategoriesList" Classes="scrolling" ItemsSource="{Binding NewCategories}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Text="{Binding}" FontSize="12.5" Foreground="#D0D0E0" Margin="0,2"
+                                                   TextWrapping="Wrap"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <StackPanel x:Name="NewCounterpartiesPanel" IsVisible="{Binding HasNewCounterparties}" Spacing="6">
+                            <TextBlock Text="{Binding NewCounterpartiesHeader}"
+                                       FontSize="11" FontWeight="Bold" Foreground="#6A6A80" LetterSpacing="0.6"/>
+                            <ItemsControl x:Name="NewCounterpartiesList" Classes="scrolling" ItemsSource="{Binding NewCounterparties}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Text="{Binding}" FontSize="12.5" Foreground="#D0D0E0" Margin="0,2"
+                                                   TextWrapping="Wrap"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <StackPanel x:Name="NewTagsPanel" IsVisible="{Binding HasNewTags}" Spacing="6">
+                            <TextBlock Text="{Binding NewTagsHeader}"
+                                       FontSize="11" FontWeight="Bold" Foreground="#6A6A80" LetterSpacing="0.6"/>
+                            <ItemsControl x:Name="NewTagsList" Classes="scrolling" ItemsSource="{Binding NewTags}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Text="{Binding}" FontSize="12.5" Foreground="#D0D0E0" Margin="0,2"
+                                                   TextWrapping="Wrap"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Warnings: they do not stop the import -->
+                    <StackPanel x:Name="WarningsPanel" IsVisible="{Binding HasWarnings}" Spacing="6">
+                        <TextBlock Text="WARNINGS"
+                                   FontSize="11" FontWeight="Bold" Foreground="#F5C542" LetterSpacing="0.6"/>
+                        <ItemsControl x:Name="WarningsList" ItemsSource="{Binding Warnings}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <TextBlock Text="{Binding}" FontSize="12.5" Foreground="#F5C542" Margin="0,2"
+                                               TextWrapping="Wrap"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- Problems: they stop the import -->
+                    <StackPanel x:Name="ErrorsPanel" IsVisible="{Binding HasProblems}" Spacing="6">
+                        <TextBlock x:Name="ErrorsHeaderText" Text="{Binding ErrorsHeader}"
+                                   FontSize="12.5" FontWeight="SemiBold" Foreground="#EF5350" TextWrapping="Wrap"/>
+                        <ItemsControl x:Name="ErrorsList" Classes="scrolling" MaxHeight="220"
+                                      ItemsSource="{Binding Errors}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <TextBlock Text="{Binding}" FontSize="12.5" Foreground="#EF9A98" Margin="0,2"
+                                               TextWrapping="Wrap"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- The import did not work -->
+            <TextBlock x:Name="SaveErrorText" Text="{Binding SaveError}"
+                       IsVisible="{Binding SaveError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       FontSize="12.5" Foreground="#EF5350" TextWrapping="Wrap"/>
+
+            <!-- Buttons -->
+            <Grid ColumnDefinitions="*,10,*" IsVisible="{Binding IsPreview}">
+                <Button x:Name="CancelButton" Grid.Column="0"
+                        Command="{Binding CloseCommand}"
+                        Content="Cancel"
+                        Height="38" HorizontalAlignment="Stretch"
+                        Background="Transparent" BorderBrush="#30303E" BorderThickness="1"
+                        CornerRadius="8" Foreground="#B0B0C8" Cursor="Hand"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                <Button x:Name="ImportButton" Grid.Column="2"
+                        Command="{Binding ImportCommand}"
+                        Content="Import"
+                        Height="38" HorizontalAlignment="Stretch"
+                        Background="#7C6AF7" BorderThickness="0"
+                        CornerRadius="8" Foreground="White" FontWeight="SemiBold"
+                        Cursor="Hand"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            </Grid>
+            <Button x:Name="DoneButton" IsVisible="{Binding IsDone}"
+                    Command="{Binding CloseCommand}"
+                    Content="OK"
+                    Height="38" HorizontalAlignment="Stretch"
+                    Background="#7C6AF7" BorderThickness="0"
+                    CornerRadius="8" Foreground="White" FontWeight="SemiBold"
+                    Cursor="Hand"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+
+        </StackPanel>
+    </Border>
+
+</UserControl>

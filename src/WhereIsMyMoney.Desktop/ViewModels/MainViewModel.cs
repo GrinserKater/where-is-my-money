@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WhereIsMyMoney.Core.Agents;
+using WhereIsMyMoney.Core.Import;
 using WhereIsMyMoney.Core.Models;
 using WhereIsMyMoney.Desktop.Search;
 using WhereIsMyMoney.Desktop.Services;
@@ -15,7 +16,9 @@ public partial class MainViewModel(
     ITransactionAgent transactionAgent,
     ICategoryAgent categoryAgent,
     ICounterpartyAgent counterpartyAgent,
-    ITagAgent tagAgent) : ViewModelBase
+    ITagAgent tagAgent,
+    ITransactionImportAgent importAgent,
+    IFilePicker filePicker) : ViewModelBase
 {
     private readonly IAccountAgent      _accountAgent      = accountAgent;
     private readonly IAccountGroupAgent _groupAgent        = groupAgent;
@@ -24,6 +27,8 @@ public partial class MainViewModel(
     private readonly ICategoryAgent     _categoryAgent     = categoryAgent;
     private readonly ICounterpartyAgent _counterpartyAgent = counterpartyAgent;
     private readonly ITagAgent          _tagAgent          = tagAgent;
+    private readonly ITransactionImportAgent _importAgent     = importAgent;
+    private readonly IFilePicker        _filePicker        = filePicker;
 
     private IReadOnlyList<Currency>     _availableCurrencies = [];
     private IReadOnlyList<AccountGroup> _availableGroups     = [];
@@ -38,6 +43,7 @@ public partial class MainViewModel(
     [NotifyCanExecuteChangedFor(nameof(OpenCounterpartiesCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenTagsCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddTransactionToAccountCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ImportTransactionsToAccountCommand))]
     [NotifyCanExecuteChangedFor(nameof(ShowAboutCommand))]
     [NotifyCanExecuteChangedFor(nameof(UndoTransactionDeleteCommand))]
     public partial ViewModelBase? ActiveOverlay { get; set; }
@@ -153,6 +159,49 @@ public partial class MainViewModel(
         await SelectAccount(row);
         if (CurrentPage is TransactionListViewModel page)
             await page.OpenAddTransactionCommand.ExecuteAsync(null);
+    }
+
+    /// <summary>
+    /// The "Import transactions from JSON…" item of the account menu: asks for a file, opens the account, and shows what
+    /// importing the file would do. Nothing is stored before the user confirms in the preview.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
+    private async Task ImportTransactionsToAccount(AccountRowViewModel row)
+    {
+        Error = null;
+        var file = await _filePicker.PickJsonFileAsync();
+        if (file is null) return;
+
+        await SelectAccount(row);
+
+        ImportPlan plan;
+        if (file.Text is null)
+        {
+            plan = new ImportPlan { FileError = $"The file could not be read: {file.ReadError}" };
+        }
+        else
+        {
+            var prepared = await _importAgent.PrepareAsync(row.Id, file.Text);
+            if (!prepared.IsSuccess)
+            {
+                Error = "Failed to read the data for the import. Please try again.";
+                return;
+            }
+            plan = prepared.Value!;
+        }
+
+        ActiveOverlay = new ImportTransactionsViewModel(
+            file.Name, row.Name, row.CurrencyCode, plan, _importAgent,
+            onClose: () => ActiveOverlay = null,
+            onImported: ReloadAfterImportAsync);
+    }
+
+    private async Task ReloadAfterImportAsync()
+    {
+        if (CurrentPage is TransactionListViewModel page)
+            await page.ReloadAfterImportAsync();
+        else
+            await RefreshAccountBalancesAsync();
     }
 
     [RelayCommand]
@@ -478,7 +527,10 @@ public partial class MainViewModel(
             GroupId      = account.Group?.Id,
         };
         if (!account.IsArchived)
-            row.AddTransactionCommand = new RelayCommand(() => AddTransactionToAccountCommand.Execute(row));
+        {
+            row.AddTransactionCommand     = new RelayCommand(() => AddTransactionToAccountCommand.Execute(row));
+            row.ImportTransactionsCommand = new RelayCommand(() => ImportTransactionsToAccountCommand.Execute(row));
+        }
         row.EditCommand      = new RelayCommand(() => OpenEditAccountCommand.Execute(row));
         row.DeleteCommand    = new RelayCommand(() => DeleteAccountCommand.Execute(row));
         row.HideCommand      = new RelayCommand(() => HideAccountCommand.Execute(row));

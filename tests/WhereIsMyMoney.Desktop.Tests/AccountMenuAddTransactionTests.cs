@@ -15,11 +15,7 @@ public class AccountMenuAddTransactionTests
 {
     private static readonly Currency Eur = new() { Code = "EUR", Name = "Euro" };
 
-    private static MainViewModel CreateMain(TestDatabase db) => new(
-        new AccountAgent(new AccountRepository(db.Context)),
-        new AccountGroupAgent(new AccountGroupRepository(db.Context)),
-        new CurrencyAgent(new CurrencyRepository(db.Context)),
-        db.Transactions, db.Categories, db.Counterparties, db.Tags);
+    private static MainViewModel CreateMain(TestDatabase db) => db.CreateMainViewModel();
 
     /// <summary>Builds a row the way the sidebar does (with its commands), without loading the accounts from the database.</summary>
     private static AccountRowViewModel ToRow(MainViewModel vm, Account account) =>

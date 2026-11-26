@@ -6,6 +6,7 @@ using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using WhereIsMyMoney.Core;
 using WhereIsMyMoney.Desktop.Platform;
+using WhereIsMyMoney.Desktop.Services;
 using WhereIsMyMoney.Desktop.ViewModels;
 using WhereIsMyMoney.Desktop.Views;
 
@@ -35,6 +36,8 @@ public partial class App : Application
 
         var services = new ServiceCollection();
         services.AddCoreServices(dbPath);
+        services.AddSingleton<AvaloniaFilePicker>();
+        services.AddSingleton<IFilePicker>(sp => sp.GetRequiredService<AvaloniaFilePicker>());
         services.AddTransient<MainViewModel>();
         Services = services.BuildServiceProvider();
 
@@ -44,6 +47,7 @@ public partial class App : Application
         {
             var vm = Services.GetRequiredService<MainViewModel>();
             desktop.MainWindow = new MainWindow { DataContext = vm };
+            Services.GetRequiredService<AvaloniaFilePicker>().Owner = desktop.MainWindow;
             _ = vm.LoadAsync();
         }
 
