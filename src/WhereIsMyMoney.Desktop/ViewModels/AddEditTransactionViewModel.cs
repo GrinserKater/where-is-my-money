@@ -382,16 +382,24 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     {
         UpdateTargetAccounts(oldValue, newValue);
         SyncTransferCurrency();
-        if (!HasTwoAmounts)
-            ExchangeRate = 1m;
+        ResetTransferRateWhenNotConverting();
         RecalculateTargetAmount();
     }
 
     partial void OnTargetAccountChanged(AccountPickerItem? value)
     {
-        if (!HasTwoAmounts)
-            ExchangeRate = 1m;
+        ResetTransferRateWhenNotConverting();
         RecalculateTargetAmount();
+    }
+
+    /// <summary>
+    /// A transfer between accounts of the same currency has no rate. The accounts say nothing about the rate of a plain
+    /// transaction (it follows the chosen currency), so opening one for editing must not reset the rate it was saved with.
+    /// </summary>
+    private void ResetTransferRateWhenNotConverting()
+    {
+        if (IsTransfer && !HasTwoAmounts)
+            ExchangeRate = 1m;
     }
 
     // ── Amounts of a transfer between currencies ────────────────────────────────

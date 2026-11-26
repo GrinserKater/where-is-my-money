@@ -5,6 +5,7 @@ using WhereIsMyMoney.Core.Import;
 using WhereIsMyMoney.Core.Models;
 using WhereIsMyMoney.Desktop.Services;
 using WhereIsMyMoney.Desktop.ViewModels;
+using WhereIsMyMoney.Persistence.Entities;
 using WhereIsMyMoney.Shared.Results;
 
 namespace WhereIsMyMoney.Desktop.Tests;
@@ -466,6 +467,40 @@ public class ImportTransactionsFlowTests
         Assert.True(edited.IsEdited);
         Assert.True(edited.IsImported);
         Assert.Equal(tooltip, edited.ImportedTooltip);
+    });
+
+    [Fact]
+    public Task EditingAnImportedForeignCurrencyTransaction_KeepsItsRate_AndTheBalanceOfTheAccount() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        db.Context.Currencies.Add(new CurrencyEntity { Code = "CHF", Name = "Franc", Symbol = "CHF" });
+        db.Context.SaveChanges();
+        var (vm, picker, main, _) = await OpenAsync(db);
+        picker.File = Picked(
+            """{"Type":"Expense","Timestamp":"2026-03-14 09:30","Total":40,"TransactionCurrency":"CHF","AccountCurrency":"EUR","Ratio":1.05}""");
+        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        await PreviewOf(vm).ImportCommand.ExecuteAsync(null);
+        PreviewOf(vm).CloseCommand.Execute(null);
+        var page = Assert.IsType<TransactionListViewModel>(vm.CurrentPage);
+        var row  = Assert.Single(page.Transactions);
+        Assert.Equal(1.05m, row.OriginalTransaction.ExchangeRate);
+        Assert.Equal(42m, row.OriginalTransaction.ConvertedAmount);
+        Assert.Equal(-42m, main.Balance);
+
+        await page.RequestEditTransactionCommand.ExecuteAsync(row);
+        var dialog = Assert.IsType<AddEditTransactionViewModel>(vm.ActiveOverlay);
+        Assert.Equal("CHF", dialog.SelectedCurrency!.Code);
+        Assert.Equal(1.05m, dialog.ExchangeRate);
+        dialog.Description = "changed after the import";
+        await dialog.SaveCommand.ExecuteAsync(null);
+
+        db.Context.ChangeTracker.Clear();
+        var stored = Assert.Single(db.Context.Transactions);
+        Assert.Equal("changed after the import", stored.Description);
+        Assert.Equal(1.05m, stored.ExchangeRate);
+        Assert.Equal(42m, stored.ConvertedAmount);
+        Assert.True(stored.IsImported);
+        Assert.Equal(-42m, main.Balance);
     });
 
     [Fact]
