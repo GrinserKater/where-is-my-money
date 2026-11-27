@@ -52,7 +52,9 @@
         <!-- Overlay layer -->
         <Panel IsVisible="{Binding IsOverlayVisible}">
             <Rectangle Fill="#B808080C" />
-            <ContentControl Content="{Binding ActiveOverlay}"
+            <!-- Focusable: a dialog without a text field takes the focus itself, so the keyboard (Escape) reaches the window -->
+            <ContentControl x:Name="OverlayHost" Focusable="True"
+                            Content="{Binding ActiveOverlay}"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center" />
         </Panel>
