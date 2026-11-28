@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="using:WhereIsMyMoney.Desktop.Controls"
              mc:Ignorable="d"
              x:Class="WhereIsMyMoney.Desktop.Views.DateTimeField">
 
@@ -39,7 +40,8 @@
         </Button>
 
         <!-- Row 1: date picker, hour : minute (MinWidth 0: the theme gives a number box a minimum width of 64, wider than these 52) -->
-        <CalendarDatePicker x:Name="DatePicker" Grid.Column="0" Grid.Row="1"
+        <!-- Without the mouse wheel: it would change the date by a day per event, also when the pointer only passes over the field. -->
+        <controls:NoWheelCalendarDatePicker x:Name="DatePicker" Grid.Column="0" Grid.Row="1"
                             SelectedDateFormat="Custom"
                             CustomDateFormatString="dd.MM.yyyy"
                             FirstDayOfWeek="Monday"
