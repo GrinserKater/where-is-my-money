@@ -40,7 +40,9 @@
         <KeyBinding Gesture="Cmd+Z"  Command="{Binding UndoTransactionDeleteCommand}"/>
     </Window.KeyBindings>
 
-    <Panel>
+    <!-- Focusable (but not a Tab stop): a click on a spot that cannot take the focus lands here, so a text field that had the focus
+         lets go of it. The transparent background makes the gaps between the controls hit the panel (the window paints the colour). -->
+    <Panel x:Name="WindowRoot" Focusable="True" IsTabStop="False" Background="Transparent">
         <!-- Main layout; disabled while an overlay is open so the overlay is truly modal (mouse and keyboard) -->
         <Grid x:Name="MainLayout" ColumnDefinitions="260,*"
               IsEnabled="{Binding !IsOverlayVisible}">
