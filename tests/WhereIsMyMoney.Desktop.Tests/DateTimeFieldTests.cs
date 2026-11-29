@@ -197,7 +197,10 @@ public class DateTimeFieldTests
     [Fact]
     public Task WithNothingToClear_TheButtonIsThereButInvisibleAndInert() => UiTest.Run(() =>
     {
-        var field = Show(f => { f.CanClearDate = true; f.AllowEmptyTime = true; f.SelectedDate = null; f.HasTime = false; });
+        // a field that starts empty (a date set and cleared again at once would leave its text in the box, and that is something to clear)
+        var field = new DateTimeField { CanClearDate = true, AllowEmptyTime = true, HasTime = false };
+        new Window { Content = field, Width = 500, Height = 200 }.Show();
+        Dispatcher.UIThread.RunJobs();
 
         var button = Find<Button>(field, "ClearButton");
         Assert.True(button.IsVisible);

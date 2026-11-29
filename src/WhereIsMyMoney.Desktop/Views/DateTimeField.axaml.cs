@@ -1,5 +1,7 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Interactivity;
 
@@ -31,6 +33,7 @@ public partial class DateTimeField : UserControl
         AvaloniaProperty.Register<DateTimeField, bool>(nameof(CanClearDate));
 
     private bool _updating;
+    private TextBox? _dateBox;   // the text box inside the date picker
 
     public DateTime? SelectedDate { get => GetValue(SelectedDateProperty); set => SetValue(SelectedDateProperty, value); }
     public int  Hour              { get => GetValue(HourProperty);         set => SetValue(HourProperty, value); }
@@ -42,10 +45,61 @@ public partial class DateTimeField : UserControl
     public bool AllowEmptyTime    { get => GetValue(AllowEmptyTimeProperty); set => SetValue(AllowEmptyTimeProperty, value); }
     public bool CanClearDate      { get => GetValue(CanClearDateProperty);   set => SetValue(CanClearDateProperty, value); }
 
+    /// <summary>The format the date is shown in (<c>CustomDateFormatString</c> of the date picker) and the only one that is taken over while typing.</summary>
+    private const string DateFormat = "dd.MM.yyyy";
+
     public DateTimeField()
     {
         InitializeComponent();
         ShowValues();
+        DatePicker.TemplateApplied += DatePicker_TemplateApplied;
+    }
+
+    /// <summary>
+    /// The text box inside the date picker is the one to listen to: the <c>Text</c> of the picker itself is no mirror of what is
+    /// typed (while the user types the picker sets it to an empty text at once).
+    /// </summary>
+    private void DatePicker_TemplateApplied(object? sender, TemplateAppliedEventArgs e)
+    {
+        if (e.NameScope.Find<TextBox>("PART_TextBox") is not { } box)
+            return;
+
+        _dateBox = box;
+        box.PropertyChanged += DateBox_PropertyChanged;
+        UpdateClearButton();
+    }
+
+    private void DateBox_PropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != TextBox.TextProperty)
+            return;
+
+        UpdateClearButton();
+
+        // The picker also changes the text itself (when its template is built, when its date changes): only what the user types counts.
+        if (sender is TextBox { IsFocused: true })
+            TakeOverTypedDate(e.GetNewValue<string?>());
+    }
+
+    /// <summary>
+    /// The date picker turns the typed text into a date only on Enter and when it loses the focus. A complete valid date is
+    /// taken over at once, so that whatever depends on it (the Save button, the filters) reacts while the user types. A text
+    /// that is not (yet) such a date changes nothing and is not touched; an empty text clears the date where that is allowed.
+    /// </summary>
+    private void TakeOverTypedDate(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            if (CanClearDate && SelectedDate is not null)
+                SelectedDate = null;
+            return;
+        }
+
+        if (!DateTime.TryParseExact(text, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+            return;
+
+        if (SelectedDate?.Date != date)
+            SelectedDate = date;
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -71,15 +125,27 @@ public partial class DateTimeField : UserControl
 
             // The clear button has a column of its own from the start (when it can ever appear), so nothing moves when it shows.
             LayoutGrid.ColumnDefinitions[5].Width = new GridLength(CanClearDate || AllowEmptyTime ? 32 : 0);
-            var canClear = (CanClearDate && SelectedDate is not null) || (AllowEmptyTime && HasTime);
-            ClearButton.Opacity          = canClear ? 1 : 0;
-            ClearButton.IsHitTestVisible = canClear;
-            ClearButton.Focusable        = canClear;
+            UpdateClearButton();
         }
         finally
         {
             _updating = false;
         }
+    }
+
+    /// <summary>
+    /// The clear button is there as soon as there is something to clear: a date or any text in the date box (also an incomplete
+    /// one, which is no date yet), or a time that may be emptied.
+    /// </summary>
+    private void UpdateClearButton()
+    {
+        if (ClearButton is null) return;   // the template is not built yet
+
+        var hasText  = !string.IsNullOrEmpty(_dateBox?.Text);
+        var canClear = (CanClearDate && (SelectedDate is not null || hasText)) || (AllowEmptyTime && HasTime);
+        ClearButton.Opacity          = canClear ? 1 : 0;
+        ClearButton.IsHitTestVisible = canClear;
+        ClearButton.Focusable        = canClear;
     }
 
     private void DatePicker_SelectedDateChanged(object? sender, SelectionChangedEventArgs e)
@@ -137,7 +203,11 @@ public partial class DateTimeField : UserControl
     /// <summary>Empties what may be emptied: the date (<see cref="CanClearDate"/>) and the time (<see cref="AllowEmptyTime"/>).</summary>
     private void Clear_Click(object? sender, RoutedEventArgs e)
     {
-        if (CanClearDate) SelectedDate = null;
+        if (CanClearDate)
+        {
+            SelectedDate = null;
+            if (_dateBox is not null) _dateBox.Text = string.Empty;   // an incomplete text is no date, so clearing the date leaves it
+        }
         if (AllowEmptyTime) HasTime = false;
     }
 }
