@@ -2,6 +2,8 @@ namespace WhereIsMyMoney.Persistence.Entities;
 
 public class AccountEntity
 {
+    public const int MaxNameLength = 128;
+
     public Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public string CurrencyCode { get; set; } = string.Empty;

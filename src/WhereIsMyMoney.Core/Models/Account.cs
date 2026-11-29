@@ -1,7 +1,11 @@
+using WhereIsMyMoney.Persistence.Entities;
+
 namespace WhereIsMyMoney.Core.Models;
 
 public record Account
 {
+    public const int MaxNameLength = AccountEntity.MaxNameLength;
+
     public static readonly Account Empty = new();
 
     public Guid Id { get; init; }

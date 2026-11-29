@@ -49,7 +49,7 @@ namespace WhereIsMyMoney.Persistence.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasMaxLength(256)
+                        .HasMaxLength(128)
                         .HasColumnType("TEXT");
 
                     b.Property<int>("SortOrder")
@@ -220,7 +220,7 @@ namespace WhereIsMyMoney.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Description")
-                        .HasMaxLength(512)
+                        .HasMaxLength(256)
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("ExchangeRate")
@@ -245,7 +245,7 @@ namespace WhereIsMyMoney.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Note")
-                        .HasMaxLength(2048)
+                        .HasMaxLength(512)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTimeOffset>("TransactionDate")

@@ -9,7 +9,7 @@ public class AccountGroupConfiguration : IEntityTypeConfiguration<AccountGroupEn
     public void Configure(EntityTypeBuilder<AccountGroupEntity> builder)
     {
         builder.HasKey(g => g.Id);
-        builder.Property(g => g.Name).HasMaxLength(100).IsRequired();
+        builder.Property(g => g.Name).HasMaxLength(AccountGroupEntity.MaxNameLength).IsRequired();
         builder.HasMany(g => g.Accounts)
                .WithOne(a => a.Group)
                .HasForeignKey(a => a.GroupId)
