@@ -752,18 +752,8 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     /// <paramref name="maxLength"/>. The fields do not let the user type more; this is for a text that was stored when the limit
     /// was higher (it is cut, and the field said so when the transaction was opened). An emoji is never cut in two.
     /// </summary>
-    private static string? TrimmedAndCut(string? text, int maxLength)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-            return null;
-
-        var trimmed = text.Trim();
-        if (trimmed.Length <= maxLength)
-            return trimmed;
-
-        var length = char.IsHighSurrogate(trimmed[maxLength - 1]) ? maxLength - 1 : maxLength;
-        return trimmed[..length].TrimEnd();
-    }
+    private static string? TrimmedAndCut(string? text, int maxLength) =>
+        string.IsNullOrWhiteSpace(text) ? null : FieldLimit.Cut(text.Trim(), maxLength);
 
     /// <summary>
     /// Stores a transfer as two linked legs, each in the currency of its own account: a debit on the source account

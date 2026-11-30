@@ -107,19 +107,43 @@ public class TagsFieldViewModelTests
     });
 
     [Fact]
-    public Task Commit_AcceptsExactlyTheMaximumLength_AndRejectsMore() => UiTest.Run(() =>
+    public Task Commit_AcceptsExactlyTheMaximumLength() => UiTest.Run(() =>
     {
         var field = Field([]);
-        field.Input.Text = new string('a', Tag.MaxNameLength + 1);
+        field.Input.Text = new string('a', Tag.MaxNameLength);
+
+        Assert.True(field.Commit());
+        Assert.Equal([new string('a', Tag.MaxNameLength)], Names(field));
+        Assert.Null(field.Message);
+        return Task.CompletedTask;
+    });
+
+    [Theory]
+    [InlineData(40, "")]                      // a longer name is cut to the limit
+    [InlineData(24, "😀x")]                   // an emoji is never cut in two
+    [InlineData(24, " bbbb")]                 // no space is left at the cut
+    public Task Commit_OfALongerName_AddsTheCutName(int letters, string tail) => UiTest.Run(() =>
+    {
+        var field = Field([]);
+        field.Input.Text = new string('a', letters) + tail;
+
+        Assert.True(field.Commit());
+        Assert.Equal([new string('a', Math.Min(letters, Tag.MaxNameLength))], Names(field));
+        Assert.Null(field.Message);
+        Assert.True(Assert.Single(field.Chips).IsNew);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Commit_OfALongerName_IsComparedAfterTheCut_WithTheTagsAlreadyAdded() => UiTest.Run(() =>
+    {
+        var existing = T(new string('a', Tag.MaxNameLength));
+        var field    = Field([existing], existing);
+        field.Input.Text = new string('a', Tag.MaxNameLength + 10);
 
         Assert.False(field.Commit());
-        Assert.Equal("A tag name can have at most 25 characters.", field.Message);
-        Assert.Empty(field.Chips);
-
-        field.Input.Text = new string('a', Tag.MaxNameLength);
-        Assert.True(field.Commit());
+        Assert.Equal("This tag is already added.", field.Message);
         Assert.Single(field.Chips);
-        Assert.Null(field.Message);
         return Task.CompletedTask;
     });
 

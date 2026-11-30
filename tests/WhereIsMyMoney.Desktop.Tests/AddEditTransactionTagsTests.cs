@@ -152,20 +152,20 @@ public class AddEditTransactionTagsTests
     });
 
     [Fact]
-    public Task Save_IsBlocked_WhenThePendingTextIsTooLong() => UiTest.Run(async () =>
+    public Task Save_WithAPendingTextLongerThanTheLimit_CreatesTheCutTag() => UiTest.Run(async () =>
     {
         var tags         = Tags();
         var transactions = new FakeTransactionAgent();
         var vm = CreateNew(tags, transactions);
         await vm.LoadAsync();
         vm.AmountText = "10.00";
-        vm.TagsField.Input.Text = new string('x', Tag.MaxNameLength + 1);
+        vm.TagsField.Input.Text = new string('x', Tag.MaxNameLength + 10);
 
         await vm.SaveCommand.ExecuteAsync(null);
 
-        Assert.Empty(transactions.Added);
-        Assert.Empty(tags.Added);
-        Assert.Equal("A tag name can have at most 25 characters.", vm.TagsField.Message);
+        Assert.Single(transactions.Added);
+        Assert.Equal([new string('x', Tag.MaxNameLength)], tags.Added.Select(t => t.Name));
+        Assert.Null(vm.TagsField.Message);
     });
 
     [Fact]

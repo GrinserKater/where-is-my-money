@@ -3,6 +3,7 @@
              xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
              xmlns:views="using:WhereIsMyMoney.Desktop.Views"
              xmlns:converters="using:Avalonia.Data.Converters"
+             xmlns:models="using:WhereIsMyMoney.Core.Models"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -61,6 +62,7 @@
                                Field="{Binding Input}"
                                CommitCommand="{Binding CommitCommand}"
                                IsEnabled="{Binding CanAdd}"
+                               MaxLength="{x:Static models:Tag.MaxNameLength}"
                                ShowCaption="False">
             <views:SuggestionField.ItemTemplate>
                 <DataTemplate x:DataType="vm:TagPickerItem">
