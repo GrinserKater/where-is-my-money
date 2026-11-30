@@ -315,7 +315,7 @@ public partial class MainViewModel(
     [RelayCommand]
     private async Task ConfirmNewGroupAsync()
     {
-        var name = NewGroupName.Trim();
+        var name = FieldLimit.Cut(NewGroupName.Trim(), AccountGroup.MaxNameLength);
         IsAddingGroup = false;
         NewGroupName = string.Empty;
         if (string.IsNullOrEmpty(name)) return;

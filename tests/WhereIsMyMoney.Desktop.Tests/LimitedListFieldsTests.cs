@@ -19,11 +19,11 @@ namespace WhereIsMyMoney.Desktop.Tests;
 public class LimitedListFieldsTests
 {
     internal static string Message(int max)        => $"Max {max} chars. Longer text will be cut.";
-    private static string Message(int max, int n) => $"Max {max} chars (now {n}). Longer text will be cut.";
+    internal static string Message(int max, int n) => $"Max {max} chars (now {n}). Longer text will be cut.";
 
     internal static void Flush() => Dispatcher.UIThread.RunJobs();
 
-    private static void Type(Window window, TextBox box, string text)
+    internal static void Type(Window window, TextBox box, string text)
     {
         box.Focus();
         box.CaretIndex = box.Text?.Length ?? 0;
