@@ -35,7 +35,7 @@ namespace WhereIsMyMoney.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Icon")
-                        .HasMaxLength(10)
+                        .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("InitialBalance")

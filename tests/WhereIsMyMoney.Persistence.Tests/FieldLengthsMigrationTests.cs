@@ -14,6 +14,7 @@ namespace WhereIsMyMoney.Persistence.Tests;
 public class FieldLengthsMigrationTests : IDisposable
 {
     private const string PreviousMigration = "20261124195536_AddTransactionImportInfo";
+    private const string LimitsMigration   = "20261129184257_LimitFieldLengths";
 
     private readonly SqliteConnection _connection;
     private readonly AppDbContext     _context;
@@ -86,5 +87,33 @@ public class FieldLengthsMigrationTests : IDisposable
         }
 
         Assert.True(checkedProperties > 10);
+    }
+
+    [Fact]
+    public void TheAccountIcon_IsDeclared20Long_InTheModelAndInTheSnapshot()
+    {
+        var snapshot = _context.GetService<IMigrationsAssembly>().ModelSnapshot!.Model;
+        var model    = _context.GetService<IDesignTimeModel>().Model;
+        const string account = "WhereIsMyMoney.Persistence.Entities.AccountEntity";
+
+        Assert.Equal(20, model.FindEntityType(account)!.FindProperty("Icon")!.GetMaxLength());
+        Assert.Equal(20, snapshot.FindEntityType(account)!.FindProperty("Icon")!.GetMaxLength());
+    }
+
+    [Fact]
+    public void AnIconLongerThanTheOldLimit_IsKept_AfterMigrating()
+    {
+        var migrator = _context.GetService<IMigrator>();
+        migrator.Migrate(LimitsMigration);
+        Run("INSERT INTO Currencies (Code, Name) VALUES ('EUR', 'Euro')");
+        // a kiss of a couple with two skin tones: 15 UTF-16 units, longer than the 10 declared before
+        Run("INSERT INTO Accounts (Id, Name, CurrencyCode, InitialBalance, SortOrder, IsHidden, IsArchived, Icon) " +
+            "VALUES ('a', 'Main', 'EUR', '0', 0, 0, 0, '\U0001F9D1\U0001F3FF\u200D\u2764\uFE0F\u200D\U0001F48B\u200D\U0001F9D1\U0001F3FE')");
+        var before = Scalar("SELECT LENGTH(Icon) FROM Accounts WHERE Id = 'a'");
+
+        migrator.Migrate();
+
+        Assert.Equal(1, Scalar("SELECT COUNT(*) FROM Accounts"));
+        Assert.Equal(before, Scalar("SELECT LENGTH(Icon) FROM Accounts WHERE Id = 'a'"));
     }
 }

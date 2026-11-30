@@ -5,6 +5,7 @@ namespace WhereIsMyMoney.Core.Models;
 public record Account
 {
     public const int MaxNameLength = AccountEntity.MaxNameLength;
+    public const int MaxIconLength = AccountEntity.MaxIconLength;
 
     public static readonly Account Empty = new();
 

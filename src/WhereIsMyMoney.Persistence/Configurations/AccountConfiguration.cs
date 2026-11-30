@@ -10,7 +10,7 @@ public class AccountConfiguration : IEntityTypeConfiguration<AccountEntity>
     {
         builder.HasKey(a => a.Id);
         builder.Property(a => a.Name).HasMaxLength(AccountEntity.MaxNameLength).IsRequired();
-        builder.Property(a => a.Icon).HasMaxLength(10);
+        builder.Property(a => a.Icon).HasMaxLength(AccountEntity.MaxIconLength);
         builder.Property(a => a.Color).HasMaxLength(7);
         builder.Property(a => a.InitialBalance).HasColumnType("TEXT");
         builder.HasOne(a => a.Currency)

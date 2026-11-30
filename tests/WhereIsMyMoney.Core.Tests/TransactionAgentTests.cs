@@ -169,6 +169,7 @@ public class TransactionAgentTests : IDisposable
         Assert.Equal(256, Transaction.MaxDescriptionLength);
         Assert.Equal(512, Transaction.MaxNoteLength);
         Assert.Equal(128, Account.MaxNameLength);
+        Assert.Equal(20, Account.MaxIconLength);
         Assert.Equal(100, AccountGroup.MaxNameLength);
         Assert.Equal(128, Category.MaxNameLength);
         Assert.Equal(128, Counterparty.MaxNameLength);

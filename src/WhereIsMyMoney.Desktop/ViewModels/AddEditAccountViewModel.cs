@@ -126,6 +126,7 @@ public partial class AddEditAccountViewModel : ViewModelBase
     [RelayCommand]
     private void OpenEmojiInput()
     {
+        EmojiError = null;
         EmojiInput = IsEmojiIconSelected ? Icon! : string.Empty;
         IsEmojiInputVisible = true;
     }
@@ -150,12 +151,24 @@ public partial class AddEditAccountViewModel : ViewModelBase
             return;
         }
 
+        // To the user an emoji is one symbol, however many characters it is made of: the message says the symbol cannot be
+        // used, not that it is long.
+        if (grapheme.Length > Account.MaxIconLength)
+        {
+            EmojiError = "This symbol can't be used as an icon. Please pick a different emoji.";
+            return;
+        }
+
         Icon = grapheme;
         IsEmojiInputVisible = false;
     }
 
     [RelayCommand]
-    private void CancelEmojiInput() => IsEmojiInputVisible = false;
+    private void CancelEmojiInput()
+    {
+        EmojiError = null;
+        IsEmojiInputVisible = false;
+    }
 
     [RelayCommand]
     private void ConfirmGroup()

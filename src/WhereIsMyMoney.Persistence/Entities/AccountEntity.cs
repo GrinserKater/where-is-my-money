@@ -4,6 +4,9 @@ public class AccountEntity
 {
     public const int MaxNameLength = 128;
 
+    /// <summary>Long enough for any standard emoji (the longest one of the Unicode list has 15 UTF-16 units).</summary>
+    public const int MaxIconLength = 20;
+
     public Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public string CurrencyCode { get; set; } = string.Empty;
