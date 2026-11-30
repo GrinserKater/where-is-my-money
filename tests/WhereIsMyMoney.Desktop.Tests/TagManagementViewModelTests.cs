@@ -110,18 +110,17 @@ public class TagManagementViewModelTests
     }
 
     [Fact]
-    public async Task Add_RejectsANameOverTheLimit_WithAMessage_AndKeepsTheForm()
+    public async Task Add_CutsANameOverTheLimit_InsteadOfRejectingIt()
     {
+        // the name box does not let the user type more; this is for a name that got there some other way (#41)
         var (vm, db) = await CreateAsync();
         using var _ = db;
-        var name = new string('a', Tag.MaxNameLength + 1);
 
-        await AddAsync(vm, name);
+        await AddAsync(vm, new string('a', Tag.MaxNameLength + 1));
 
-        Assert.Equal("A tag name can have at most 25 characters.", vm.Error);
-        Assert.Empty(vm.Items);
-        Assert.True(vm.IsAdding);
-        Assert.Equal(name, vm.NewName);
+        Assert.Null(vm.Error);
+        Assert.Equal([new string('a', Tag.MaxNameLength)], vm.Items.Select(r => r.Name));
+        Assert.False(vm.IsAdding);
     }
 
     [Fact]
@@ -154,7 +153,7 @@ public class TagManagementViewModelTests
     }
 
     [Fact]
-    public async Task Rename_RejectsANameOverTheLimit_AndKeepsTheOldName()
+    public async Task Rename_CutsANameOverTheLimit_InsteadOfRejectingIt()
     {
         using var db = new TestDatabase();
         await db.AddTagAsync("holiday");
@@ -166,9 +165,9 @@ public class TagManagementViewModelTests
         row.PendingName = new string('b', Tag.MaxNameLength + 1);
         await Run(row.ConfirmEditCommand);
 
-        Assert.Equal("A tag name can have at most 25 characters.", vm.Error);
-        Assert.Equal("holiday", row.Name);
-        Assert.True(row.IsEditing);
+        Assert.Null(vm.Error);
+        Assert.Equal([new string('b', Tag.MaxNameLength)], vm.Items.Select(r => r.Name));
+        Assert.False(vm.Items.Single().IsEditing);
     }
 
     [Fact]

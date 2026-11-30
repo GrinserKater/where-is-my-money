@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
              xmlns:converters="using:Avalonia.Data.Converters"
+             xmlns:controls="using:WhereIsMyMoney.Desktop.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -34,8 +35,9 @@
         <StackPanel Grid.Row="1" Spacing="10" Margin="24,10,24,20">
 
             <!-- Error -->
-            <TextBlock Text="{Binding Error}"
-                       IsVisible="{Binding Error, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
+            <TextBlock x:Name="ListErrorText"
+                       Text="{Binding ListError}"
+                       IsVisible="{Binding ListError, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
                        FontSize="12" Foreground="#EF5350"
                        TextWrapping="Wrap"/>
 
@@ -70,14 +72,23 @@
                             <TextBlock Text="*" FontSize="11" FontWeight="Bold"
                                        Foreground="#7C6AF7" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <TextBox x:Name="NewNameBox"
-                                 Text="{Binding NewName}"
-                                 PlaceholderText="{Binding NamePlaceholder}"
-                                 Height="38" Padding="10,0"
-                                 VerticalContentAlignment="Center"
-                                 Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
-                                 CornerRadius="8" Foreground="#F0F0F5"
-                                 KeyDown="NewNameBox_KeyDown"/>
+                        <controls:LimitedField MaxLength="{Binding NameMaxLength}">
+                            <TextBox x:Name="NewNameBox"
+                                     Text="{Binding NewName}"
+                                     PlaceholderText="{Binding NamePlaceholder}"
+                                     Height="38" Padding="10,0"
+                                     VerticalContentAlignment="Center"
+                                     Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                     CornerRadius="8" Foreground="#F0F0F5"
+                                     KeyDown="NewNameBox_KeyDown"/>
+                        </controls:LimitedField>
+
+                        <!-- The error of adding, under the message about the limit -->
+                        <TextBlock x:Name="AddFormErrorText"
+                                   Text="{Binding AddFormError}"
+                                   IsVisible="{Binding AddFormError, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
+                                   FontSize="12" Foreground="#EF5350"
+                                   TextWrapping="Wrap"/>
                     </StackPanel>
 
                     <ContentPresenter Grid.Column="1" x:Name="AddExtrasPresenter"/>

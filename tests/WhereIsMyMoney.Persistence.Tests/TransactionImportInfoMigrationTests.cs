@@ -92,8 +92,10 @@ public class FieldLengthConfigurationTests : IDisposable
     }
 
     [Theory]
-    [InlineData(typeof(Entities.TransactionEntity),  "Description", 512)]
-    [InlineData(typeof(Entities.TransactionEntity),  "Note",        2048)]
+    [InlineData(typeof(Entities.TransactionEntity),  "Description", 256)]
+    [InlineData(typeof(Entities.TransactionEntity),  "Note",        512)]
+    [InlineData(typeof(Entities.AccountEntity),      "Name",        128)]
+    [InlineData(typeof(Entities.AccountGroupEntity), "Name",        100)]
     [InlineData(typeof(Entities.CategoryEntity),     "Name",        128)]
     [InlineData(typeof(Entities.CounterpartyEntity), "Name",        128)]
     [InlineData(typeof(Entities.TagEntity),          "Name",        25)]
@@ -107,8 +109,10 @@ public class FieldLengthConfigurationTests : IDisposable
     [Fact]
     public void TheEntityConstants_AreTheOnesTheDatabaseDeclares()
     {
-        Assert.Equal(512, Entities.TransactionEntity.DescriptionMaxLength);
-        Assert.Equal(2048, Entities.TransactionEntity.NoteMaxLength);
+        Assert.Equal(256, Entities.TransactionEntity.DescriptionMaxLength);
+        Assert.Equal(512, Entities.TransactionEntity.NoteMaxLength);
+        Assert.Equal(128, Entities.AccountEntity.MaxNameLength);
+        Assert.Equal(100, Entities.AccountGroupEntity.MaxNameLength);
         Assert.Equal(128, Entities.CategoryEntity.MaxNameLength);
         Assert.Equal(128, Entities.CounterpartyEntity.MaxNameLength);
     }

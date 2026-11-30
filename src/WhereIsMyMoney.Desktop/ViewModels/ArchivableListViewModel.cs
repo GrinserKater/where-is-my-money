@@ -36,6 +36,9 @@ public abstract partial class ArchivableListViewModel<TModel, TRow>(IArchivableA
 
     private static string Capitalized(string text) => char.ToUpperInvariant(text[0]) + text[1..];
 
+    /// <summary>The longest name the name boxes take; 0 means no limit.</summary>
+    public int NameMaxLength => MaxNameLength ?? 0;
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConfirmAddCommand))]
     public partial string NewName { get; set; } = string.Empty;
@@ -46,8 +49,29 @@ public abstract partial class ArchivableListViewModel<TModel, TRow>(IArchivableA
     [ObservableProperty]
     public partial bool IsEmpty { get; set; } = true;
 
+    /// <summary>The last error, wherever it is shown (see <see cref="AddFormError"/>, <see cref="ListError"/> and the rows).</summary>
     [ObservableProperty]
     public partial string? Error { get; set; }
+
+    // Who the error is about: the add form (this), a row being renamed, or nobody (the list). The error is shown next to it.
+    private object? _errorOwner;
+
+    public string? AddFormError => ReferenceEquals(_errorOwner, this) ? Error : null;
+    public string? ListError    => _errorOwner is null ? Error : null;
+
+    private void ShowError(string? message, object? owner = null)
+    {
+        if (_errorOwner is ArchivableRowViewModel previous && !ReferenceEquals(previous, owner))
+            previous.EditError = null;
+
+        _errorOwner = message is null ? null : owner;
+        Error       = message;
+        if (owner is ArchivableRowViewModel row)
+            row.EditError = message;
+
+        OnPropertyChanged(nameof(AddFormError));
+        OnPropertyChanged(nameof(ListError));
+    }
 
     protected abstract void Populate(IReadOnlyList<TModel> models);
     protected abstract TModel ToModel(TRow row);
@@ -68,6 +92,8 @@ public abstract partial class ArchivableListViewModel<TModel, TRow>(IArchivableA
     {
         row.PendingName = row.Name;
         row.IsEditing   = false;
+        if (ReferenceEquals(_errorOwner, row))
+            ShowError(null);
     }
 
     protected bool HasTransactions(Guid id) =>
@@ -79,6 +105,7 @@ public abstract partial class ArchivableListViewModel<TModel, TRow>(IArchivableA
 
     protected void Wire(TRow row)
     {
+        row.NameMaxLength = NameMaxLength;
         row.StartEditCommand   = new RelayCommand(() => StartEdit(row));
         row.ConfirmEditCommand = new AsyncRelayCommand(() => ConfirmEditAsync(row));
         row.CancelEditCommand  = new RelayCommand(() => CancelEdit(row));
@@ -103,7 +130,7 @@ public abstract partial class ArchivableListViewModel<TModel, TRow>(IArchivableA
     private void StartAdd()
     {
         NewName = string.Empty;
-        Error   = null;
+        ShowError(null);
         IsAdding = true;
         ResetAddForm();
     }
@@ -113,7 +140,7 @@ public abstract partial class ArchivableListViewModel<TModel, TRow>(IArchivableA
     {
         IsAdding = false;
         NewName  = string.Empty;
-        Error    = null;
+        ShowError(null);
         ResetAddForm();
     }
 
@@ -126,30 +153,25 @@ public abstract partial class ArchivableListViewModel<TModel, TRow>(IArchivableA
         CancelAdd();
     }
 
-    private string? ValidateLength(string name) =>
-        MaxNameLength is { } max && name.Length > max
-            ? $"A {ItemNoun} name can have at most {max} characters."
-            : null;
-
     private bool CanConfirmAdd() => !string.IsNullOrWhiteSpace(NewName);
 
     [RelayCommand(CanExecute = nameof(CanConfirmAdd))]
     private async Task ConfirmAddAsync()
     {
-        var trimmed = NewName.Trim();
+        var trimmed = FieldLimit.Cut(NewName.Trim(), NameMaxLength);
 
-        var validationError = ValidateLength(trimmed) ?? ValidateNew(trimmed);
+        var validationError = ValidateNew(trimmed);
         if (validationError is not null)
         {
-            Error = validationError;
+            ShowError(validationError, this);
             return;
         }
 
-        Error = null;
+        ShowError(null);
         var result = await Agent.AddAsync(CreateModel(trimmed));
         if (!result.IsSuccess)
         {
-            Error = $"Failed to add {ItemNoun}.";
+            ShowError($"Failed to add {ItemNoun}.", this);
             return;
         }
 
@@ -171,20 +193,21 @@ public abstract partial class ArchivableListViewModel<TModel, TRow>(IArchivableA
             return;
         }
 
-        var validationError = ValidateLength(trimmed) ?? ValidateEdit(row, trimmed);
+        trimmed = FieldLimit.Cut(trimmed, NameMaxLength);
+        var validationError = ValidateEdit(row, trimmed);
         if (validationError is not null)
         {
-            Error = validationError;
+            ShowError(validationError, row);
             return;
         }
 
-        Error = null;
+        ShowError(null);
         var result = await Agent.UpdateAsync(CreateEditedModel(row, trimmed));
         if (!result.IsSuccess)
         {
-            Error = result.Error is InvalidOperationException
+            ShowError(result.Error is InvalidOperationException
                 ? result.Error.Message
-                : $"Failed to update {ItemNoun}.";
+                : $"Failed to update {ItemNoun}.", row);
             return;
         }
 
@@ -195,11 +218,11 @@ public abstract partial class ArchivableListViewModel<TModel, TRow>(IArchivableA
 
     private async Task DeleteAsync(TRow row)
     {
-        Error = null;
+        ShowError(null);
         var result = await Agent.DeleteAsync(ToModel(row));
         if (!result.IsSuccess)
         {
-            Error = result.Error!.Message;
+            ShowError(result.Error!.Message);
             return;
         }
         await LoadAsync();
@@ -207,11 +230,11 @@ public abstract partial class ArchivableListViewModel<TModel, TRow>(IArchivableA
 
     private async Task UnarchiveAsync(TRow row)
     {
-        Error = null;
+        ShowError(null);
         var result = await Agent.UnarchiveAsync(ToModel(row));
         if (!result.IsSuccess)
         {
-            Error = result.Error!.Message;
+            ShowError(result.Error!.Message);
             return;
         }
         await LoadAsync();

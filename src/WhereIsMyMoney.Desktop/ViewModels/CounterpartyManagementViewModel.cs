@@ -10,6 +10,7 @@ public class CounterpartyManagementViewModel(ICounterpartyAgent counterpartyAgen
 
     public override string Title => kind == CounterpartyKind.Payee ? "Payees" : "Payers";
     protected override string ItemNoun => kind == CounterpartyKind.Payee ? "payee" : "payer";
+    protected override int? MaxNameLength => Counterparty.MaxNameLength;
 
     protected override void Populate(IReadOnlyList<Counterparty> all)
     {

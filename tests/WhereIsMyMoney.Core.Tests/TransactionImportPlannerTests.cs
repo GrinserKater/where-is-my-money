@@ -384,8 +384,8 @@ public class TransactionImportPlannerTests
     // ── Lengths ──────────────────────────────────────────────────────────────────────────
 
     [Theory]
-    [InlineData("Description", 512)]
-    [InlineData("Note", 2048)]
+    [InlineData("Description", 256)]
+    [InlineData("Note", 512)]
     [InlineData("Counterparty", 128)]
     public void ATextOfTheMaximumLength_IsAccepted_OneLongerIsNot(string field, int max)
     {
@@ -401,7 +401,7 @@ public class TransactionImportPlannerTests
     [Fact]
     public void TheLengthIsCounted_InCharacters_OfTheTrimmedText()
     {
-        var plan = Plan(R(("Description", Q("  " + new string('x', 512) + "  "))));
+        var plan = Plan(R(("Description", Q("  " + new string('x', 256) + "  "))));
 
         Assert.Empty(plan.Errors);
     }

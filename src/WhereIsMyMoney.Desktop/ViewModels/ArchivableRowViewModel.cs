@@ -10,6 +10,9 @@ public partial class ArchivableRowViewModel : ViewModelBase
 
     public string NameColor => IsArchived ? "#5A5A6E" : "#F0F0F5";
 
+    /// <summary>The longest name the name box of the row takes; 0 means no limit.</summary>
+    public int NameMaxLength { get; set; }
+
     public bool ArchivesOnDelete { get; init; }
     public bool ShowDelete  => !IsArchived && !ArchivesOnDelete;
     public bool ShowArchive => !IsArchived && ArchivesOnDelete;
@@ -22,6 +25,10 @@ public partial class ArchivableRowViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string PendingName { get; set; } = string.Empty;
+
+    /// <summary>The error of renaming this row, shown under its name box.</summary>
+    [ObservableProperty]
+    public partial string? EditError { get; set; }
 
     public ICommand? StartEditCommand   { get; set; }
     public ICommand? ConfirmEditCommand { get; set; }

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using WhereIsMyMoney.Core.Models;
 
 namespace WhereIsMyMoney.Desktop.ViewModels;
 
@@ -51,7 +52,7 @@ public partial class AccountGroupViewModel : ViewModelBase
     [RelayCommand]
     private void ConfirmRename()
     {
-        var trimmed = RenameText.Trim();
+        var trimmed = FieldLimit.Cut(RenameText.Trim(), AccountGroup.MaxNameLength);
         if (!string.IsNullOrEmpty(trimmed))
             OnRenameConfirmed?.Invoke(this, trimmed);
         IsRenaming = false;

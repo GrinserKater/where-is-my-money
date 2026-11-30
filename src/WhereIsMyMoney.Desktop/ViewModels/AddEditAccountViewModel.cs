@@ -126,6 +126,7 @@ public partial class AddEditAccountViewModel : ViewModelBase
     [RelayCommand]
     private void OpenEmojiInput()
     {
+        EmojiError = null;
         EmojiInput = IsEmojiIconSelected ? Icon! : string.Empty;
         IsEmojiInputVisible = true;
     }
@@ -150,12 +151,24 @@ public partial class AddEditAccountViewModel : ViewModelBase
             return;
         }
 
+        // To the user an emoji is one symbol, however many characters it is made of: the message says the symbol cannot be
+        // used, not that it is long.
+        if (grapheme.Length > Account.MaxIconLength)
+        {
+            EmojiError = "This symbol can't be used as an icon. Please pick a different emoji.";
+            return;
+        }
+
         Icon = grapheme;
         IsEmojiInputVisible = false;
     }
 
     [RelayCommand]
-    private void CancelEmojiInput() => IsEmojiInputVisible = false;
+    private void CancelEmojiInput()
+    {
+        EmojiError = null;
+        IsEmojiInputVisible = false;
+    }
 
     [RelayCommand]
     private void ConfirmGroup()
@@ -188,7 +201,7 @@ public partial class AddEditAccountViewModel : ViewModelBase
         var resolvedGroup = SelectedGroup;
         if (resolvedGroup is null && !string.IsNullOrWhiteSpace(GroupNameInput))
         {
-            var newGroup = new AccountGroup { Id = Guid.NewGuid(), Name = GroupNameInput.Trim() };
+            var newGroup = new AccountGroup { Id = Guid.NewGuid(), Name = FieldLimit.Cut(GroupNameInput.Trim(), AccountGroup.MaxNameLength) };
             var createResult = await _groupAgent.AddAsync(newGroup);
             if (!createResult.IsSuccess)
             {
@@ -201,7 +214,7 @@ public partial class AddEditAccountViewModel : ViewModelBase
         var account = new Account
         {
             Id             = _editId ?? Guid.NewGuid(),
-            Name           = Name,
+            Name           = FieldLimit.Cut(Name.Trim(), Account.MaxNameLength),
             Currency       = new Currency { Code = CurrencyCode },
             InitialBalance = IsEditMode ? _originalInitialBalance : balance,
             Group          = resolvedGroup,

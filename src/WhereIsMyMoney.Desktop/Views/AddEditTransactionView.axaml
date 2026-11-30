@@ -286,18 +286,22 @@
                             <TextBlock Text="(optional)" FontSize="12"
                                        Foreground="#5A5A6E" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <TextBox Text="{Binding Description}"
-                                 PlaceholderText="e.g. Grocery shopping"
-                                 Height="40" Padding="12,0"
-                                 VerticalContentAlignment="Center"
-                                 Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
-                                 CornerRadius="8" Foreground="#F0F0F5"/>
+                        <controls:LimitedField x:Name="DescriptionField"
+                                               MaxLength="{x:Static models:Transaction.MaxDescriptionLength}">
+                            <TextBox Text="{Binding Description}"
+                                     PlaceholderText="e.g. Grocery shopping"
+                                     Height="40" Padding="12,0"
+                                     VerticalContentAlignment="Center"
+                                     Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                     CornerRadius="8" Foreground="#F0F0F5"/>
+                        </controls:LimitedField>
                     </StackPanel>
 
                     <!-- PAYEE / PAYER -->
                     <views:SuggestionField x:Name="CounterpartyField"
                                            IsVisible="{Binding !IsTransfer}"
                                            Field="{Binding CounterpartyField}"
+                                           MaxLength="{x:Static models:Counterparty.MaxNameLength}"
                                            Label="{Binding CounterpartyLabel}"
                                            HintText="{Binding CounterpartyArchivedHint}">
                         <views:SuggestionField.ItemTemplate>
@@ -316,6 +320,7 @@
                     <views:SuggestionField x:Name="CategoryField"
                                            IsVisible="{Binding !IsTransfer}"
                                            Field="{Binding CategoryField}"
+                                           MaxLength="{x:Static models:Category.MaxNameLength}"
                                            Label="CATEGORY"
                                            HintText="Archived category">
                         <views:SuggestionField.ItemTemplate>
@@ -346,13 +351,16 @@
                             <TextBlock Text="(optional)" FontSize="12"
                                        Foreground="#5A5A6E" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <TextBox Text="{Binding Note}"
-                                 PlaceholderText="Additional notes…"
-                                 Height="70" Padding="12,8"
-                                 TextWrapping="Wrap"
-                                 AcceptsReturn="True"
-                                 Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
-                                 CornerRadius="8" Foreground="#F0F0F5"/>
+                        <controls:LimitedField x:Name="NoteField"
+                                               MaxLength="{x:Static models:Transaction.MaxNoteLength}">
+                            <TextBox Text="{Binding Note}"
+                                     PlaceholderText="Additional notes…"
+                                     Height="70" Padding="12,8"
+                                     TextWrapping="Wrap"
+                                     AcceptsReturn="True"
+                                     Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                     CornerRadius="8" Foreground="#F0F0F5"/>
+                        </controls:LimitedField>
                     </StackPanel>
 
                     <!-- COLOUR -->

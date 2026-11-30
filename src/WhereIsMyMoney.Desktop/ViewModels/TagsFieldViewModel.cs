@@ -87,11 +87,10 @@ public sealed partial class TagsFieldViewModel : ObservableObject
             && string.Equals(Input.Text, picked.Name, StringComparison.Ordinal))
             return Add(picked.Id, picked.Name);
 
-        var text = Input.Text.Trim();
+        // The field does not let the text get longer than the limit; a longer one (set in code) is cut, as in every limited field.
+        var text = FieldLimit.Cut(Input.Text.Trim(), Tag.MaxNameLength);
         if (text.Length == 0) return true;
 
-        if (text.Length > Tag.MaxNameLength)
-            return Fail($"A tag name can have at most {Tag.MaxNameLength} characters.");
         if (Chips.Any(c => string.Equals(c.Name, text, StringComparison.OrdinalIgnoreCase)))
             return Fail("This tag is already added.");
         if (IsFull)

@@ -200,6 +200,10 @@ public class SuggestComboBox : ComboBox
 
     private void SyncListWithText(string text, bool suppressAutoOpen)
     {
+        // This runs a few dispatcher turns after the text changed. If the text is another one by now (a picked entry was
+        // committed and the field cleared in the meantime), the text is stale: acting on it would open the list again.
+        if (!string.Equals(text, EditedText, StringComparison.Ordinal)) return;
+
         if (IsCommitted(text)) return;
 
         if (ItemCount == 0)

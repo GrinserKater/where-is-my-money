@@ -29,6 +29,9 @@ public partial class SuggestionField : UserControl
     public static readonly StyledProperty<ICommand?> CommitCommandProperty =
         AvaloniaProperty.Register<SuggestionField, ICommand?>(nameof(CommitCommand));
 
+    public static readonly StyledProperty<int> MaxLengthProperty =
+        AvaloniaProperty.Register<SuggestionField, int>(nameof(MaxLength));
+
     public static readonly StyledProperty<bool> ShowCaptionProperty =
         AvaloniaProperty.Register<SuggestionField, bool>(nameof(ShowCaption), defaultValue: true);
 
@@ -37,6 +40,13 @@ public partial class SuggestionField : UserControl
     {
         get => GetValue(CommitCommandProperty);
         set => SetValue(CommitCommandProperty, value);
+    }
+
+    /// <summary>The longest text the box takes, with a message under it when it is reached; 0 means no limit (see <see cref="LimitedField"/>).</summary>
+    public int MaxLength
+    {
+        get => GetValue(MaxLengthProperty);
+        set => SetValue(MaxLengthProperty, value);
     }
 
     /// <summary>Whether the caption row ("LABEL (optional)") is shown above the box.</summary>
@@ -96,6 +106,8 @@ public partial class SuggestionField : UserControl
             Box.ItemTemplate = change.NewValue as IDataTemplate;
         else if (change.Property == CommitCommandProperty)
             Box.CommitCommand = change.NewValue as ICommand;
+        else if (change.Property == MaxLengthProperty)
+            LimitBox.MaxLength = change.GetNewValue<int>();
         else if (change.Property == ShowCaptionProperty)
             CaptionRow.IsVisible = change.NewValue is true;
     }

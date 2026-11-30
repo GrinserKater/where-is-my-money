@@ -4,6 +4,8 @@
              xmlns:converters="using:Avalonia.Data.Converters"
              xmlns:localConverters="using:WhereIsMyMoney.Desktop.Converters"
              xmlns:app="using:WhereIsMyMoney.Desktop"
+             xmlns:controls="using:WhereIsMyMoney.Desktop.Controls"
+             xmlns:models="using:WhereIsMyMoney.Core.Models"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -121,18 +123,21 @@
                                                        VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Button>
-                                    <TextBox Text="{Binding RenameText}"
-                                             IsVisible="{Binding IsRenaming}"
-                                             Margin="8,2,14,2" Height="28"
-                                             Padding="8,0" FontSize="11" FontWeight="Bold"
-                                             LetterSpacing="0.6"
-                                             Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
-                                             CornerRadius="6" Foreground="#F0F0F5">
-                                        <TextBox.KeyBindings>
-                                            <KeyBinding Gesture="Return" Command="{Binding ConfirmRenameCommand}"/>
-                                            <KeyBinding Gesture="Escape" Command="{Binding CancelRenameCommand}"/>
-                                        </TextBox.KeyBindings>
-                                    </TextBox>
+                                    <controls:LimitedField IsVisible="{Binding IsRenaming}"
+                                                           Margin="8,2,14,2"
+                                                           MaxLength="{x:Static models:AccountGroup.MaxNameLength}">
+                                        <TextBox Text="{Binding RenameText}"
+                                                 Height="28"
+                                                 Padding="8,0" FontSize="11" FontWeight="Bold"
+                                                 LetterSpacing="0.6"
+                                                 Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                                 CornerRadius="6" Foreground="#F0F0F5">
+                                            <TextBox.KeyBindings>
+                                                <KeyBinding Gesture="Return" Command="{Binding ConfirmRenameCommand}"/>
+                                                <KeyBinding Gesture="Escape" Command="{Binding CancelRenameCommand}"/>
+                                            </TextBox.KeyBindings>
+                                        </TextBox>
+                                    </controls:LimitedField>
                                 </Grid>
 
                                 <!-- Account rows (draggable, visible when expanded) -->
@@ -285,18 +290,20 @@
                 <!-- Inline new group input -->
                 <Border IsVisible="{Binding IsAddingGroup}"
                         Margin="8,4,8,4" Padding="4,4">
-                    <TextBox x:Name="NewGroupNameBox"
-                             Text="{Binding NewGroupName}"
-                             PlaceholderText="Group name…"
-                             Height="34" Padding="10,0" FontSize="15" FontWeight="Normal"
-                             VerticalContentAlignment="Center"
-                             Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
-                             CornerRadius="6" Foreground="#F0F0F5">
-                        <TextBox.KeyBindings>
-                            <KeyBinding Gesture="Return" Command="{Binding ConfirmNewGroupCommand}"/>
-                            <KeyBinding Gesture="Escape" Command="{Binding CancelNewGroupCommand}"/>
-                        </TextBox.KeyBindings>
-                    </TextBox>
+                    <controls:LimitedField MaxLength="{x:Static models:AccountGroup.MaxNameLength}">
+                        <TextBox x:Name="NewGroupNameBox"
+                                 Text="{Binding NewGroupName}"
+                                 PlaceholderText="Group name…"
+                                 Height="34" Padding="10,0" FontSize="15" FontWeight="Normal"
+                                 VerticalContentAlignment="Center"
+                                 Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                 CornerRadius="6" Foreground="#F0F0F5">
+                            <TextBox.KeyBindings>
+                                <KeyBinding Gesture="Return" Command="{Binding ConfirmNewGroupCommand}"/>
+                                <KeyBinding Gesture="Escape" Command="{Binding CancelNewGroupCommand}"/>
+                            </TextBox.KeyBindings>
+                        </TextBox>
+                    </controls:LimitedField>
                 </Border>
 
                 <!-- Hidden section -->

@@ -6,6 +6,7 @@
              xmlns:views="using:WhereIsMyMoney.Desktop.Views"
              xmlns:shapes="using:Avalonia.Controls.Shapes"
              xmlns:models="using:WhereIsMyMoney.Core.Models"
+             xmlns:controls="using:WhereIsMyMoney.Desktop.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -43,15 +44,15 @@
                         <TextBlock Text="*" FontSize="12" FontWeight="Bold"
                                    Foreground="#7C6AF7" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <TextBlock Grid.Column="1" Text="max. 256 characters"
-                               FontSize="12" Foreground="#3A3A50" VerticalAlignment="Center"/>
                 </Grid>
-                <TextBox Text="{Binding Name}"
-                         PlaceholderText="Account name"
-                         Height="42" Padding="12,0"
-                         VerticalContentAlignment="Center"
-                         Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
-                         CornerRadius="8" Foreground="#F0F0F5"/>
+                <controls:LimitedField MaxLength="{x:Static models:Account.MaxNameLength}">
+                    <TextBox Text="{Binding Name}"
+                             PlaceholderText="Account name"
+                             Height="42" Padding="12,0"
+                             VerticalContentAlignment="Center"
+                             Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                             CornerRadius="8" Foreground="#F0F0F5"/>
+                </controls:LimitedField>
             </StackPanel>
 
             <!-- CURRENCY -->
@@ -306,27 +307,31 @@
                 <TextBlock Text="GROUP" FontSize="12" FontWeight="Bold"
                            Foreground="#7A7A90" LetterSpacing="0.8"/>
                 <Grid ColumnDefinitions="*,Auto">
-                    <AutoCompleteBox x:Name="GroupBox"
-                                     Grid.Column="0"
-                                     ItemsSource="{Binding AvailableGroups}"
-                                     SelectedItem="{Binding SelectedGroup}"
-                                     PlaceholderText="No group (or type new name…)"
-                                     FilterMode="Contains"
-                                     MinimumPrefixLength="0"
-                                     MinimumPopulateDelay="0"
-                                     HorizontalAlignment="Stretch"
-                                     Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
-                                     CornerRadius="8" Foreground="#F0F0F5"
-                                     GotFocus="GroupBox_GotFocus"
-                                     LostFocus="GroupBox_LostFocus">
-                        <AutoCompleteBox.ItemTemplate>
-                            <DataTemplate x:DataType="models:AccountGroup">
-                                <TextBlock Text="{Binding Name}" Foreground="#F0F0F5"/>
-                            </DataTemplate>
-                        </AutoCompleteBox.ItemTemplate>
-                    </AutoCompleteBox>
+                    <!-- The message about the limit shows under the box and makes the row taller: the buttons beside the box
+                         are kept at the top, in line with the box -->
+                    <controls:LimitedField Grid.Column="0" MaxLength="{x:Static models:AccountGroup.MaxNameLength}">
+                        <AutoCompleteBox x:Name="GroupBox"
+                                         ItemsSource="{Binding AvailableGroups}"
+                                         SelectedItem="{Binding SelectedGroup}"
+                                         PlaceholderText="No group (or type new name…)"
+                                         FilterMode="Contains"
+                                         MinimumPrefixLength="0"
+                                         MinimumPopulateDelay="0"
+                                         HorizontalAlignment="Stretch"
+                                         Height="42"
+                                         Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                         CornerRadius="8" Foreground="#F0F0F5"
+                                         GotFocus="GroupBox_GotFocus"
+                                         LostFocus="GroupBox_LostFocus">
+                            <AutoCompleteBox.ItemTemplate>
+                                <DataTemplate x:DataType="models:AccountGroup">
+                                    <TextBlock Text="{Binding Name}" Foreground="#F0F0F5"/>
+                                </DataTemplate>
+                            </AutoCompleteBox.ItemTemplate>
+                        </AutoCompleteBox>
+                    </controls:LimitedField>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="6,0,0,0"
-                                VerticalAlignment="Center"
+                                VerticalAlignment="Top"
                                 IsVisible="{Binding IsGroupChanged}">
                         <Button Command="{Binding ConfirmGroupCommand}"
                                 Height="42" Width="42"

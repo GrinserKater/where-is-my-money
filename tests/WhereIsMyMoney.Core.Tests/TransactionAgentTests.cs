@@ -166,8 +166,11 @@ public class TransactionAgentTests : IDisposable
     [Fact]
     public void TheFieldLimits_AreTheOnesOfTheDatabase()
     {
-        Assert.Equal(512, Transaction.MaxDescriptionLength);
-        Assert.Equal(2048, Transaction.MaxNoteLength);
+        Assert.Equal(256, Transaction.MaxDescriptionLength);
+        Assert.Equal(512, Transaction.MaxNoteLength);
+        Assert.Equal(128, Account.MaxNameLength);
+        Assert.Equal(20, Account.MaxIconLength);
+        Assert.Equal(100, AccountGroup.MaxNameLength);
         Assert.Equal(128, Category.MaxNameLength);
         Assert.Equal(128, Counterparty.MaxNameLength);
         Assert.Equal(25, Tag.MaxNameLength);

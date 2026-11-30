@@ -434,7 +434,7 @@ public class ManagementViewsTests
     });
 
     [Fact]
-    public Task TagsAddForm_ATooLongName_ShowsTheLimitMessage_AndAddsNothing() => UiTest.Run(async () =>
+    public Task TagsAddForm_ATooLongName_IsStoppedAtTheLimit_WithTheMessage_AndAddsTheShortenedName() => UiTest.Run(async () =>
     {
         using var db = new TestDatabase();
         var (vm, view, window) = await ShowTagsAsync(db);
@@ -443,12 +443,16 @@ public class ManagementViewsTests
 
         window.KeyTextInput(new string('a', 26));
         Flush();
+
+        Assert.Equal(new string('a', 25), vm.NewName);
+        Assert.True(HasText(view, "Max 25 chars. Longer text will be cut."));
+
         window.KeyPress(Key.Return, RawInputModifiers.None, PhysicalKey.Enter, null);
         window.KeyRelease(Key.Return, RawInputModifiers.None, PhysicalKey.Enter, null);
 
-        await WaitUntilAsync(() => HasText(view, "A tag name can have at most 25 characters."));
-        Assert.Empty(vm.Items);
-        Assert.True(vm.IsAdding);
+        await WaitUntilAsync(() => vm.Items.Count == 1);
+        Assert.Equal(new string('a', 25), vm.Items.Single().Name);
+        Assert.Null(vm.Error);
     });
 
     [Fact]
@@ -472,7 +476,7 @@ public class ManagementViewsTests
     });
 
     [Fact]
-    public Task TagRows_EditRowHasNoParentPicker_AndAShowsTheLimitMessage() => UiTest.Run(async () =>
+    public Task TagRows_EditRowHasNoParentPicker_AndShowsTheLimitMessage_AndCutsALongerName() => UiTest.Run(async () =>
     {
         using var db = new TestDatabase();
         await db.AddTagAsync("holiday");
@@ -487,11 +491,13 @@ public class ManagementViewsTests
         editBox.Focus();
         editBox.Text = new string('b', 26);
         Flush();
+        Assert.True(HasText(view, "Max 25 chars (now 26). Longer text will be cut."));   // set from code: it is not stopped
+
         window.KeyPress(Key.Return, RawInputModifiers.None, PhysicalKey.Enter, null);
         window.KeyRelease(Key.Return, RawInputModifiers.None, PhysicalKey.Enter, null);
 
-        await WaitUntilAsync(() => HasText(view, "A tag name can have at most 25 characters."));
-        Assert.Equal("holiday", row.Name);
+        await WaitUntilAsync(() => row.Name == new string('b', 25));
+        Assert.Null(vm.Error);
     });
 
     private static void AssertEditBoxReadyForTyping(Control view, string expectedText)
