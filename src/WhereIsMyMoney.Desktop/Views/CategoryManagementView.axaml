@@ -17,7 +17,8 @@
                 <views:ArchivableRowView
                     Margin="{Binding IsChild, Converter={x:Static localConverters:BoolToThicknessConverter.ChildIndent}}">
                     <views:ArchivableRowView.EditExtras>
-                        <Grid ColumnDefinitions="128,Auto">
+                        <!-- The right margin keeps the picker (and its clear button) off the confirm button -->
+                        <Grid ColumnDefinitions="128,Auto" Margin="0,0,8,0">
 
                             <!-- Parent -->
                             <ComboBox ItemsSource="{Binding EditParents}"

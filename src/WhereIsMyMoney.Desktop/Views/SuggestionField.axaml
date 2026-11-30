@@ -18,6 +18,7 @@
                        Foreground="#5A5A6E" VerticalAlignment="Center"/>
         </StackPanel>
 
+        <controls:LimitedField x:Name="LimitBox">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
             <controls:SuggestComboBox x:Name="Box"
                       ItemsSource="{Binding Items}"
@@ -44,6 +45,7 @@
                       Data="M1,1 L8,8 M8,1 L1,8"/>
             </Button>
         </Grid>
+        </controls:LimitedField>
 
         <TextBlock x:Name="HintBlock"
                    IsVisible="{Binding IsTextArchived}"

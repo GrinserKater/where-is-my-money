@@ -136,11 +136,6 @@ public class LimitedField : ContentControl
 
     private void ShowMessage()
     {
-        var length = _box?.Text?.Length ?? 0;
-        Message = _box is null || MaxLength <= 0 || length < MaxLength
-            ? null
-            : length == MaxLength
-                ? $"Max {MaxLength} chars. Longer text will be cut."
-                : $"Max {MaxLength} chars (now {length}). Longer text will be cut.";
+        Message = _box is null ? null : FieldLimit.Message(_box.Text?.Length ?? 0, MaxLength);
     }
 }

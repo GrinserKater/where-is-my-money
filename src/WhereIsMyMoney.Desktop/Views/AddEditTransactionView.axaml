@@ -301,6 +301,7 @@
                     <views:SuggestionField x:Name="CounterpartyField"
                                            IsVisible="{Binding !IsTransfer}"
                                            Field="{Binding CounterpartyField}"
+                                           MaxLength="{x:Static models:Counterparty.MaxNameLength}"
                                            Label="{Binding CounterpartyLabel}"
                                            HintText="{Binding CounterpartyArchivedHint}">
                         <views:SuggestionField.ItemTemplate>
@@ -319,6 +320,7 @@
                     <views:SuggestionField x:Name="CategoryField"
                                            IsVisible="{Binding !IsTransfer}"
                                            Field="{Binding CategoryField}"
+                                           MaxLength="{x:Static models:Category.MaxNameLength}"
                                            Label="CATEGORY"
                                            HintText="Archived category">
                         <views:SuggestionField.ItemTemplate>

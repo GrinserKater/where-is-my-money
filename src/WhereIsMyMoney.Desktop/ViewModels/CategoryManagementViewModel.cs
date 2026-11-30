@@ -13,6 +13,7 @@ public partial class CategoryManagementViewModel(ICategoryAgent categoryAgent, A
 
     public override string Title => "Categories";
     protected override string ItemNoun => "category";
+    protected override int? MaxNameLength => Category.MaxNameLength;
 
     [ObservableProperty]
     public partial CategoryRowViewModel? SelectedNewParent { get; set; }
