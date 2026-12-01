@@ -27,6 +27,11 @@
                            Text="{Binding VersionText}"
                            FontSize="13" Foreground="#7A7A90"
                            HorizontalAlignment="Center"/>
+                <TextBlock x:Name="AppCopyrightText"
+                           Text="{Binding Copyright}"
+                           FontSize="12" Foreground="#5A5A6E"
+                           Margin="0,6,0,0"
+                           HorizontalAlignment="Center"/>
             </StackPanel>
 
             <Button x:Name="AboutCloseButton"
