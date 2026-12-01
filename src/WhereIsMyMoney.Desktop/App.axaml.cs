@@ -5,7 +5,6 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using WhereIsMyMoney.Core;
-using WhereIsMyMoney.Desktop.Platform;
 using WhereIsMyMoney.Desktop.Services;
 using WhereIsMyMoney.Desktop.ViewModels;
 using WhereIsMyMoney.Desktop.Views;
@@ -50,8 +49,6 @@ public partial class App : Application
             Services.GetRequiredService<AvaloniaFilePicker>().Owner = desktop.MainWindow;
             _ = vm.LoadAsync();
         }
-
-        MacDockIcon.Apply();
 
         base.OnFrameworkInitializationCompleted();
     }

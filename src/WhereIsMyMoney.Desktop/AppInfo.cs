@@ -2,20 +2,25 @@ using System.Reflection;
 
 namespace WhereIsMyMoney.Desktop;
 
-/// <summary>Name, version and author line of the application, defined once (the version in the project file).</summary>
+/// <summary>Name, version and author line of the application, defined once (Product, Version and Copyright in the project file).</summary>
 public static class AppInfo
 {
-    public const string Name = "Where is My Money";
+    private static readonly Assembly Assembly = typeof(AppInfo).Assembly;
+
+    /// <summary>The name of the application, e.g. "Where is My Money".</summary>
+    public static string Name { get; } =
+        Assembly.GetCustomAttribute<AssemblyProductAttribute>()?.Product ?? Assembly.GetName().Name!;
 
     /// <summary>The author line shown in the About window (and in the app bundle).</summary>
-    public const string Copyright = "© 2026 Der grinse Kater";
+    public static string Copyright { get; } =
+        Assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright ?? string.Empty;
 
     /// <summary>The version from the project file, without build metadata (e.g. "1.0").</summary>
     public static string Version { get; } = ReadVersion();
 
     private static string ReadVersion()
     {
-        var assembly      = typeof(AppInfo).Assembly;
+        var assembly      = Assembly;
         var informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
         if (!string.IsNullOrWhiteSpace(informational))
             return informational.Split('+')[0];

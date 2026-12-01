@@ -5,8 +5,11 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <!-- The one place the application version is defined (shown in the About popup). -->
+    <!-- The one place the name, the version and the author line of the application are defined: the About popup, the window title,
+         and the macOS app bundle (Packaging/macOS) take them from here. -->
+    <Product>Where is My Money</Product>
     <Version>1.0</Version>
+    <Copyright>© 2026 Der grinse Kater</Copyright>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 
@@ -29,4 +32,12 @@
   <ItemGroup>
     <ProjectReference Include="..\WhereIsMyMoney.Core\WhereIsMyMoney.Core.csproj" />
   </ItemGroup>
+
+  <!-- A publish for macOS is self-contained, so that the app bundle does not need .NET installed. -->
+  <PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('osx-'))">
+    <SelfContained>true</SelfContained>
+  </PropertyGroup>
+
+  <!-- dotnet publish -r osx-arm64 also builds "Where is My Money.app" next to the publish folder. -->
+  <Import Project="Packaging/macOS/MacApp.targets" />
 </Project>
