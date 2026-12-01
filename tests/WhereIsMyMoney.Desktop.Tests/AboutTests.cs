@@ -7,6 +7,7 @@ using WhereIsMyMoney.Core.Agents;
 using WhereIsMyMoney.Desktop.ViewModels;
 using WhereIsMyMoney.Desktop.Views;
 using WhereIsMyMoney.Persistence.Repositories;
+using static WhereIsMyMoney.Desktop.Tests.LimitedListFieldsTests;
 
 namespace WhereIsMyMoney.Desktop.Tests;
 
@@ -29,8 +30,15 @@ public class AboutTests
     [Fact]
     public void TheVersion_IsTheOneFromTheProjectFile_WithoutBuildMetadata()
     {
-        Assert.Equal("0.1", AppInfo.Version);
+        Assert.Equal("1.0", AppInfo.Version);
         Assert.DoesNotContain('+', AppInfo.Version);
+    }
+
+    [Fact]
+    public void TheCopyright_IsDefinedOnce_WithTheSymbolTheYearAndTheAuthor()
+    {
+        Assert.Equal("© 2026 Der grinse Kater", AppInfo.Copyright);
+        Assert.StartsWith("\u00A9 ", AppInfo.Copyright);
     }
 
     [Fact]
@@ -57,7 +65,8 @@ public class AboutTests
         var vm = new AboutViewModel(() => closed++);
 
         Assert.Equal("Where is My Money", vm.Name);
-        Assert.Equal("Version 0.1", vm.VersionText);
+        Assert.Equal("Version 1.0", vm.VersionText);
+        Assert.Equal("© 2026 Der grinse Kater", vm.Copyright);
 
         vm.CloseCommand.Execute(null);
         Assert.Equal(1, closed);
@@ -76,8 +85,30 @@ public class AboutTests
         Assert.True(icon.IsEffectivelyVisible);
         var texts = VisibleTexts(view).Select(t => t.Text).ToList();
         Assert.Contains("Where is My Money", texts);
-        Assert.Contains("Version 0.1", texts);
+        Assert.Contains("Version 1.0", texts);
+        Assert.Contains("© 2026 Der grinse Kater", texts);
         Assert.Contains(view.GetVisualDescendants().OfType<Button>(), b => b.Name == "AboutCloseButton" && b.IsEffectivelyVisible);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task AboutView_ShowsTheAuthorLine_UnderTheVersion_InSmallMutedText() => UiTest.Run(() =>
+    {
+        var view   = new AboutView { DataContext = new AboutViewModel(() => { }) };
+        var window = new Window { Content = view, Width = 500, Height = 500 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        var version   = view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "AppVersionText");
+        var copyright = view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "AppCopyrightText");
+        var button    = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "AboutCloseButton");
+
+        Assert.True(copyright.IsEffectivelyVisible);
+        Assert.Equal("© 2026 Der grinse Kater", copyright.Text);
+        Assert.True(copyright.FontSize < version.FontSize);
+        Assert.True(Top(copyright, view) >= Bottom(version, view));          // under the version
+        Assert.True(Bottom(copyright, view) <= Top(button, view));           // and above the button
+        Assert.InRange(Left(copyright, view) + copyright.Bounds.Width / 2, view.Bounds.Width / 2 - 2, view.Bounds.Width / 2 + 2);   // centred
         return Task.CompletedTask;
     });
 
@@ -155,7 +186,7 @@ public class AboutTests
         Dispatcher.UIThread.RunJobs();
 
         Assert.Contains(window.GetVisualDescendants().OfType<AboutView>(), v => v.IsEffectivelyVisible);
-        Assert.Contains("Version 0.1", VisibleTexts(window).Select(t => t.Text));
+        Assert.Contains("Version 1.0", VisibleTexts(window).Select(t => t.Text));
         return Task.CompletedTask;
     });
 
@@ -195,7 +226,7 @@ public class AboutTests
     {
         var project = DesktopFile("WhereIsMyMoney.Desktop.csproj");
 
-        Assert.Contains("<Version>0.1</Version>", project);
+        Assert.Contains("<Version>1.0</Version>", project);
         Assert.Contains("<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>", project);
     }
 }

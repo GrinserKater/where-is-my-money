@@ -1,26 +1,97 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <title>Where Is My Money</title>
-  <g transform="translate(72.533 72.533) scale(6.8667)">
-    <rect x="4" y="4" width="120" height="120" rx="27" fill="#7C6AF7"/>
-    <circle cx="64" cy="44" r="32" fill="#F5C542"/>
-    <circle cx="64" cy="44" r="30" fill="none" stroke="#E0A92A" stroke-width="4" stroke-dasharray="2.4 2.4"/>
-    <circle cx="64" cy="44" r="25" fill="#C8203A"/>
-    <g transform="translate(64 43.5)">
-      <g fill="#FFFFFF">
-        <path d="M-4,2 L-8,-6 L-13,-15 L-11,-7 L-16,-12 L-14,-4 L-19,-8 L-16,0 L-20,-2 L-15,5 L-10,9 L-4,9 Z"/>
-        <path d="M-4,2 L-8,-6 L-13,-15 L-11,-7 L-16,-12 L-14,-4 L-19,-8 L-16,0 L-20,-2 L-15,5 L-10,9 L-4,9 Z" transform="scale(-1 1)"/>
-        <path d="M-5,-2 C-6,6 -4,12 0,14 C4,12 6,6 5,-2 Z"/>
-        <path d="M-5,12 L-7,19 L-2,17 L0,20 L2,17 L7,19 L5,12 Z"/>
-        <circle cx="0" cy="-7" r="4.2"/>
-        <path d="M-3.8,-8 L-8.5,-6.5 L-3.8,-5.2 Z"/>
-      </g>
-      <path d="M-4,-12 L-4,-16 L-2,-14 L0,-17 L2,-14 L4,-16 L4,-12 Z" fill="#F5C542"/>
-    </g>
-    <g fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
-      <polyline points="29,88 33,106 37,95 41,106 45,88"/>
-      <line x1="55" y1="88" x2="55" y2="106"/>
-      <polyline points="65,106 65,88 71,98 77,88 77,106"/>
-      <polyline points="87,106 87,88 93,98 99,88 99,106"/>
-    </g>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#74EDD3"/>
+      <stop offset="0.55" stop-color="#2EC1A5"/>
+      <stop offset="1" stop-color="#12816B"/>
+    </linearGradient>
+    <radialGradient id="tileGlow" cx="0.5" cy="0" r="0.85">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.50"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tileEdge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="coin" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFE9A0"/>
+      <stop offset="0.5" stop-color="#FFBE55"/>
+      <stop offset="1" stop-color="#E5891B"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.66"/>
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.20"/>
+    </linearGradient>
+    <linearGradient id="glassEdge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.75"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="tileShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.30"/>
+    </filter>
+    <filter id="glassShadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="30" stdDeviation="26" flood-color="#06503F" flood-opacity="0.55"/>
+    </filter>
+    <filter id="blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <clipPath id="tileClip"><path d="M628.00 100.00 c103.61 0.00 155.41 0.00 194.99 20.16 a185.00 185.00 0 0 1 80.85 80.85 c20.16 39.57 20.16 91.38 20.16 194.99 L924.00 628.00 c0.00 103.61 0.00 155.41 -20.16 194.99 a185.00 185.00 0 0 1 -80.85 80.85 c-39.57 20.16 -91.38 20.16 -194.99 20.16 L396.00 924.00 c-103.61 0.00 -155.41 0.00 -194.99 -20.16 a185.00 185.00 0 0 1 -80.85 -80.85 c-20.16 -39.57 -20.16 -91.38 -20.16 -194.99 L100.00 396.00 c0.00 -103.61 0.00 -155.41 20.16 -194.99 a185.00 185.00 0 0 1 80.85 -80.85 c39.57 -20.16 91.38 -20.16 194.99 -20.16 Z"/></clipPath>
+    <clipPath id="walletClip"><rect x="170" y="398" width="620" height="392" rx="108"/></clipPath>
+      <linearGradient id="depth" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0B6A56" stop-opacity="0"/>
+      <stop offset="0.55" stop-color="#0B6A56" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#0B6A56" stop-opacity="0.42"/>
+    </linearGradient>
+    <linearGradient id="streak" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="dot" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFF1B8"/>
+      <stop offset="1" stop-color="#F2A22E"/>
+    </linearGradient>
+  </defs>
+
+  <path d="M628.00 100.00 c103.61 0.00 155.41 0.00 194.99 20.16 a185.00 185.00 0 0 1 80.85 80.85 c20.16 39.57 20.16 91.38 20.16 194.99 L924.00 628.00 c0.00 103.61 0.00 155.41 -20.16 194.99 a185.00 185.00 0 0 1 -80.85 80.85 c-39.57 20.16 -91.38 20.16 -194.99 20.16 L396.00 924.00 c-103.61 0.00 -155.41 0.00 -194.99 -20.16 a185.00 185.00 0 0 1 -80.85 -80.85 c-20.16 -39.57 -20.16 -91.38 -20.16 -194.99 L100.00 396.00 c0.00 -103.61 0.00 -155.41 20.16 -194.99 a185.00 185.00 0 0 1 80.85 -80.85 c39.57 -20.16 91.38 -20.16 194.99 -20.16 Z" fill="#000" filter="url(#tileShadow)"/>
+  <path d="M628.00 100.00 c103.61 0.00 155.41 0.00 194.99 20.16 a185.00 185.00 0 0 1 80.85 80.85 c20.16 39.57 20.16 91.38 20.16 194.99 L924.00 628.00 c0.00 103.61 0.00 155.41 -20.16 194.99 a185.00 185.00 0 0 1 -80.85 80.85 c-39.57 20.16 -91.38 20.16 -194.99 20.16 L396.00 924.00 c-103.61 0.00 -155.41 0.00 -194.99 -20.16 a185.00 185.00 0 0 1 -80.85 -80.85 c-20.16 -39.57 -20.16 -91.38 -20.16 -194.99 L100.00 396.00 c0.00 -103.61 0.00 -155.41 20.16 -194.99 a185.00 185.00 0 0 1 80.85 -80.85 c39.57 -20.16 91.38 -20.16 194.99 -20.16 Z" fill="url(#tile)"/>
+  <g clip-path="url(#tileClip)">
+    <rect x="100" y="100" width="824" height="500" fill="url(#tileGlow)"/>
+  </g>
+  <path d="M629.20 102.00 c102.49 0.00 153.73 0.00 192.88 19.95 a183.00 183.00 0 0 1 79.97 79.97 c19.95 39.15 19.95 90.39 19.95 192.88 L922.00 629.20 c0.00 102.49 0.00 153.73 -19.95 192.88 a183.00 183.00 0 0 1 -79.97 79.97 c-39.15 19.95 -90.39 19.95 -192.88 19.95 L394.80 922.00 c-102.49 0.00 -153.73 0.00 -192.88 -19.95 a183.00 183.00 0 0 1 -79.97 -79.97 c-19.95 -39.15 -19.95 -90.39 -19.95 -192.88 L102.00 394.80 c0.00 -102.49 0.00 -153.73 19.95 -192.88 a183.00 183.00 0 0 1 79.97 -79.97 c39.15 -19.95 90.39 -19.95 192.88 -19.95 Z" fill="none" stroke="url(#tileEdge)" stroke-width="4"/>
+
+  <g>
+    <circle cx="590" cy="318" r="130" fill="url(#coin)"/>
+    <circle cx="590" cy="318" r="130" fill="none" stroke="#FFF3C4" stroke-opacity="0.8" stroke-width="4"/>
+    <circle cx="590" cy="318" r="94" fill="none" stroke="#C97A12" stroke-opacity="0.55" stroke-width="12"/>
+    <circle cx="590" cy="318" r="94" fill="none" stroke="#FFF0B8" stroke-opacity="0.65" stroke-width="3" transform="translate(0,-5)"/>
+    <ellipse cx="548" cy="258" rx="52" ry="28" fill="#FFFFFF" fill-opacity="0.38" transform="rotate(-28 548 258)"/>
+  </g>
+
+  <rect x="170" y="398" width="620" height="392" rx="108" fill="#7FE6CF" fill-opacity="0.10" filter="url(#glassShadow)"/>
+  <g clip-path="url(#walletClip)">
+    <circle cx="590" cy="318" r="130" fill="url(#coin)" fill-opacity="0.75" filter="url(#blur)"/>
+  </g>
+  <rect x="170" y="398" width="620" height="392" rx="108" fill="url(#glass)"/>
+  <g clip-path="url(#walletClip)">
+    <rect x="170" y="398" width="620" height="90" fill="url(#sheen)"/>
+    <rect x="170" y="398" width="620" height="392" fill="url(#depth)"/>
+    <polygon points="170,398 470,398 300,790 170,790" fill="url(#streak)"/>
+  </g>
+  <rect x="173" y="401" width="614" height="386" rx="105" fill="none" stroke="url(#glassEdge)" stroke-width="6"/>
+
+  <g>
+    <rect x="626" y="540" width="228" height="140" rx="70" fill="#0E6B58" fill-opacity="0.18" filter="url(#glassShadow)"/>
+    <rect x="626" y="540" width="228" height="140" rx="70" fill="url(#glass)"/>
+    <rect x="626" y="540" width="228" height="140" rx="70" fill="#FFFFFF" fill-opacity="0.18"/>
+    <rect x="629" y="543" width="222" height="134" rx="67" fill="none" stroke="url(#glassEdge)" stroke-width="5"/>
+    <circle cx="718" cy="610" r="30" fill="url(#dot)"/>
+    <circle cx="718" cy="610" r="30" fill="none" stroke="#FFF6D0" stroke-opacity="0.9" stroke-width="4"/>
   </g>
 </svg>

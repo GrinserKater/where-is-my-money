@@ -1,0 +1,42 @@
+<Project>
+
+  <!-- Builds "Where is My Money.app" after dotnet publish -r osx-arm64 (on macOS only). The name, the version and the author
+       line come from the project file (Product, Version, Copyright); the Info.plist is the template next to this file. -->
+
+  <PropertyGroup>
+    <MacAppIdentifier>io.github.grinserkater.whereismymoney</MacAppIdentifier>
+    <MacAppMinimumSystemVersion>15.0</MacAppMinimumSystemVersion>
+  </PropertyGroup>
+
+  <Target Name="BuildMacApp" AfterTargets="Publish"
+          Condition="$([MSBuild]::IsOSPlatform('OSX')) and $(RuntimeIdentifier.StartsWith('osx-'))">
+
+    <PropertyGroup>
+      <MacAppDirectory>$([System.IO.Path]::GetFullPath('$(PublishDir)../$(Product).app'))</MacAppDirectory>
+      <MacAppPublishDirectory>$([System.IO.Path]::GetFullPath('$(PublishDir)'))</MacAppPublishDirectory>
+      <MacAppInfoPlist>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)Info.plist.in'))</MacAppInfoPlist>
+      <MacAppInfoPlist>$(MacAppInfoPlist.Replace('@BundleName@', '$(Product)'))</MacAppInfoPlist>
+      <MacAppInfoPlist>$(MacAppInfoPlist.Replace('@BundleDisplayName@', '$(Product)'))</MacAppInfoPlist>
+      <MacAppInfoPlist>$(MacAppInfoPlist.Replace('@Executable@', '$(AssemblyName)'))</MacAppInfoPlist>
+      <MacAppInfoPlist>$(MacAppInfoPlist.Replace('@BundleIdentifier@', '$(MacAppIdentifier)'))</MacAppInfoPlist>
+      <MacAppInfoPlist>$(MacAppInfoPlist.Replace('@Version@', '$(Version)'))</MacAppInfoPlist>
+      <MacAppInfoPlist>$(MacAppInfoPlist.Replace('@Copyright@', '$(Copyright)'))</MacAppInfoPlist>
+      <MacAppInfoPlist>$(MacAppInfoPlist.Replace('@MinimumSystemVersion@', '$(MacAppMinimumSystemVersion)'))</MacAppInfoPlist>
+    </PropertyGroup>
+
+    <RemoveDir Directories="$(MacAppDirectory)" />
+    <MakeDir Directories="$(MacAppDirectory)/Contents/MacOS;$(MacAppDirectory)/Contents/Resources" />
+
+    <!-- cp keeps the permissions and the links of the files of the publish folder -->
+    <Exec Command="cp -R &quot;$(MacAppPublishDirectory)/.&quot; &quot;$(MacAppDirectory)/Contents/MacOS/&quot;" />
+    <WriteLinesToFile File="$(MacAppDirectory)/Contents/Info.plist" Lines="$(MacAppInfoPlist)" Overwrite="true" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)AppIcon.icns" DestinationFolder="$(MacAppDirectory)/Contents/Resources" />
+
+    <!-- An ad-hoc signature: enough to run on this Mac; Apple silicon refuses unsigned code. -->
+    <Exec Command="codesign --force --deep -s - &quot;$(MacAppDirectory)&quot;" />
+    <Exec Command="codesign --verify --deep --strict &quot;$(MacAppDirectory)&quot;" />
+
+    <Message Importance="high" Text="macOS app bundle: $(MacAppDirectory)" />
+  </Target>
+
+</Project>
