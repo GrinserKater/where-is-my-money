@@ -12,26 +12,29 @@ Built for individuals who want full control over their financial data — no man
 ## Features
 
 ### Accounts
-- Multiple accounts
-- Per-account currency selection
+- Multiple accounts, each with its own currency, an emoji icon and a colour
+- Account groups; hiding and archiving accounts; reordering by drag and drop
 
 ### Transactions
-- Expense categories
-- Multiple tags per transaction
-- Comments
-- File attachments
-- Mathematical expressions in amount field (e.g. `12.5 + 8 * 2`)
+- Income, expense, transfers between accounts and balance adjustments
+- Transactions in a foreign currency, with an exchange rate
+- Categories with subcategories, payees and payers, and up to 5 tags per transaction
+- Description, note, colour, date and time
+- Search and filtering of the transaction list
+- Import of transactions from a JSON file
+- File attachments (planned)
+- Mathematical expressions in amount field, e.g. `12.5 + 8 * 2` (planned)
 
-### Reports
+### Reports (planned)
 - Spending overview by category, tag, and time period
 
 ### Data & Privacy
-- Optional data encryption
-- Optional app authorization (password / biometrics)
-- CSV export and import
-- Import from Debit & Credit (planned)
+- Your data is a local SQLite file; the test data and the production data are kept apart (see [Data: test and production](#data-test-and-production))
+- Optional data encryption (planned)
+- Optional app authorization, password / biometrics (planned)
+- CSV export and import (planned)
 
-## Sync
+## Sync (planned)
 
 | Scenario | Method |
 |---|---|
@@ -46,12 +49,49 @@ Built for individuals who want full control over their financial data — no man
 | iOS | Planned |
 | Android | Planned |
 
+## Data: test and production
+
+The app keeps its data (the database and the UI preferences) in a folder of its own. There are two environments with separate folders, so working on the app cannot damage real data.
+
+| | Production | Development (test data) |
+|---|---|---|
+| Which app | the built app (the app bundle in "Applications") | every other run: Rider, `dotnet run`, the terminal |
+| Data folder (macOS) | `~/Library/Application Support/WhereIsMyMoney` | `~/Library/Application Support/WhereIsMyMoney.Dev` |
+| Files in the folder | `data.db` (the database), `ui-prefs.json` (the UI preferences) | the same |
+| Title of the window | Where is My Money | Where is My Money (DEV) |
+| About window | name, version, author | also a line "Test data: *the folder*" |
+
+The environment is decided when the app is built: only a build for a macOS runtime (`dotnet publish -r osx-arm64`, which also builds the app bundle) is Production. Every other build is Development, so a run from the development tools can never use the production data.
+
+### `WHEREISMYMONEY_DATA_DIR`
+
+This environment variable makes the app use the given folder instead of the folder of its environment, in either environment. The folder is created when it does not exist. It is read at startup and applies only to the process that is started with it. Use it to
+
+- look at the production app without creating real data,
+- run the app on a copy of your data,
+- check a new build (for example a fresh app bundle) without touching your data.
+
+```bash
+# the production app on a throw-away folder
+WHEREISMYMONEY_DATA_DIR=/tmp/wimm-try "src/WhereIsMyMoney.Desktop/bin/Release/net10.0/osx-arm64/Where is My Money.app/Contents/MacOS/WhereIsMyMoney.Desktop"
+
+# the development app on a copy of the data
+WHEREISMYMONEY_DATA_DIR=/tmp/wimm-copy dotnet run --project src/WhereIsMyMoney.Desktop
+```
+
+In Rider set it in *Run | Edit Configurations | Environment variables*. Do not set it for the whole system: the app in "Applications" would use that folder too. A double click in the Finder cannot set it.
+
+### Copies of the data
+
+The app does not make backups. To copy or back up the data, close the app and copy the whole data folder (all its files, including `data.db-wal` and `data.db-shm` when they are there).
+
 ## Tech Stack
 
 - .NET 10
 - Avalonia UI
-- ReactiveUI
-- SQLite
+- CommunityToolkit.Mvvm
+- SQLite, with Entity Framework Core
+- xUnit (tests)
 
 ## Features to come later
 
