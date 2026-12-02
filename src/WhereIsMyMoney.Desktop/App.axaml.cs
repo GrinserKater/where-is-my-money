@@ -28,10 +28,8 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-        var dbPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "WhereIsMyMoney", "data.db");
-        Directory.CreateDirectory(Path.GetDirectoryName(dbPath)!);
+        var dbPath = AppDataFolder.DatabasePath;
+        Directory.CreateDirectory(AppDataFolder.Current);
 
         var services = new ServiceCollection();
         services.AddCoreServices(dbPath);

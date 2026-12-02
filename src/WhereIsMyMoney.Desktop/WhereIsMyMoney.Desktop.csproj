@@ -33,6 +33,12 @@
     <ProjectReference Include="..\WhereIsMyMoney.Core\WhereIsMyMoney.Core.csproj" />
   </ItemGroup>
 
+  <!-- A build for a macOS runtime (the one that makes the app bundle) is the Production app, with its own data; every other build
+       (Rider, dotnet run, the terminal) is Development and uses the test data. -->
+  <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('osx-'))">
+    <AssemblyMetadata Include="AppEnvironment" Value="Production" />
+  </ItemGroup>
+
   <!-- A publish for macOS is self-contained, so that the app bundle does not need .NET installed. -->
   <PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('osx-'))">
     <SelfContained>true</SelfContained>

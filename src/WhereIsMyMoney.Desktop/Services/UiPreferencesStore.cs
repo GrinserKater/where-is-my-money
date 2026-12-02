@@ -11,10 +11,7 @@ public class UiPreferences
 
 public class UiPreferencesStore
 {
-    private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "WhereIsMyMoney",
-        "ui-prefs.json");
+    private static readonly string FilePath = AppDataFolder.PreferencesPath;
 
     private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = false };
 
