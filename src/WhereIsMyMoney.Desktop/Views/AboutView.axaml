@@ -32,6 +32,14 @@
                            FontSize="12" Foreground="#5A5A6E"
                            Margin="0,6,0,0"
                            HorizontalAlignment="Center"/>
+                <!-- Only the test data is marked (Development): the folder the app works on -->
+                <TextBlock x:Name="AppDataFolderText"
+                           Text="{Binding DataFolderText}"
+                           IsVisible="{Binding ShowDataFolder}"
+                           FontSize="11" Foreground="#5A5A6E"
+                           Margin="0,6,0,0"
+                           TextWrapping="Wrap" TextAlignment="Center"
+                           HorizontalAlignment="Center"/>
             </StackPanel>
 
             <Button x:Name="AboutCloseButton"
