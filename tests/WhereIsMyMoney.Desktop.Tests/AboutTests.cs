@@ -50,7 +50,8 @@ public class AboutTests
         window.Show();
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal("Where is My Money", window.Title);
+        // a run of the tests is Development: the title of the window says so, the name elsewhere does not
+        Assert.Equal("Where is My Money (DEV)", window.Title);
         Assert.Contains("Where is My Money", VisibleTexts(window).Select(t => t.Text));
         Assert.DoesNotContain(VisibleTexts(window), t => t.Text == "Where Is My Money");
         return Task.CompletedTask;
