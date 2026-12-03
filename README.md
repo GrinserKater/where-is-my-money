@@ -85,6 +85,26 @@ In Rider set it in *Run | Edit Configurations | Environment variables*. Do not s
 
 The app does not make backups. To copy or back up the data, close the app and copy the whole data folder (all its files, including `data.db-wal` and `data.db-shm` when they are there).
 
+## Versioning
+
+The version of the app follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`. It is not written in any file: it comes from the git tags, computed at build time by [MinVer](https://github.com/adamralph/minver) from the tags of the local repository (no network is used).
+
+| Build | Version | Example |
+|---|---|---|
+| A release: a build on the tag `vX.Y.Z` | exactly the version of the tag | `1.1.0` |
+| Any other build: a commit after a tag, Rider, `dotnet run` | a pre-release of the next patch, with the number of commits since the tag | `1.1.1-dev.0.5` |
+| A pre-release: a build on the tag `vX.Y.Z-rc.N` | the version of the tag | `1.2.0-rc.1` |
+
+The About window shows the version of the build. The macOS app bundle gets only the numeric part (`1.2.0`) in its `Info.plist`, because Apple accepts numbers only.
+
+### What changes which number
+
+- **MAJOR**: a breaking change, for example of the data (a change that cannot be migrated automatically).
+- **MINOR**: a new feature, also one that comes with a database migration.
+- **PATCH**: fixes and everything else (documentation, refactoring, tests).
+
+The level of a release is decided by the prefixes of the titles of the pull requests merged since the last tag: `feat!:` (or `BREAKING` in the title) means MAJOR, `feat:` means MINOR, and everything else (`fix:`, `docs:`, `chore:`, `refactor:`, `test:`, or no prefix) means PATCH. The highest level wins.
+
 ## Tech Stack
 
 - .NET 10
