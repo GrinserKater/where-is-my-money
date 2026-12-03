@@ -18,6 +18,11 @@ public class AccountEntity
     public int SortOrder { get; set; }
     public Guid? GroupId { get; set; }
 
+    /// <summary>The application the account was imported from (<see cref="ExternalSources"/>); written once, when it is stored.</summary>
+    public string? ExternalSource { get; set; }
+    /// <summary>The id of the account in <see cref="ExternalSource"/>; written once, when it is stored.</summary>
+    public string? ExternalId { get; set; }
+
     public CurrencyEntity? Currency { get; set; }
     public AccountGroupEntity? Group { get; set; }
 }

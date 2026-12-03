@@ -18,7 +18,9 @@ public static class AccountMapper
             IsHidden = entity.IsHidden,
             IsArchived = entity.IsArchived,
             SortOrder = entity.SortOrder,
-            Group = entity.Group?.ToModel()
+            Group = entity.Group?.ToModel(),
+            ExternalSource = entity.ExternalSource,
+            ExternalId = entity.ExternalId
         };
     }
 
@@ -35,7 +37,9 @@ public static class AccountMapper
             IsHidden = model.IsHidden,
             IsArchived = model.IsArchived,
             SortOrder = model.SortOrder,
-            GroupId = model.Group?.Id
+            GroupId = model.Group?.Id,
+            ExternalSource = model.ExternalSource,
+            ExternalId = model.ExternalId
         };
     }
 }

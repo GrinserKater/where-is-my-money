@@ -19,4 +19,7 @@ public record Account
     public bool IsArchived { get; init; }
     public int SortOrder { get; init; }
     public AccountGroup? Group { get; init; }
+    /// <summary>The application the account was imported from, and its id there; set only by an import, never edited.</summary>
+    public string? ExternalSource { get; init; }
+    public string? ExternalId { get; init; }
 }

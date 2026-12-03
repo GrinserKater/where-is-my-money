@@ -19,6 +19,7 @@ public class TransactionConfiguration : IEntityTypeConfiguration<TransactionEnti
         builder.Property(t => t.Description).HasMaxLength(TransactionEntity.DescriptionMaxLength);
         builder.Property(t => t.Note).HasMaxLength(TransactionEntity.NoteMaxLength);
         builder.Property(t => t.Color).HasMaxLength(7);
+        builder.ConfigureExternalId();
         builder.HasOne(t => t.Account)
                .WithMany()
                .HasForeignKey(t => t.AccountId)

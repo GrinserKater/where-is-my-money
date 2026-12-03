@@ -34,6 +34,8 @@ public static class TransactionMapper
             UpdatedAt              = entity.UpdatedAt,
             IsImported             = entity.IsImported,
             ImportedAt             = entity.ImportedAt,
+            ExternalSource         = entity.ExternalSource,
+            ExternalId             = entity.ExternalId,
         };
     }
 
@@ -68,6 +70,8 @@ public static class TransactionMapper
             UpdatedAt              = model.UpdatedAt,
             IsImported             = model.IsImported,
             ImportedAt             = model.ImportedAt,
+            ExternalSource         = model.ExternalSource,
+            ExternalId             = model.ExternalId,
         };
     }
 }
