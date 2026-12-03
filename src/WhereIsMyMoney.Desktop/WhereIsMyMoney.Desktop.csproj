@@ -5,11 +5,13 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <!-- The one place the name, the version and the author line of the application are defined: the About popup, the window title,
-         and the macOS app bundle (Packaging/macOS) take them from here. -->
+    <!-- The one place the name and the author line of the application are defined: the About popup, the window title, and the macOS
+         app bundle (Packaging/macOS) take them from here. The version is not written here: MinVer computes it from the git tags. -->
     <Product>Where is My Money</Product>
-    <Version>1.0</Version>
     <Copyright>© 2026 Der grinse Kater</Copyright>
+    <!-- A build on the tag vX.Y.Z has the version X.Y.Z; a build after it is 1.0.1-dev.0.5 (the next patch, the commits since the tag). -->
+    <MinVerTagPrefix>v</MinVerTagPrefix>
+    <MinVerDefaultPreReleaseIdentifiers>dev.0</MinVerDefaultPreReleaseIdentifiers>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 
@@ -25,6 +27,7 @@
       <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
     </PackageReference>
+    <PackageReference Include="MinVer" Version="8.0.0" PrivateAssets="all" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.11" />
   </ItemGroup>

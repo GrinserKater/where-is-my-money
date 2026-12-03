@@ -1,3 +1,4 @@
+using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -28,9 +29,11 @@ public class AboutTests
     }
 
     [Fact]
-    public void TheVersion_IsTheOneFromTheProjectFile_WithoutBuildMetadata()
+    public void TheVersion_IsTheOneOfTheBuild_WithoutBuildMetadata()
     {
-        Assert.Equal("1.0", AppInfo.Version);
+        var informational = typeof(AppInfo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
+
+        Assert.Equal(informational.Split('+')[0], AppInfo.Version);
         Assert.DoesNotContain('+', AppInfo.Version);
     }
 
@@ -66,7 +69,7 @@ public class AboutTests
         var vm = new AboutViewModel(() => closed++);
 
         Assert.Equal("Where is My Money", vm.Name);
-        Assert.Equal("Version 1.0", vm.VersionText);
+        Assert.Equal($"Version {AppInfo.Version}", vm.VersionText);
         Assert.Equal("© 2026 Der grinse Kater", vm.Copyright);
 
         vm.CloseCommand.Execute(null);
@@ -86,7 +89,7 @@ public class AboutTests
         Assert.True(icon.IsEffectivelyVisible);
         var texts = VisibleTexts(view).Select(t => t.Text).ToList();
         Assert.Contains("Where is My Money", texts);
-        Assert.Contains("Version 1.0", texts);
+        Assert.Contains($"Version {AppInfo.Version}", texts);
         Assert.Contains("© 2026 Der grinse Kater", texts);
         Assert.Contains(view.GetVisualDescendants().OfType<Button>(), b => b.Name == "AboutCloseButton" && b.IsEffectivelyVisible);
         return Task.CompletedTask;
@@ -187,7 +190,7 @@ public class AboutTests
         Dispatcher.UIThread.RunJobs();
 
         Assert.Contains(window.GetVisualDescendants().OfType<AboutView>(), v => v.IsEffectivelyVisible);
-        Assert.Contains("Version 1.0", VisibleTexts(window).Select(t => t.Text));
+        Assert.Contains($"Version {AppInfo.Version}", VisibleTexts(window).Select(t => t.Text));
         return Task.CompletedTask;
     });
 
@@ -223,11 +226,11 @@ public class AboutTests
     }
 
     [Fact]
-    public void TheVersion_IsDefinedOnlyInTheProjectFile()
+    public void TheVersion_IsNotWrittenInTheProjectFile_ItComesFromTheTags()
     {
         var project = DesktopFile("WhereIsMyMoney.Desktop.csproj");
 
-        Assert.Contains("<Version>1.0</Version>", project);
+        Assert.DoesNotContain("<Version>", project);
         Assert.Contains("<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>", project);
     }
 }

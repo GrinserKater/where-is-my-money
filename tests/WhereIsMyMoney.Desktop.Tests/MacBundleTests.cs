@@ -34,10 +34,9 @@ public class MacBundleTests
     // ── The name, the version and the author line: one place ───────────────────
 
     [Fact]
-    public void TheProjectFile_DefinesTheProductTheVersionAndTheCopyright()
+    public void TheProjectFile_DefinesTheProductAndTheCopyright()
     {
         Assert.Equal("Where is My Money", ProjectProperty("Product"));
-        Assert.Equal("1.0", ProjectProperty("Version"));
         Assert.Equal("© 2026 Der grinse Kater", ProjectProperty("Copyright"));
     }
 
@@ -107,7 +106,7 @@ public class MacBundleTests
 
         Assert.Equal(Tokens.Order(), used.Order());
         foreach (var token in used)
-            Assert.Matches($"Replace\\('{token}',\\s*'\\$\\(\\w+\\)'\\)", targets);
+            Assert.Matches($"Replace\\('{token}',\\s*'[^']*\\$\\(\\w+\\)[^']*'\\)", targets);
     }
 
     [Fact]
@@ -119,7 +118,8 @@ public class MacBundleTests
         var values = new Dictionary<string, string>
         {
             ["Product"]   = ProjectProperty("Product"),
-            ["Version"]   = ProjectProperty("Version"),
+            // the numeric version that MinVer computes from the tags (the targets take it from these three properties)
+            ["MinVerMajor"] = "1", ["MinVerMinor"] = "2", ["MinVerPatch"] = "3",
             ["Copyright"] = ProjectProperty("Copyright"),
             ["AssemblyName"] = "WhereIsMyMoney.Desktop",   // the default: the name of the project file
         };
@@ -127,17 +127,18 @@ public class MacBundleTests
             values[property.Name.LocalName] = property.Value;
 
         var filled = template;
-        foreach (Match m in Regex.Matches(targets, "Replace\\('(@\\w+@)',\\s*'\\$\\((\\w+)\\)'\\)"))
+        foreach (Match m in Regex.Matches(targets, "Replace\\('(@\\w+@)',\\s*'([^']*)'\\)"))
         {
-            var value = m.Groups[2].Value;
-            filled = filled.Replace(m.Groups[1].Value, values.TryGetValue(value, out var v) ? v : $"<unresolved {value}>");
+            // the expression of the target, with every $(Property) replaced by its value
+            var value = Regex.Replace(m.Groups[2].Value, "\\$\\((\\w+)\\)", e => values.TryGetValue(e.Groups[1].Value, out var v) ? v : $"<unresolved {e.Groups[1].Value}>");
+            filled = filled.Replace(m.Groups[1].Value, value);
         }
         var entries = PlistEntries(filled);
 
         Assert.Equal("Where is My Money", entries["CFBundleName"]);
         Assert.Equal("Where is My Money", entries["CFBundleDisplayName"]);
-        Assert.Equal("1.0", entries["CFBundleShortVersionString"]);
-        Assert.Equal("1.0", entries["CFBundleVersion"]);
+        Assert.Equal("1.2.3", entries["CFBundleShortVersionString"]);
+        Assert.Equal("1.2.3", entries["CFBundleVersion"]);
         Assert.Equal("© 2026 Der grinse Kater", entries["NSHumanReadableCopyright"]);
         Assert.Equal("io.github.grinserkater.whereismymoney", entries["CFBundleIdentifier"]);
         Assert.Equal("WhereIsMyMoney.Desktop", entries["CFBundleExecutable"]);

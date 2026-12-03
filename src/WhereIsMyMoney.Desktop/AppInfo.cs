@@ -29,17 +29,20 @@ public static class AppInfo
     public static string Copyright { get; } =
         Assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright ?? string.Empty;
 
-    /// <summary>The version from the project file, without build metadata (e.g. "1.0").</summary>
-    public static string Version { get; } = ReadVersion();
+    /// <summary>
+    /// The version of this build, without build metadata: the version of the tag on a release ("1.1.0"), a pre-release of the next
+    /// patch after it on any other build ("1.1.1-dev.0.5"). MinVer computes it from the git tags (see the project file).
+    /// </summary>
+    public static string Version { get; } = ResolveVersion(
+        Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,
+        Assembly.GetName().Version);
 
-    private static string ReadVersion()
+    /// <summary>The informational version without build metadata, or the three numbers of the assembly version when there is none.</summary>
+    public static string ResolveVersion(string? informationalVersion, Version? assemblyVersion)
     {
-        var assembly      = Assembly;
-        var informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        if (!string.IsNullOrWhiteSpace(informational))
-            return informational.Split('+')[0];
+        if (!string.IsNullOrWhiteSpace(informationalVersion))
+            return informationalVersion.Split('+')[0];
 
-        var version = assembly.GetName().Version;
-        return version is null ? "1.0" : $"{version.Major}.{version.Minor}";
+        return assemblyVersion is null ? "0.0.0" : $"{assemblyVersion.Major}.{assemblyVersion.Minor}.{Math.Max(assemblyVersion.Build, 0)}";
     }
 }

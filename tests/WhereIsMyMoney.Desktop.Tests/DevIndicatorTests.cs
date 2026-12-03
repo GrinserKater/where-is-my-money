@@ -138,7 +138,7 @@ public class DevIndicatorTests
 
         Assert.False(Named(view, "AppDataFolderText").IsEffectivelyVisible);
         Assert.Equal("Where is My Money", Named(view, "AppNameText").Text);
-        Assert.Equal("Version 1.0", Named(view, "AppVersionText").Text);
+        Assert.Equal($"Version {AppInfo.Version}", Named(view, "AppVersionText").Text);
         Assert.Equal("© 2026 Der grinse Kater", Named(view, "AppCopyrightText").Text);
         return Task.CompletedTask;
     });
