@@ -1,7 +1,8 @@
 <Project>
 
-  <!-- Builds "Where is My Money.app" after dotnet publish -r osx-arm64 (on macOS only). The name, the version and the author
-       line come from the project file (Product, Version, Copyright); the Info.plist is the template next to this file. -->
+  <!-- Builds "Where is My Money.app" after dotnet publish -r osx-arm64 (on macOS only). The name and the author
+       line come from the project file (Product, Copyright), the version from the git tags (MinVer); the Info.plist is the template
+       next to this file. -->
 
   <PropertyGroup>
     <MacAppIdentifier>io.github.grinserkater.whereismymoney</MacAppIdentifier>
@@ -19,10 +20,15 @@
       <MacAppInfoPlist>$(MacAppInfoPlist.Replace('@BundleDisplayName@', '$(Product)'))</MacAppInfoPlist>
       <MacAppInfoPlist>$(MacAppInfoPlist.Replace('@Executable@', '$(AssemblyName)'))</MacAppInfoPlist>
       <MacAppInfoPlist>$(MacAppInfoPlist.Replace('@BundleIdentifier@', '$(MacAppIdentifier)'))</MacAppInfoPlist>
-      <MacAppInfoPlist>$(MacAppInfoPlist.Replace('@Version@', '$(Version)'))</MacAppInfoPlist>
+      <MacAppInfoPlist>$(MacAppInfoPlist.Replace('@Version@', '$(MinVerMajor).$(MinVerMinor).$(MinVerPatch)'))</MacAppInfoPlist>
       <MacAppInfoPlist>$(MacAppInfoPlist.Replace('@Copyright@', '$(Copyright)'))</MacAppInfoPlist>
       <MacAppInfoPlist>$(MacAppInfoPlist.Replace('@MinimumSystemVersion@', '$(MacAppMinimumSystemVersion)'))</MacAppInfoPlist>
     </PropertyGroup>
+
+    <!-- Apple accepts numbers only in the version of a bundle, so the bundle takes the numeric part of the version that MinVer computed
+         (a pre-release suffix stays out). Without it (a publish that skips the build) the Info.plist would be wrong: stop. -->
+    <Error Condition="'$(MinVerMajor)' == '' or '$(MinVerMinor)' == '' or '$(MinVerPatch)' == ''"
+           Text="MinVer did not compute the version, so the Info.plist of the app bundle cannot get it. Publish without --no-build." />
 
     <RemoveDir Directories="$(MacAppDirectory)" />
     <MakeDir Directories="$(MacAppDirectory)/Contents/MacOS;$(MacAppDirectory)/Contents/Resources" />
