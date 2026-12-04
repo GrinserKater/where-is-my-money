@@ -16,7 +16,7 @@ public static class TransactionImportPlanner
         if (context.Account.IsArchived)
             return new ImportPlan { FileError = "The account is archived: transactions cannot be imported into it." };
 
-        var registry     = new Registry(context);
+        var registry     = new ImportRegistry(context.Categories, context.Counterparties, context.Tags);
         var transactions = new List<Transaction>();
         var errors       = new List<ImportIssue>();
         var warnings     = new List<ImportIssue>();
@@ -55,32 +55,16 @@ public static class TransactionImportPlanner
         };
     }
 
-    /// <summary>The data that exist or are going to be created by the rows planned so far.</summary>
-    private sealed class Registry(ImportContext context)
-    {
-        public List<Category>     Categories     { get; } = [.. context.Categories];
-        public List<Counterparty> Counterparties { get; } = [.. context.Counterparties];
-        public List<Tag>          Tags           { get; } = [.. context.Tags];
-
-        public List<Category>     NewCategories     { get; } = [];
-        public List<string>       NewCategoryPaths  { get; } = [];
-        public List<Counterparty> NewCounterparties { get; } = [];
-        public List<Tag>          NewTags           { get; } = [];
-    }
-
     private enum Match { Found, ArchivedOnly, Missing }
 
     /// <summary>
     /// Plans one transaction. What it has to create is only kept aside until <see cref="Commit"/>, which is called
     /// for a correct row only.
     /// </summary>
-    private sealed class RowPlanner(ImportRow row, ImportContext context, Registry registry)
+    private sealed class RowPlanner(ImportRow row, ImportContext context, ImportRegistry registry)
     {
-        private readonly List<ImportIssue>  _errors = [];
-        private readonly List<Category>     _newCategories     = [];
-        private readonly List<string>       _newCategoryPaths  = [];
-        private readonly List<Counterparty> _newCounterparties = [];
-        private readonly List<Tag>          _newTags           = [];
+        private readonly List<ImportIssue>      _errors = [];
+        private readonly ImportRegistry.Scope   _scope  = registry.BeginScope();
 
         public IReadOnlyList<ImportIssue> Errors => _errors;
 
@@ -128,16 +112,7 @@ public static class TransactionImportPlanner
         }
 
         /// <summary>Keeps what the row has to create, so that the next rows find it.</summary>
-        public void Commit()
-        {
-            registry.Categories.AddRange(_newCategories);
-            registry.NewCategories.AddRange(_newCategories);
-            registry.NewCategoryPaths.AddRange(_newCategoryPaths);
-            registry.Counterparties.AddRange(_newCounterparties);
-            registry.NewCounterparties.AddRange(_newCounterparties);
-            registry.Tags.AddRange(_newTags);
-            registry.NewTags.AddRange(_newTags);
-        }
+        public void Commit() => _scope.Commit();
 
         private void Error(string field, string message) => _errors.Add(new ImportIssue(row.Number, field, message));
 
@@ -252,31 +227,14 @@ public static class TransactionImportPlanner
             }
             if (tooLong) return null;
 
-            var parent = ResolveCategoryPart(parts[0], parentId: null, parentName: null, text);
-            if (parent is null || parts.Count == 1) return parent?.Id;
-
-            var child = ResolveCategoryPart(parts[1], parent.Id, parent.Name, text);
-            return child?.Id;
+            return Resolved("Category", _scope.ResolveCategory(parts, text));
         }
 
-        /// <summary>The category of that name under that parent: the existing one, a new one, or null with an error.</summary>
-        private Category? ResolveCategoryPart(string name, Guid? parentId, string? parentName, string written)
+        /// <summary>The id of a resolution; null with the error added when it is one.</summary>
+        private Guid? Resolved(string field, Resolution resolution)
         {
-            var pool = registry.Categories
-                .Where(c => c.ParentId == parentId && SameName(c.Name, name))
-                .ToList();
-
-            if (pool.FirstOrDefault(c => !c.IsArchived) is { } existing) return existing;
-            if (pool.Count > 0)
-            {
-                Error("Category", $"A category named \"{written}\" is archived: restore \"{name}\" in Categories first.");
-                return null;
-            }
-
-            var created = new Category { Id = Guid.CreateVersion7(), Name = name, ParentId = parentId };
-            _newCategories.Add(created);
-            _newCategoryPaths.Add(parentName is null ? name : $"{parentName} > {name}");
-            return created;
+            if (resolution.Error is { } error) Error(field, error);
+            return resolution.Id;
         }
 
         private Guid? ResolveCounterparty()
@@ -290,22 +248,8 @@ public static class TransactionImportPlanner
             }
             if (row.Type is not { } type) return null;
 
-            var kind  = type == TransactionType.Income ? CounterpartyKind.Payer : CounterpartyKind.Payee;
-            var noun  = type == TransactionType.Income ? "payer" : "payee";
-            var found = registry.Counterparties
-                .Where(c => c.Kind == kind && SameName(c.Name, name))
-                .ToList();
-
-            if (found.FirstOrDefault(c => !c.IsArchived) is { } existing) return existing.Id;
-            if (found.Count > 0)
-            {
-                Error("Counterparty", $"A {noun} named \"{name}\" is archived: restore it in Counterparties first.");
-                return null;
-            }
-
-            var created = new Counterparty { Id = Guid.CreateVersion7(), Name = name, Kind = kind };
-            _newCounterparties.Add(created);
-            return created.Id;
+            var kind = type == TransactionType.Income ? CounterpartyKind.Payer : CounterpartyKind.Payee;
+            return Resolved("Counterparty", _scope.ResolveCounterparty(name, kind));
         }
 
         private IReadOnlyList<Guid> ResolveTags()
@@ -329,22 +273,8 @@ public static class TransactionImportPlanner
                     continue;
                 }
 
-                var found = registry.Tags.Where(t => SameName(t.Name, name)).ToList();
-                if (found.FirstOrDefault(t => !t.IsArchived) is { } existing)
-                {
-                    ids.Add(existing.Id);
-                    continue;
-                }
-                if (found.Count > 0)
-                {
-                    Error("Tags", $"A tag named \"{name}\" is archived: restore it in Tags first.");
-                    ok = false;
-                    continue;
-                }
-
-                var created = new Tag { Id = Guid.CreateVersion7(), Name = name };
-                _newTags.Add(created);
-                ids.Add(created.Id);
+                if (Resolved("Tags", _scope.ResolveTag(name)) is { } id) ids.Add(id);
+                else ok = false;
             }
 
             if (seen.Count > Models.Transaction.MaxTags)
