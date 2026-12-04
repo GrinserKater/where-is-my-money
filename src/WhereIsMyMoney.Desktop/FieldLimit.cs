@@ -1,3 +1,5 @@
+using WhereIsMyMoney.Core.Models;
+
 namespace WhereIsMyMoney.Desktop;
 
 /// <summary>
@@ -22,14 +24,7 @@ public static class FieldLimit
 
     /// <summary>
     /// The text cut to <paramref name="max"/> characters (0 means no limit): an emoji is never cut in two and no spaces are
-    /// left at the cut.
+    /// left at the cut. The same cut as the one of the import (<see cref="TextLimit.Cut"/>).
     /// </summary>
-    public static string Cut(string text, int max)
-    {
-        if (max <= 0 || text.Length <= max)
-            return text;
-
-        var length = char.IsHighSurrogate(text[max - 1]) ? max - 1 : max;
-        return text[..length].TrimEnd();
-    }
+    public static string Cut(string text, int max) => TextLimit.Cut(text, max);
 }
