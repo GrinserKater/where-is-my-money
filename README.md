@@ -22,6 +22,7 @@ Built for individuals who want full control over their financial data — no man
 - Description, note, colour, date and time
 - Search and filtering of the transaction list
 - Import of transactions from a JSON file
+- Import from the Debit&Credit app, read directly from its database (accounts, categories, payees, tags, transfers); the database of Debit&Credit is only read, never changed
 - File attachments (planned)
 - Mathematical expressions in amount field, e.g. `12.5 + 8 * 2` (planned)
 

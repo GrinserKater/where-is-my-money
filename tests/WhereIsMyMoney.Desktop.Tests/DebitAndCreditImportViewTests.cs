@@ -51,6 +51,33 @@ public class DebitAndCreditImportViewTests
     });
 
     [Fact]
+    public Task TheButtons_WorkWhenTheWindowWasShownWhileItWasStillReading() => UiTest.Run(async () =>
+    {
+        using var f = new DebitAndCreditFixture();
+        var vm = f.NewViewModel();
+        var view = Show(vm);   // as the application does: the window opens, then the database is read
+
+        await vm.LoadAsync(f.Dc.Path);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(Named<Button>(view, "ImportButton").IsEffectivelyEnabled);
+        Assert.True(Named<Button>(view, "ChooseButton").IsEffectivelyEnabled);
+    });
+
+    [Fact]
+    public Task TheButtonToAnotherFile_WorksWhenTheReadingFailedInAWindowThatWasShownAlready() => UiTest.Run(async () =>
+    {
+        using var f = new DebitAndCreditFixture();
+        var vm = f.NewViewModel();
+        var view = Show(vm);
+
+        await vm.LoadAsync();   // there is no live database
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(Named<Button>(view, "FailedChooseButton").IsEffectivelyEnabled);
+    });
+
+    [Fact]
     public Task WhenTheDatabaseCannotBeRead_TheWindowShowsTheReason_AndTheWayToAnotherFile() => UiTest.Run(async () =>
     {
         using var f = new DebitAndCreditFixture();

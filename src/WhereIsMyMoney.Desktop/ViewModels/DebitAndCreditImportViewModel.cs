@@ -63,7 +63,6 @@ public partial class DebitAndCreditImportViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsImporting))]
     [NotifyPropertyChangedFor(nameof(IsDone))]
     [NotifyPropertyChangedFor(nameof(ShowsButtons))]
-    [NotifyPropertyChangedFor(nameof(CanImport))]
     [NotifyCanExecuteChangedFor(nameof(ImportCommand))]
     [NotifyCanExecuteChangedFor(nameof(ChooseAnotherFileCommand))]
     public partial DebitAndCreditImportStage Stage { get; set; } = DebitAndCreditImportStage.Loading;
@@ -236,7 +235,6 @@ public partial class DebitAndCreditImportViewModel : ViewModelBase
         ErrorsHeader        = $"Errors: {_plan.Errors.Count}";
         ErrorReasons        = Grouped(_plan.Errors);
         CreatedText         = $"New: {CreatedOf(_plan.NewAccounts.Count, _plan.NewCategories.Count, _plan.NewCounterparties.Count, _plan.NewTags.Count)}";
-        OnPropertyChanged(nameof(CanImport));
         ImportCommand.NotifyCanExecuteChanged();
     }
 
@@ -252,7 +250,70 @@ public partial class DebitAndCreditImportViewModel : ViewModelBase
 
     /// <summary>Whether "Import" can be pressed: there is something to store, and the range makes sense.</summary>
     public bool CanImport =>
-        IsChoosing && RangeError is null && _plan is { } plan && (plan.Transactions.Count > 0 || plan.NewAccounts.Count > 0);
+        IsChoosing && Prompt is null && RangeError is null && _plan is { } plan
+        && (plan.Transactions.Count > 0 || plan.NewAccounts.Count > 0);
+
+    // ── The question about the transfers ─────────────────────────────────────────────────
+
+    /// <summary>The question that is open over the window; null when there is none. The window under it cannot be touched.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPromptOpen))]
+    [NotifyCanExecuteChangedFor(nameof(ImportCommand))]
+    public partial DebitAndCreditTransfersPromptViewModel? Prompt { get; set; }
+
+    public bool IsPromptOpen => Prompt is not null;
+
+    /// <summary>
+    /// The accounts that are not selected and have transfers with the selected ones (the transfers that are in WIMM already are not
+    /// counted), with the number of those transfers, in the order of the original.
+    /// </summary>
+    private List<TransferAccountItemViewModel> AccountsMissingForTransfers()
+    {
+        var counts = new Dictionary<string, int>();
+        foreach (var account in _plan!.Accounts)   // only the selected accounts have such transfers
+            foreach (var note in account.UnselectedTransfers)
+                counts[note.OtherAccount.Id] = counts.GetValueOrDefault(note.OtherAccount.Id) + note.Count;
+
+        return [.. Accounts
+            .Where(a => counts.ContainsKey(a.Id))
+            .Select(a => new TransferAccountItemViewModel(a.Id, a.Name, a.CurrencyCode, a.IsHidden, counts[a.Id]))];
+    }
+
+    /// <summary>Opens the question when there is something to ask; returns whether it did.</summary>
+    private bool AskAboutTransfers()
+    {
+        var missing = AccountsMissingForTransfers();
+        if (missing.Count == 0) return false;
+
+        Prompt = new DebitAndCreditTransfersPromptViewModel(missing, AddAccounts, ImportWithoutThoseTransfers, () => Prompt = null);
+        return true;
+    }
+
+    /// <summary>"Add selected accounts": selects them and checks again, because they may have transfers of their own.</summary>
+    private void AddAccounts(IReadOnlyList<string> ids)
+    {
+        Prompt   = null;
+        _suspend = true;
+        try
+        {
+            foreach (var row in Accounts.Where(a => ids.Contains(a.Id)))
+                row.IsSelected = true;
+        }
+        finally
+        {
+            _suspend = false;
+        }
+
+        Recalculate();
+        AskAboutTransfers();
+    }
+
+    /// <summary>"Proceed with the accounts selected".</summary>
+    private async Task ImportWithoutThoseTransfers()
+    {
+        Prompt = null;
+        await ImportNow();
+    }
 
     [ObservableProperty]
     public partial string? SaveError { get; set; }
@@ -263,6 +324,15 @@ public partial class DebitAndCreditImportViewModel : ViewModelBase
         // The button follows CanImport, but the command can also be run directly.
         if (!CanImport || _source is null) return;
 
+        if (AskAboutTransfers()) return;
+        await ImportNow();
+    }
+
+    /// <summary>Stores what the preview shows; the question about the transfers was answered, or was not needed.</summary>
+    private async Task ImportNow()
+    {
+        if (_source is null) return;
+
         SaveError = null;
         Stage     = DebitAndCreditImportStage.Importing;
         var result = await _agent.ImportAsync(_source, BuildRequest());
@@ -270,7 +340,6 @@ public partial class DebitAndCreditImportViewModel : ViewModelBase
         {
             SaveError = "Failed to import. Nothing was imported. Please try again.";
             Stage     = DebitAndCreditImportStage.Choosing;
-            OnPropertyChanged(nameof(CanImport));
             return;
         }
 
@@ -321,6 +390,12 @@ public partial class DebitAndCreditImportViewModel : ViewModelBase
     private async Task Close()
     {
         if (IsImporting) return;
+        if (Prompt is not null)
+        {
+            // The question closes first; the window stays as it was.
+            Prompt = null;
+            return;
+        }
 
         _onClose();
         if (_didImport)

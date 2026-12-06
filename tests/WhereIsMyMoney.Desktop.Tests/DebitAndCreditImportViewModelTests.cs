@@ -566,6 +566,7 @@ public class DebitAndCreditImportViewModelTests
         Row(vm, "Cash").IsSelected = false;
 
         await vm.ImportCommand.ExecuteAsync(null);
+        await vm.Prompt!.ProceedCommand.ExecuteAsync(null);   // the question about the transfers: go on without them
 
         Assert.Contains("Transfers left out, the other account was not selected: 1", vm.ResultLines);
     }

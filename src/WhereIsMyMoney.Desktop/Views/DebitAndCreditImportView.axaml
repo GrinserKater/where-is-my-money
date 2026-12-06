@@ -2,12 +2,14 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
              xmlns:controls="using:WhereIsMyMoney.Desktop.Controls"
+             xmlns:views="using:WhereIsMyMoney.Desktop.Views"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
              x:Class="WhereIsMyMoney.Desktop.Views.DebitAndCreditImportView"
              x:DataType="vm:DebitAndCreditImportViewModel">
 
+    <Panel>
     <Border Background="#252530" CornerRadius="14"
             Width="780"
             BoxShadow="0 8 40 0 #50000000"
@@ -46,7 +48,7 @@
             </StackPanel>
 
             <!-- The choice: accounts, range, preview -->
-            <StackPanel x:Name="ChoosingPanel" IsVisible="{Binding IsChoosing}" Spacing="14">
+            <StackPanel x:Name="ChoosingPanel" IsVisible="{Binding IsChoosing}" IsEnabled="{Binding !IsPromptOpen}" Spacing="14">
 
                 <Grid ColumnDefinitions="*,12,Auto">
                     <TextBlock x:Name="SourceText" Grid.Column="0" VerticalAlignment="Center"
@@ -216,5 +218,19 @@
 
         </StackPanel>
     </Border>
+
+    <!-- The question about the transfers: over the window, which cannot be touched meanwhile -->
+    <Panel x:Name="PromptLayer" IsVisible="{Binding IsPromptOpen}">
+        <Border Background="#B808080C" CornerRadius="14"/>
+        <ContentControl x:Name="PromptHost" Content="{Binding Prompt}"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
+            <ContentControl.DataTemplates>
+                <DataTemplate DataType="vm:DebitAndCreditTransfersPromptViewModel">
+                    <views:DebitAndCreditTransfersPromptView/>
+                </DataTemplate>
+            </ContentControl.DataTemplates>
+        </ContentControl>
+    </Panel>
+    </Panel>
 
 </UserControl>
