@@ -159,6 +159,24 @@ internal sealed class FakeFilePicker : WhereIsMyMoney.Desktop.Services.IFilePick
         Calls++;
         return Task.FromResult(File);
     }
+
+    /// <summary>The path of the database of Debit&amp;Credit the user "chooses"; null means the user cancels.</summary>
+    public string? DatabasePath { get; set; }
+    public int DatabaseCalls { get; private set; }
+
+    public Task<string?> PickDebitAndCreditDatabaseAsync()
+    {
+        DatabaseCalls++;
+        return Task.FromResult(DatabasePath);
+    }
+}
+
+/// <summary>"Show in Finder" that only remembers what it was asked to show.</summary>
+internal sealed class FakeFileRevealer : WhereIsMyMoney.Desktop.Services.IFileRevealer
+{
+    public List<string> Revealed { get; } = [];
+
+    public void Reveal(string path) => Revealed.Add(path);
 }
 
 /// <summary>An import agent that does what the test tells it to (by default: every import succeeds).</summary>

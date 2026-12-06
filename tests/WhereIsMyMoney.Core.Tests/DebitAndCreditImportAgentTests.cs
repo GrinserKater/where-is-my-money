@@ -195,7 +195,7 @@ public class DebitAndCreditImportAgentTests : IDisposable
         var result = await _agent.ReadAsync();
 
         Assert.False(result.IsSuccess);
-        Assert.Equal(DebitAndCreditErrorKind.NotFound, Assert.IsType<DebitAndCreditException>(result.Error).Kind);
+        Assert.Equal(DebitAndCreditSourceError.NotFound, Assert.IsType<DebitAndCreditSourceException>(result.Error).Kind);
         Assert.Contains(new DebitAndCreditLocator(_home).DatabasePath, result.Error!.Message);   // it says where it looked
     }
 
@@ -211,9 +211,9 @@ public class DebitAndCreditImportAgentTests : IDisposable
         var unknown = await _agent.ReadAsync(empty);
         var missing = await _agent.ReadAsync(Path.Combine(_root, "missing.sqlite"));
 
-        Assert.Equal(DebitAndCreditErrorKind.Damaged, Assert.IsType<DebitAndCreditException>(damaged.Error).Kind);
-        Assert.Equal(DebitAndCreditErrorKind.UnknownSchema, Assert.IsType<DebitAndCreditException>(unknown.Error).Kind);
-        Assert.Equal(DebitAndCreditErrorKind.NotFound, Assert.IsType<DebitAndCreditException>(missing.Error).Kind);
+        Assert.Equal(DebitAndCreditSourceError.Damaged, Assert.IsType<DebitAndCreditSourceException>(damaged.Error).Kind);
+        Assert.Equal(DebitAndCreditSourceError.UnknownSchema, Assert.IsType<DebitAndCreditSourceException>(unknown.Error).Kind);
+        Assert.Equal(DebitAndCreditSourceError.NotFound, Assert.IsType<DebitAndCreditSourceException>(missing.Error).Kind);
     }
 
     private sealed class FailingCurrencies : ICurrencyAgent
@@ -260,7 +260,25 @@ public class DebitAndCreditImportAgentTests : IDisposable
         var result = await _agent.ReadAsync(_dc.Path);
 
         Assert.False(result.IsSuccess);
-        Assert.IsNotType<DebitAndCreditException>(result.Error);
+        Assert.IsNotType<DebitAndCreditSourceException>(result.Error);
+    }
+
+    [Fact]
+    public async Task Read_ReportsAFileThatCannotBeOpened_AsUnreadable()
+    {
+        Seed();
+        _dc.CloseWriter();
+        var locked = Path.Combine(_root, "locked.sqlite");
+        File.Copy(_dc.Path, locked);
+        File.SetUnixFileMode(locked, UnixFileMode.None);
+        try
+        {
+            var result = await _agent.ReadAsync(locked);
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal(DebitAndCreditSourceError.Unreadable, Assert.IsType<DebitAndCreditSourceException>(result.Error).Kind);
+        }
+        finally { File.SetUnixFileMode(locked, UnixFileMode.UserRead | UnixFileMode.UserWrite); }
     }
 
     [Fact]

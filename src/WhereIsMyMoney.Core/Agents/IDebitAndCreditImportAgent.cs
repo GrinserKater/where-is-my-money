@@ -7,7 +7,7 @@ public interface IDebitAndCreditImportAgent
 {
     /// <summary>
     /// Reads the database of Debit&amp;Credit (the live one, or the file at <paramref name="path"/>) and what exists in WIMM. The
-    /// database is only read, never changed. A failure to read it is a <c>DebitAndCreditException</c> that says why.
+    /// database is only read, never changed. A failure to read it is a <c>DebitAndCreditSourceException</c> that says why.
     /// </summary>
     Task<Result<DebitAndCreditSource>> ReadAsync(string? path = null);
 

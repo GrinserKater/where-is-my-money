@@ -26,6 +26,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\WhereIsMyMoney.Desktop\WhereIsMyMoney.Desktop.csproj" />
     <ProjectReference Include="..\..\src\WhereIsMyMoney.Persistence\WhereIsMyMoney.Persistence.csproj" />
+    <!-- the synthetic database of Debit&Credit that the tests of the reader use, shared with the tests of the import -->
+    <ProjectReference Include="..\WhereIsMyMoney.Persistence.Tests\WhereIsMyMoney.Persistence.Tests.csproj" />
   </ItemGroup>
 
 </Project>

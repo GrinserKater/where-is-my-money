@@ -24,13 +24,13 @@ public class DebitAndCreditImportAgent(
         if (path is null)
         {
             var located = locator.Locate();
-            if (!located.IsSuccess) return Result<DebitAndCreditSource>.Failure(located.Error!);
+            if (!located.IsSuccess) return Result<DebitAndCreditSource>.Failure(Known(located.Error!));
             path = located.Value!;
         }
 
         var file = path;
         var read = await Task.Run(() => reader.Read(file));
-        if (!read.IsSuccess) return Result<DebitAndCreditSource>.Failure(read.Error!);
+        if (!read.IsSuccess) return Result<DebitAndCreditSource>.Failure(Known(read.Error!));
 
         var accounts = await accountAgent.FetchAllAccountsAsync();
         if (!accounts.IsSuccess) return Result<DebitAndCreditSource>.Failure(accounts.Error!);
@@ -57,6 +57,17 @@ public class DebitAndCreditImportAgent(
         var defaults = read.Value!.Accounts.ToDictionary(a => a.Id, a => DebitAndCreditImportPlanner.DefaultChoice(a, context.Accounts));
         return Result<DebitAndCreditSource>.Success(new DebitAndCreditSource(path, read.Value!, context, defaults));
     }
+
+    /// <summary>A failure of the reader as the layers above know it (they do not know the layer below).</summary>
+    private static Exception Known(Exception error) => error is DebitAndCreditException e
+        ? new DebitAndCreditSourceException(e.Kind switch
+        {
+            DebitAndCreditErrorKind.NotFound      => DebitAndCreditSourceError.NotFound,
+            DebitAndCreditErrorKind.Unreadable    => DebitAndCreditSourceError.Unreadable,
+            DebitAndCreditErrorKind.UnknownSchema => DebitAndCreditSourceError.UnknownSchema,
+            _                                     => DebitAndCreditSourceError.Damaged,
+        }, e.Message, e)
+        : error;
 
     public DebitAndCreditImportPlan Plan(DebitAndCreditSource source, DebitAndCreditImportRequest request) =>
         DebitAndCreditImportPlanner.Plan(source.Data, source.Context, request);

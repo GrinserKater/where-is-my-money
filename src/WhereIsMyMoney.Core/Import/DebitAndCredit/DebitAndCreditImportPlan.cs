@@ -1,5 +1,4 @@
 using WhereIsMyMoney.Core.Models;
-using WhereIsMyMoney.Persistence.Importers.DebitAndCredit;
 
 namespace WhereIsMyMoney.Core.Import.DebitAndCredit;
 
@@ -13,12 +12,12 @@ namespace WhereIsMyMoney.Core.Import.DebitAndCredit;
 public sealed record DebitAndCreditIssue(string? Account, DateTimeOffset? Date, decimal? Amount, string Reason);
 
 /// <summary>Transfers of an account to or from an account that is not selected; they would be left out.</summary>
-public sealed record TransferNote(DebitAndCreditAccount OtherAccount, int Count);
+public sealed record TransferNote(DebitAndCreditAccountInfo OtherAccount, int Count);
 
 /// <summary>An account of Debit&amp;Credit in the preview: its numbers, and what is wrong with it if it cannot be imported.</summary>
 public sealed record DebitAndCreditAccountPlan
 {
-    public required DebitAndCreditAccount Source { get; init; }
+    public required DebitAndCreditAccountInfo Source { get; init; }
     public bool IsSelected { get; init; }
 
     /// <summary>What it becomes; null when it is not selected.</summary>

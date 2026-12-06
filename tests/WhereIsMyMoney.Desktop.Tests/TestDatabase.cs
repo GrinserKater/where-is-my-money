@@ -1,8 +1,10 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using WhereIsMyMoney.Core.Agents;
+using WhereIsMyMoney.Core.Import.DebitAndCredit;
 using WhereIsMyMoney.Core.Models;
 using WhereIsMyMoney.Desktop.Services;
+using WhereIsMyMoney.Persistence.Importers.DebitAndCredit;
 using WhereIsMyMoney.Desktop.ViewModels;
 using WhereIsMyMoney.Persistence;
 using WhereIsMyMoney.Persistence.Entities;
@@ -52,11 +54,22 @@ internal sealed class TestDatabase : IDisposable
     }
 
     /// <summary>The main view model on this database; the file picker answers what the test says (nothing by default).</summary>
-    public MainViewModel CreateMainViewModel(IFilePicker? picker = null, ITransactionImportAgent? import = null) => new(
+    public MainViewModel CreateMainViewModel(
+        IFilePicker? picker = null, ITransactionImportAgent? import = null,
+        IDebitAndCreditImportAgent? debitAndCredit = null, IFileRevealer? revealer = null) => new(
         new AccountAgent(new AccountRepository(Context)),
         new AccountGroupAgent(new AccountGroupRepository(Context)),
         new CurrencyAgent(new CurrencyRepository(Context)),
-        Transactions, Categories, Counterparties, Tags, import ?? Import, picker ?? new FakeFilePicker());
+        Transactions, Categories, Counterparties, Tags, import ?? Import,
+        debitAndCredit ?? CreateDebitAndCreditAgent(Path.Combine(Path.GetTempPath(), "wimm-no-home"), Path.Combine(Path.GetTempPath(), "wimm-no-logs")),
+        picker ?? new FakeFilePicker(), revealer ?? new FakeFileRevealer());
+
+    /// <summary>The agent of the import from Debit&amp;Credit on this database; the home folder is where it looks for the live database.</summary>
+    public DebitAndCreditImportAgent CreateDebitAndCreditAgent(string homeFolder, string logFolder, TimeProvider? time = null) => new(
+        new DebitAndCreditLocator(homeFolder), new DebitAndCreditReader(), new TransactionImportRepository(Context),
+        new AccountAgent(new AccountRepository(Context)), new CurrencyAgent(new CurrencyRepository(Context)),
+        Categories, Counterparties, Tags,
+        new DebitAndCreditImportLog(logFolder, time ?? TimeProvider.System), time ?? TimeProvider.System);
 
     public async Task<Counterparty> AddCounterpartyAsync(string name, CounterpartyKind kind = CounterpartyKind.Payee, bool isArchived = false)
     {

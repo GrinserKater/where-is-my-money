@@ -1,0 +1,220 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
+             xmlns:controls="using:WhereIsMyMoney.Desktop.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             x:Class="WhereIsMyMoney.Desktop.Views.DebitAndCreditImportView"
+             x:DataType="vm:DebitAndCreditImportViewModel">
+
+    <Border Background="#252530" CornerRadius="14"
+            Width="780"
+            BoxShadow="0 8 40 0 #50000000"
+            Padding="28,24,28,22">
+        <StackPanel Spacing="16">
+
+            <TextBlock x:Name="TitleText" Text="{Binding Title}"
+                       FontSize="16" FontWeight="Bold" Foreground="#F0F0F5"/>
+
+            <!-- Reading -->
+            <TextBlock x:Name="LoadingText" Text="Reading Debit&amp;Credit…" IsVisible="{Binding IsLoading}"
+                       FontSize="13" Foreground="#B0B0C8"/>
+
+            <!-- The database could not be read -->
+            <StackPanel x:Name="FailedPanel" IsVisible="{Binding IsFailed}" Spacing="16">
+                <Border x:Name="FailureBox"
+                        Background="#12EF5350" BorderBrush="#EF5350" BorderThickness="1"
+                        CornerRadius="8" Padding="14,12">
+                    <TextBlock x:Name="FailureText" Text="{Binding FailureText}"
+                               FontSize="13" Foreground="#EF5350" TextWrapping="Wrap"/>
+                </Border>
+                <Grid ColumnDefinitions="*,10,*">
+                    <Button x:Name="FailedCancelButton" Grid.Column="0"
+                            Command="{Binding CloseCommand}" Content="Cancel"
+                            Height="38" HorizontalAlignment="Stretch"
+                            Background="Transparent" BorderBrush="#30303E" BorderThickness="1"
+                            CornerRadius="8" Foreground="#B0B0C8" Cursor="Hand"
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                    <Button x:Name="FailedChooseButton" Grid.Column="2"
+                            Command="{Binding ChooseAnotherFileCommand}" Content="Choose another file…"
+                            Height="38" HorizontalAlignment="Stretch"
+                            Background="#7C6AF7" BorderThickness="0"
+                            CornerRadius="8" Foreground="White" FontWeight="SemiBold" Cursor="Hand"
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                </Grid>
+            </StackPanel>
+
+            <!-- The choice: accounts, range, preview -->
+            <StackPanel x:Name="ChoosingPanel" IsVisible="{Binding IsChoosing}" Spacing="14">
+
+                <Grid ColumnDefinitions="*,12,Auto">
+                    <TextBlock x:Name="SourceText" Grid.Column="0" VerticalAlignment="Center"
+                               FontSize="12" Foreground="#8A8AA3" TextTrimming="CharacterEllipsis">
+                        <Run Text="Source: "/><Run Text="{Binding SourcePath}"/>
+                    </TextBlock>
+                    <Button x:Name="ChooseButton" Grid.Column="2"
+                            Command="{Binding ChooseAnotherFileCommand}" Content="Choose another file…"
+                            Height="30" Padding="12,0"
+                            Background="Transparent" BorderBrush="#30303E" BorderThickness="1"
+                            CornerRadius="6" Foreground="#B0B0C8" FontSize="12" Cursor="Hand"/>
+                </Grid>
+
+                <TextBlock Text="ACCOUNTS" FontSize="11" FontWeight="Bold" Foreground="#6A6A80" LetterSpacing="0.6"/>
+                <ScrollViewer MaxHeight="310" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="AccountList" ItemsSource="{Binding Accounts}" Margin="0,0,10,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DebitAndCreditAccountRowViewModel">
+                                <Border Background="#1C1C28" CornerRadius="8" Padding="12,10" Margin="0,0,0,6">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}"
+                                                  VerticalAlignment="Top" MinWidth="0" Margin="0,0,10,0"/>
+                                        <StackPanel Grid.Column="1" Spacing="3">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Foreground="#F0F0F5"/>
+                                                <TextBlock Text="{Binding CurrencyCode}" FontSize="12" Foreground="#8A8AA3" VerticalAlignment="Center"/>
+                                                <Border IsVisible="{Binding IsHidden}" Background="#2D2A50" CornerRadius="4" Padding="6,1"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="hidden" FontSize="11" Foreground="#B0A8FF"/>
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding CountsText}" FontSize="12" Foreground="#B0B0C8"/>
+                                            <TextBlock Text="{Binding Note}" IsVisible="{Binding HasNote}"
+                                                       FontSize="12" Foreground="#F5C542" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding NoteDetails}" IsVisible="{Binding HasNote}"
+                                                       FontSize="11.5" Foreground="#A09050" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding Problem}" IsVisible="{Binding HasProblem}"
+                                                       FontSize="12" Foreground="#EF5350" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <ComboBox Grid.Column="2" Width="260" VerticalAlignment="Top"
+                                                  IsVisible="{Binding HasChoices}"
+                                                  ItemsSource="{Binding Choices}"
+                                                  SelectedItem="{Binding SelectedChoice}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:AccountChoiceItem">
+                                                    <TextBlock Text="{Binding Text}" FontSize="13"/>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <TextBlock Grid.Column="2" Text="{Binding SelectedChoice.Text}" IsVisible="{Binding !HasChoices}"
+                                                   FontSize="12" Foreground="#8A8AA3" VerticalAlignment="Top" Margin="0,2,0,0"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <!-- The range -->
+                <StackPanel Spacing="6">
+                    <TextBlock Text="RANGE OF DATES" FontSize="11" FontWeight="Bold" Foreground="#6A6A80" LetterSpacing="0.6"/>
+                    <Grid ColumnDefinitions="Auto,8,200,16,Auto,8,200">
+                        <TextBlock Grid.Column="0" Text="From" VerticalAlignment="Center" FontSize="12.5" Foreground="#B0B0C8"/>
+                        <controls:NoWheelCalendarDatePicker x:Name="FromPicker" Grid.Column="2"
+                                SelectedDate="{Binding From, Mode=TwoWay}"
+                                SelectedDateFormat="Custom" CustomDateFormatString="dd.MM.yyyy" FirstDayOfWeek="Monday"
+                                Height="36" HorizontalAlignment="Stretch"
+                                Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1" CornerRadius="8" Foreground="#F0F0F5"/>
+                        <TextBlock Grid.Column="4" Text="to" VerticalAlignment="Center" FontSize="12.5" Foreground="#B0B0C8"/>
+                        <controls:NoWheelCalendarDatePicker x:Name="ToPicker" Grid.Column="6"
+                                SelectedDate="{Binding To, Mode=TwoWay}"
+                                SelectedDateFormat="Custom" CustomDateFormatString="dd.MM.yyyy" FirstDayOfWeek="Monday"
+                                Height="36" HorizontalAlignment="Stretch"
+                                Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1" CornerRadius="8" Foreground="#F0F0F5"/>
+                    </Grid>
+                    <TextBlock x:Name="RangeErrorText" Text="{Binding RangeError}" IsVisible="{Binding HasRangeError}"
+                               FontSize="12.5" Foreground="#EF5350"/>
+                </StackPanel>
+
+                <!-- The preview -->
+                <Border x:Name="PreviewPanel" Background="#1C1C28" CornerRadius="8" Padding="14,12">
+                    <StackPanel Spacing="6">
+                        <TextBlock x:Name="ToImportText" Text="{Binding ToImportText}"
+                                   FontSize="14" FontWeight="SemiBold" Foreground="#F0F0F5"/>
+                        <TextBlock x:Name="AlreadyImportedText" Text="{Binding AlreadyImportedText}"
+                                   FontSize="12.5" Foreground="#B0B0C8"/>
+                        <TextBlock x:Name="CreatedText" Text="{Binding CreatedText}"
+                                   FontSize="12.5" Foreground="#B0B0C8"/>
+                        <StackPanel IsVisible="{Binding HasOmitted}" Spacing="3">
+                            <TextBlock x:Name="OmittedHeaderText" Text="{Binding OmittedHeader}"
+                                       FontSize="12.5" FontWeight="SemiBold" Foreground="#F5C542"/>
+                            <ItemsControl x:Name="OmittedList" ItemsSource="{Binding OmittedReasons}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Text="{Binding}" FontSize="12" Foreground="#E0C070" TextWrapping="Wrap"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                        <StackPanel IsVisible="{Binding HasErrorReasons}" Spacing="3">
+                            <TextBlock x:Name="ErrorsHeaderText" Text="{Binding ErrorsHeader}"
+                                       FontSize="12.5" FontWeight="SemiBold" Foreground="#EF5350"/>
+                            <ItemsControl x:Name="ErrorsList" ItemsSource="{Binding ErrorReasons}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Text="{Binding}" FontSize="12" Foreground="#EF9A98" TextWrapping="Wrap"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- The import did not work -->
+                <TextBlock x:Name="SaveErrorText" Text="{Binding SaveError}"
+                           IsVisible="{Binding SaveError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           FontSize="12.5" Foreground="#EF5350" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <!-- Importing -->
+            <TextBlock x:Name="ImportingText" Text="Importing…" IsVisible="{Binding IsImporting}"
+                       FontSize="13" Foreground="#B0B0C8"/>
+
+            <!-- The result -->
+            <StackPanel x:Name="DonePanel" IsVisible="{Binding IsDone}" Spacing="14">
+                <Border x:Name="ResultBox"
+                        Background="#124CAF50" BorderBrush="#4CAF50" BorderThickness="1"
+                        CornerRadius="8" Padding="14,12">
+                    <ItemsControl x:Name="ResultList" ItemsSource="{Binding ResultLines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Text="{Binding}" FontSize="13" Foreground="#4CAF50" Margin="0,2"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+                <TextBlock x:Name="LogErrorText" Text="{Binding LogError}" IsVisible="{Binding HasLogError}"
+                           FontSize="12.5" Foreground="#F5C542" TextWrapping="Wrap"/>
+                <Button x:Name="ShowLogButton" IsVisible="{Binding HasLog}"
+                        Command="{Binding ShowLogCommand}" Content="Show the log in Finder"
+                        Height="34" Padding="14,0" HorizontalAlignment="Left"
+                        Background="Transparent" BorderBrush="#30303E" BorderThickness="1"
+                        CornerRadius="8" Foreground="#B0B0C8" Cursor="Hand"/>
+                <Button x:Name="DoneButton"
+                        Command="{Binding CloseCommand}" Content="OK"
+                        Height="38" HorizontalAlignment="Stretch"
+                        Background="#7C6AF7" BorderThickness="0"
+                        CornerRadius="8" Foreground="White" FontWeight="SemiBold" Cursor="Hand"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            </StackPanel>
+
+            <!-- Buttons while reading and choosing -->
+            <Grid ColumnDefinitions="*,10,*" IsVisible="{Binding ShowsButtons}">
+                <Button x:Name="CancelButton" Grid.Column="0"
+                        Command="{Binding CloseCommand}" Content="Cancel"
+                        Height="38" HorizontalAlignment="Stretch"
+                        Background="Transparent" BorderBrush="#30303E" BorderThickness="1"
+                        CornerRadius="8" Foreground="#B0B0C8" Cursor="Hand"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                <Button x:Name="ImportButton" Grid.Column="2" IsVisible="{Binding IsChoosing}"
+                        Command="{Binding ImportCommand}" Content="Import"
+                        Height="38" HorizontalAlignment="Stretch"
+                        Background="#7C6AF7" BorderThickness="0"
+                        CornerRadius="8" Foreground="White" FontWeight="SemiBold" Cursor="Hand"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            </Grid>
+
+        </StackPanel>
+    </Border>
+
+</UserControl>

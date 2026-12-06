@@ -8,4 +8,7 @@ public interface IFilePicker
 {
     /// <summary>Asks for a JSON file and reads it as UTF-8; null when the user cancels.</summary>
     Task<PickedFile?> PickJsonFileAsync();
+
+    /// <summary>Asks for the database of Debit&amp;Credit (the live one or a backup) and returns its path; null when the user cancels. The file is not read.</summary>
+    Task<string?> PickDebitAndCreditDatabaseAsync();
 }

@@ -170,7 +170,7 @@ public static class DebitAndCreditImportPlanner
 
             return new DebitAndCreditAccountPlan
             {
-                Source               = source,
+                Source               = Info(source),
                 IsSelected           = selected,
                 Choice               = selected ? _request.Accounts[source.Id] : null,
                 Problem              = _targets.GetValueOrDefault(source.Id)?.Problem,
@@ -190,8 +190,11 @@ public static class DebitAndCreditImportPlanner
                     continue;
                 counts[partner.AccountId] = counts.GetValueOrDefault(partner.AccountId) + 1;
             }
-            return _data.Accounts.Where(a => counts.ContainsKey(a.Id)).Select(a => new TransferNote(a, counts[a.Id])).ToList();
+            return _data.Accounts.Where(a => counts.ContainsKey(a.Id)).Select(a => new TransferNote(Info(a), counts[a.Id])).ToList();
         }
+
+        private static DebitAndCreditAccountInfo Info(DebitAndCreditAccount account) =>
+            new(account.Id, account.Name, account.CurrencyCode, account.IsHidden);
 
         // ── Dates and the range ──────────────────────────────────────────────────────
 

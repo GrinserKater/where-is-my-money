@@ -33,6 +33,8 @@ public partial class App : Application
 
         var services = new ServiceCollection();
         services.AddCoreServices(dbPath);
+        services.AddDebitAndCreditImport(AppDataFolder.UserHomeFolder, AppDataFolder.ImportLogsFolder);
+        services.AddSingleton<IFileRevealer, FinderFileRevealer>();
         services.AddSingleton<AvaloniaFilePicker>();
         services.AddSingleton<IFilePicker>(sp => sp.GetRequiredService<AvaloniaFilePicker>());
         services.AddTransient<MainViewModel>();
