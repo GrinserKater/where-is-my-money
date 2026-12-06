@@ -266,6 +266,8 @@ public class DebitAndCreditImportAgentTests : IDisposable
     [Fact]
     public async Task Read_ReportsAFileThatCannotBeOpened_AsUnreadable()
     {
+        if (OperatingSystem.IsWindows()) return;   // the permissions of a file are set and checked differently there; Debit&Credit is a macOS application
+
         Seed();
         _dc.CloseWriter();
         var locked = Path.Combine(_root, "locked.sqlite");

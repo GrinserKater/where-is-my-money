@@ -148,7 +148,7 @@ public class ImportRegistryTests
         var again = scope.ResolveCategory(["Food"], "Food");
         scope.Commit();
 
-        Assert.Empty(registry.NewCategories.Where(c => c.Id == dropped.Id));
+        Assert.DoesNotContain(registry.NewCategories, c => c.Id == dropped.Id);
         Assert.Equal(again.Id, Assert.Single(registry.NewCategories).Id);
     }
 

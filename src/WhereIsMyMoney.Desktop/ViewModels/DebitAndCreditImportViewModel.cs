@@ -65,6 +65,8 @@ public partial class DebitAndCreditImportViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(ShowsButtons))]
     [NotifyCanExecuteChangedFor(nameof(ImportCommand))]
     [NotifyCanExecuteChangedFor(nameof(ChooseAnotherFileCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SelectAllCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DeselectAllCommand))]
     public partial DebitAndCreditImportStage Stage { get; set; } = DebitAndCreditImportStage.Loading;
 
     public bool IsLoading   => Stage == DebitAndCreditImportStage.Loading;
@@ -236,6 +238,38 @@ public partial class DebitAndCreditImportViewModel : ViewModelBase
         ErrorReasons        = Grouped(_plan.Errors);
         CreatedText         = $"New: {CreatedOf(_plan.NewAccounts.Count, _plan.NewCategories.Count, _plan.NewCounterparties.Count, _plan.NewTags.Count)}";
         ImportCommand.NotifyCanExecuteChanged();
+        SelectAllCommand.NotifyCanExecuteChanged();
+        DeselectAllCommand.NotifyCanExecuteChanged();
+    }
+
+    // ── Selecting all the accounts, or none ──────────────────────────────────────────────
+
+    private bool CanSelectAll()   => IsChoosing && Prompt is null && Accounts.Any(a => !a.IsSelected);
+    private bool CanDeselectAll() => IsChoosing && Prompt is null && Accounts.Any(a => a.IsSelected);
+
+    /// <summary>"Select all": every account, whatever was selected before. What every account becomes is not changed.</summary>
+    [RelayCommand(CanExecute = nameof(CanSelectAll))]
+    private void SelectAll() => SetAllSelected(true);
+
+    /// <summary>"Deselect all": removes all the checks.</summary>
+    [RelayCommand(CanExecute = nameof(CanDeselectAll))]
+    private void DeselectAll() => SetAllSelected(false);
+
+    /// <summary>Sets the selection of every account and plans once, not once for every account.</summary>
+    private void SetAllSelected(bool selected)
+    {
+        _suspend = true;
+        try
+        {
+            foreach (var row in Accounts)
+                row.IsSelected = selected;
+        }
+        finally
+        {
+            _suspend = false;
+        }
+
+        Recalculate();
     }
 
     /// <summary>"3 × The amount is 0.": the same reason once, with how often it happens.</summary>
@@ -259,6 +293,8 @@ public partial class DebitAndCreditImportViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsPromptOpen))]
     [NotifyCanExecuteChangedFor(nameof(ImportCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SelectAllCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DeselectAllCommand))]
     public partial DebitAndCreditTransfersPromptViewModel? Prompt { get; set; }
 
     public bool IsPromptOpen => Prompt is not null;
