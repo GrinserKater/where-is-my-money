@@ -36,4 +36,7 @@ public record Transaction
     /// <summary>Internal: set only by the import; never edited by the user.</summary>
     public bool            IsImported             { get; init; }
     public DateTimeOffset? ImportedAt             { get; init; }
+    /// <summary>The application the transaction was imported from, and its id there; set only by an import, never edited.</summary>
+    public string?         ExternalSource         { get; init; }
+    public string?         ExternalId             { get; init; }
 }

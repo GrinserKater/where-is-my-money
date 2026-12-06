@@ -24,6 +24,12 @@ public static class AppDataFolder
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         Environment.GetEnvironmentVariable(OverrideVariable));
 
+    /// <summary>The home folder of the user: where the data of other applications (Debit&amp;Credit) is looked for.</summary>
+    public static string UserHomeFolder { get; } = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+    /// <summary>Where the logs of the imports are written.</summary>
+    public static string ImportLogsFolder => Path.Combine(Current, "import-logs");
+
     public static string DatabasePath    => Path.Combine(Current, "data.db");
     public static string PreferencesPath => Path.Combine(Current, "ui-prefs.json");
 }

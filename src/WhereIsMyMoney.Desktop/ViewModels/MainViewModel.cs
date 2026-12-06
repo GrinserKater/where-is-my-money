@@ -18,7 +18,9 @@ public partial class MainViewModel(
     ICounterpartyAgent counterpartyAgent,
     ITagAgent tagAgent,
     ITransactionImportAgent importAgent,
-    IFilePicker filePicker) : ViewModelBase
+    IDebitAndCreditImportAgent debitAndCreditImportAgent,
+    IFilePicker filePicker,
+    IFileRevealer fileRevealer) : ViewModelBase
 {
     private readonly IAccountAgent      _accountAgent      = accountAgent;
     private readonly IAccountGroupAgent _groupAgent        = groupAgent;
@@ -28,7 +30,9 @@ public partial class MainViewModel(
     private readonly ICounterpartyAgent _counterpartyAgent = counterpartyAgent;
     private readonly ITagAgent          _tagAgent          = tagAgent;
     private readonly ITransactionImportAgent _importAgent     = importAgent;
+    private readonly IDebitAndCreditImportAgent _debitAndCreditImportAgent = debitAndCreditImportAgent;
     private readonly IFilePicker        _filePicker        = filePicker;
+    private readonly IFileRevealer      _fileRevealer      = fileRevealer;
 
     private IReadOnlyList<Currency>     _availableCurrencies = [];
     private IReadOnlyList<AccountGroup> _availableGroups     = [];
@@ -45,6 +49,7 @@ public partial class MainViewModel(
     [NotifyCanExecuteChangedFor(nameof(AddTransactionToAccountCommand))]
     [NotifyCanExecuteChangedFor(nameof(ImportTransactionsToAccountCommand))]
     [NotifyCanExecuteChangedFor(nameof(ShowAboutCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ImportFromDebitAndCreditCommand))]
     [NotifyCanExecuteChangedFor(nameof(UndoTransactionDeleteCommand))]
     public partial ViewModelBase? ActiveOverlay { get; set; }
 
@@ -111,7 +116,25 @@ public partial class MainViewModel(
     {
         if (ActiveOverlay is AddEditTransactionViewModel atvm && atvm.CloseOpenSuggestions())
             return;
+        if (ActiveOverlay is DebitAndCreditImportViewModel import)
+        {
+            // It does not close while it imports, and after an import it asks for the reload that its own "OK" asks for.
+            _ = import.CloseCommand.ExecuteAsync(null);
+            return;
+        }
         ActiveOverlay = null;
+    }
+
+    /// <summary>The "Account → Import → From Debit&amp;Credit…" item of the menu.</summary>
+    [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
+    private async Task ImportFromDebitAndCredit()
+    {
+        var window = new DebitAndCreditImportViewModel(
+            _debitAndCreditImportAgent, _filePicker, _fileRevealer,
+            onClose: () => ActiveOverlay = null,
+            onImported: LoadAsync);
+        ActiveOverlay = window;
+        await window.LoadAsync();
     }
 
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]

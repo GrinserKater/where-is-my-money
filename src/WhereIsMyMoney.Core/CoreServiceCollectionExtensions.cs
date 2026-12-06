@@ -1,4 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using WhereIsMyMoney.Core.Import.DebitAndCredit;
+using WhereIsMyMoney.Persistence.Importers.DebitAndCredit;
 using WhereIsMyMoney.Core.Agents;
 using WhereIsMyMoney.Persistence;
 
@@ -20,6 +23,18 @@ public static class CoreServiceCollectionExtensions
             services.AddScoped<ICounterpartyAgent, CounterpartyAgent>();
             services.AddScoped<ITagAgent, TagAgent>();
             services.AddScoped<ITransactionImportAgent, TransactionImportAgent>();
+
+            return services;
+        }
+
+        /// <summary>The import from Debit&amp;Credit; needs <see cref="AddCoreServices"/>. The folders are given: the application decides where they are.</summary>
+        public IServiceCollection AddDebitAndCreditImport(string homeFolder, string importLogFolder)
+        {
+            services.TryAddSingleton(TimeProvider.System);
+            services.AddSingleton(new DebitAndCreditLocator(homeFolder));
+            services.AddSingleton<DebitAndCreditReader>();
+            services.AddScoped(sp => new DebitAndCreditImportLog(importLogFolder, sp.GetRequiredService<TimeProvider>()));
+            services.AddScoped<IDebitAndCreditImportAgent, DebitAndCreditImportAgent>();
 
             return services;
         }

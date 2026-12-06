@@ -19,4 +19,8 @@
     <ProjectReference Include="..\WhereIsMyMoney.Shared\WhereIsMyMoney.Shared.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="WhereIsMyMoney.Persistence.Tests" />
+  </ItemGroup>
+
 </Project>

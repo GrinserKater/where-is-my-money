@@ -30,6 +30,11 @@ public class TransactionEntity
     public bool           IsImported             { get; set; }
     public DateTimeOffset? ImportedAt            { get; set; }
 
+    /// <summary>The application the transaction was imported from (<see cref="ExternalSources"/>); written once, when it is stored.</summary>
+    public string?        ExternalSource         { get; set; }
+    /// <summary>The id of the transaction in <see cref="ExternalSource"/>; written once, when it is stored.</summary>
+    public string?        ExternalId             { get; set; }
+
     public AccountEntity   Account  { get; set; } = null!;
     public CurrencyEntity  Currency { get; set; } = null!;
     public CategoryEntity?     Category     { get; set; }

@@ -31,6 +31,14 @@ namespace WhereIsMyMoney.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalSource")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("TEXT");
 
@@ -60,6 +68,9 @@ namespace WhereIsMyMoney.Persistence.Migrations
                     b.HasIndex("CurrencyCode");
 
                     b.HasIndex("GroupId");
+
+                    b.HasIndex("ExternalSource", "ExternalId")
+                        .IsUnique();
 
                     b.ToTable("Accounts");
                 });
@@ -226,6 +237,14 @@ namespace WhereIsMyMoney.Persistence.Migrations
                     b.Property<decimal>("ExchangeRate")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalSource")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTimeOffset?>("ImportedAt")
                         .HasColumnType("TEXT");
 
@@ -271,6 +290,9 @@ namespace WhereIsMyMoney.Persistence.Migrations
                     b.HasIndex("CounterpartyId");
 
                     b.HasIndex("CurrencyCode");
+
+                    b.HasIndex("ExternalSource", "ExternalId")
+                        .IsUnique();
 
                     b.ToTable("Transactions", t =>
                         {
