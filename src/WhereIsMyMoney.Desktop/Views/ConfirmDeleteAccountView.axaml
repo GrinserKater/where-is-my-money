@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             x:Class="WhereIsMyMoney.Desktop.Views.ConfirmDeleteAccountView"
+             x:DataType="vm:ConfirmDeleteAccountViewModel">
+
+    <Border Background="#252530" CornerRadius="14"
+            Width="420"
+            BoxShadow="0 8 40 0 #50000000"
+            Padding="28,24,28,22">
+        <StackPanel Spacing="20">
+
+            <StackPanel Spacing="10">
+                <TextBlock x:Name="ConfirmTitleText" Text="{Binding Title}"
+                           FontSize="16" FontWeight="Bold" Foreground="#F0F0F5"/>
+                <TextBlock x:Name="ConfirmMessageText" Text="{Binding Message}"
+                           FontSize="13" Foreground="#B0B0C8"
+                           TextWrapping="Wrap" LineHeight="20"/>
+                <TextBlock x:Name="TransfersMessageText" Text="{Binding TransfersMessage}"
+                           IsVisible="{Binding HasTransfersMessage}"
+                           FontSize="13" Foreground="#F5C542"
+                           TextWrapping="Wrap" LineHeight="20"/>
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,10,*">
+                <Button x:Name="CancelButton" Grid.Column="0"
+                        Command="{Binding CancelCommand}"
+                        Content="Cancel"
+                        Height="38" HorizontalAlignment="Stretch"
+                        Background="Transparent" BorderBrush="#30303E" BorderThickness="1"
+                        CornerRadius="8" Foreground="#B0B0C8" Cursor="Hand"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                <Button x:Name="DeleteButton" Grid.Column="2"
+                        Command="{Binding ConfirmCommand}"
+                        Content="Delete"
+                        Height="38" HorizontalAlignment="Stretch"
+                        Background="#EF5350" BorderThickness="0"
+                        CornerRadius="8" Foreground="White" FontWeight="SemiBold"
+                        Cursor="Hand"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            </Grid>
+
+        </StackPanel>
+    </Border>
+
+</UserControl>
