@@ -12,6 +12,10 @@ public partial class AccountRowViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial decimal Balance { get; set; }
+
+    /// <summary>The account whose transactions are shown: its row is highlighted in the sidebar.</summary>
+    [ObservableProperty]
+    public partial bool IsSelected { get; set; }
     public string? Color      { get; init; }
     public string? Icon       { get; init; }
     public bool    IsHidden   { get; init; }

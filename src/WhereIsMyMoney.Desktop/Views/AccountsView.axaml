@@ -12,6 +12,24 @@
              x:Class="WhereIsMyMoney.Desktop.Views.AccountsView"
              x:DataType="vm:MainViewModel">
 
+    <UserControl.Styles>
+        <!-- A row of an account: the colour of the account (rowTint) and the state (rowState) lie under the content, and cover the whole row. -->
+        <Style Selector="Panel.accountRow:pointerover > Border.rowState">
+            <Setter Property="Background" Value="#14FFFFFF"/>
+        </Style>
+        <Style Selector="Panel.accountRow.selected > Border.rowState">
+            <Setter Property="Background" Value="#247C6AF7"/>
+            <Setter Property="BorderBrush" Value="#7C6AF7"/>
+        </Style>
+        <Style Selector="Panel.accountRow.selected:pointerover > Border.rowState">
+            <Setter Property="Background" Value="#2E7C6AF7"/>
+        </Style>
+        <!-- The button of the row does not paint a highlight of its own (it would cover only a part of the row), not when it is pressed either. -->
+        <Style Selector="Panel.accountRow Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+    </UserControl.Styles>
+
     <Panel>
 
     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
@@ -147,128 +165,131 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="{x:Type vm:AccountRowViewModel}">
                                             <!-- Outer Grid: handle column + button column — handle is NOT inside button -->
-                                            <Grid Margin="8,1" ColumnDefinitions="24,*">
+                                            <Panel Classes="accountRow" Classes.selected="{Binding IsSelected}" Margin="8,1">
+                                                <Border Classes="rowTint" CornerRadius="8" Background="{Binding RowBackgroundColor}"/>
+                                                <Border Classes="rowState" CornerRadius="8" BorderThickness="1" IsHitTestVisible="False"/>
+                                                <Grid ColumnDefinitions="24,*">
 
-                                                <!-- Drag handle (separate element, no button interference) -->
-                                                <Border Grid.Column="0"
-                                                        Name="DragHandleArea"
-                                                        CornerRadius="8,0,0,8"
-                                                        Background="{Binding RowBackgroundColor, TargetNullValue=Transparent}"
-                                                        VerticalAlignment="Stretch"
-                                                        Cursor="DragMove">
-                                                    <Canvas Width="10" Height="14"
-                                                            HorizontalAlignment="Center"
-                                                            VerticalAlignment="Center">
-                                                        <Ellipse Canvas.Left="0" Canvas.Top="0"    Width="3.5" Height="3.5" Fill="#5A5A6E"/>
-                                                        <Ellipse Canvas.Left="6" Canvas.Top="0"    Width="3.5" Height="3.5" Fill="#5A5A6E"/>
-                                                        <Ellipse Canvas.Left="0" Canvas.Top="5.25" Width="3.5" Height="3.5" Fill="#5A5A6E"/>
-                                                        <Ellipse Canvas.Left="6" Canvas.Top="5.25" Width="3.5" Height="3.5" Fill="#5A5A6E"/>
-                                                        <Ellipse Canvas.Left="0" Canvas.Top="10.5" Width="3.5" Height="3.5" Fill="#5A5A6E"/>
-                                                        <Ellipse Canvas.Left="6" Canvas.Top="10.5" Width="3.5" Height="3.5" Fill="#5A5A6E"/>
-                                                    </Canvas>
-                                                </Border>
+                                                    <!-- Drag handle (separate element, no button interference) -->
+                                                    <Border Grid.Column="0"
+                                                            Name="DragHandleArea"
+                                                            Background="Transparent"
+                                                            VerticalAlignment="Stretch"
+                                                            Cursor="DragMove">
+                                                        <Canvas Width="10" Height="14"
+                                                                HorizontalAlignment="Center"
+                                                                VerticalAlignment="Center">
+                                                            <Ellipse Canvas.Left="0" Canvas.Top="0"    Width="3.5" Height="3.5" Fill="#5A5A6E"/>
+                                                            <Ellipse Canvas.Left="6" Canvas.Top="0"    Width="3.5" Height="3.5" Fill="#5A5A6E"/>
+                                                            <Ellipse Canvas.Left="0" Canvas.Top="5.25" Width="3.5" Height="3.5" Fill="#5A5A6E"/>
+                                                            <Ellipse Canvas.Left="6" Canvas.Top="5.25" Width="3.5" Height="3.5" Fill="#5A5A6E"/>
+                                                            <Ellipse Canvas.Left="0" Canvas.Top="10.5" Width="3.5" Height="3.5" Fill="#5A5A6E"/>
+                                                            <Ellipse Canvas.Left="6" Canvas.Top="10.5" Width="3.5" Height="3.5" Fill="#5A5A6E"/>
+                                                        </Canvas>
+                                                    </Border>
 
-                                                <!-- Account button (right part only, left corners flush) -->
-                                                <Button Grid.Column="1"
-                                                        Padding="4,8,8,8"
-                                                        Background="{Binding RowBackgroundColor}" BorderThickness="0"
-                                                        HorizontalAlignment="Stretch"
-                                                        HorizontalContentAlignment="Stretch"
-                                                        CornerRadius="0,8,8,0" Cursor="Hand"
-                                                        ToolTip.Tip="{Binding Name}"
-                                                        Command="{Binding $parent[UserControl].DataContext.SelectAccountCommand}"
-                                                        CommandParameter="{Binding}">
-                                                    <Button.ContextMenu>
-                                                        <ContextMenu>
-                                                            <MenuItem Header="Add transaction…"
-                                                                      Command="{Binding AddTransactionCommand}"
-                                                                      IsVisible="{Binding AddTransactionCommand, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
-                                                            <MenuItem Header="Import transactions from JSON…"
-                                                                      Command="{Binding ImportTransactionsCommand}"
-                                                                      IsVisible="{Binding ImportTransactionsCommand, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
-                                                            <Separator/>
-                                                            <MenuItem Header="Edit account…"
-                                                                      Command="{Binding EditCommand}"/>
-                                                            <Separator/>
-                                                            <MenuItem Header="Hide"
-                                                                      Command="{Binding HideCommand}"/>
-                                                            <MenuItem Header="Archive"
-                                                                      Command="{Binding ArchiveCommand}"/>
-                                                            <Separator/>
-                                                            <MenuItem Header="Delete account"
-                                                                      Classes="danger"
-                                                                      Command="{Binding DeleteCommand}"/>
-                                                        </ContextMenu>
-                                                    </Button.ContextMenu>
-                                                    <Grid ColumnDefinitions="Auto,*,Auto">
-                                                        <!-- Icon -->
-                                                        <Border Grid.Column="0" Width="26" Height="26"
-                                                                Background="{Binding IconBackground}" CornerRadius="7"
-                                                                Margin="0,0,9,0">
-                                                            <Grid>
-                                                                <TextBlock Text="{Binding Icon}" FontSize="14"
-                                                                           IsVisible="{Binding IconIsEmoji}"
-                                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                                <Canvas Width="13" Height="13" IsVisible="{Binding IconIsCard}"
-                                                                        HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                                    <Rectangle Canvas.Left="1.5" Canvas.Top="3.8" Width="10" Height="6.1"
-                                                                               RadiusX="1.5" RadiusY="1.5"
-                                                                               Stroke="{Binding IconColor}" StrokeThickness="1.1" Fill="Transparent"/>
-                                                                    <Line StartPoint="1.5,5.8" EndPoint="11.5,5.8"
-                                                                          Stroke="{Binding IconColor}" StrokeThickness="1.1"/>
-                                                                </Canvas>
-                                                                <Canvas Width="13" Height="13" IsVisible="{Binding IconIsHouse}"
-                                                                        HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                                    <Path Data="M1.9,10.7 V6.1 L6.5,2.3 L11.1,6.1 V10.7"
-                                                                          StrokeJoin="Round" Stroke="{Binding IconColor}" StrokeThickness="1.1" Fill="Transparent"/>
-                                                                    <Rectangle Canvas.Left="4.6" Canvas.Top="7.3" Width="3.8" Height="3.4"
-                                                                               RadiusX="0.4" RadiusY="0.4"
-                                                                               Stroke="{Binding IconColor}" StrokeThickness="1.1" Fill="Transparent"/>
-                                                                </Canvas>
-                                                                <Canvas Width="13" Height="13" IsVisible="{Binding IconIsPerson}"
-                                                                        HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                                    <Path Data="M2.3,9.9 C2.3,7.3 3.8,5.7 6.5,5.7 C9.2,5.7 10.7,7.3 10.7,9.9"
-                                                                          StrokeLineCap="Round" Stroke="{Binding IconColor}" StrokeThickness="1.1" Fill="Transparent"/>
-                                                                    <Ellipse Canvas.Left="4.6" Canvas.Top="2.3" Width="3.8" Height="3.8"
-                                                                             Stroke="{Binding IconColor}" StrokeThickness="1.1" Fill="Transparent"/>
-                                                                </Canvas>
-                                                                <Canvas Width="13" Height="13" IsVisible="{Binding IconIsApps}"
-                                                                        HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                                    <Rectangle Canvas.Left="1.9" Canvas.Top="1.9" Width="3.8" Height="3.8" RadiusX="1.1" RadiusY="1.1"
-                                                                               Stroke="{Binding IconColor}" StrokeThickness="1" Fill="Transparent"/>
-                                                                    <Rectangle Canvas.Left="7.3" Canvas.Top="1.9" Width="3.8" Height="3.8" RadiusX="1.1" RadiusY="1.1"
-                                                                               Stroke="{Binding IconColor}" StrokeThickness="1" Fill="Transparent"/>
-                                                                    <Rectangle Canvas.Left="1.9" Canvas.Top="7.3" Width="3.8" Height="3.8" RadiusX="1.1" RadiusY="1.1"
-                                                                               Stroke="{Binding IconColor}" StrokeThickness="1" Fill="Transparent"/>
-                                                                    <Rectangle Canvas.Left="7.3" Canvas.Top="7.3" Width="3.8" Height="3.8" RadiusX="1.1" RadiusY="1.1"
-                                                                               Stroke="{Binding IconColor}" StrokeThickness="1" Fill="Transparent"/>
-                                                                </Canvas>
-                                                                <TextBlock Text="$" FontSize="11" FontWeight="Bold" Foreground="{Binding IconColor}"
-                                                                           IsVisible="{Binding IconIsNone}"
-                                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                            </Grid>
-                                                        </Border>
-                                                        <!-- Name -->
-                                                        <TextBlock Grid.Column="1" Text="{Binding Name}"
-                                                                   FontSize="13.5" FontWeight="Medium" Foreground="#B8B8CC"
-                                                                   TextTrimming="CharacterEllipsis"
-                                                                   VerticalAlignment="Center"/>
-                                                        <!-- Balance + currency -->
-                                                        <StackPanel Grid.Column="2" HorizontalAlignment="Right"
-                                                                    VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding Balance, StringFormat='{}{0:N2}'}"
-                                                                       FontSize="12.5" FontWeight="SemiBold"
-                                                                       Foreground="#B8B8CC"
-                                                                       HorizontalAlignment="Right"/>
-                                                            <TextBlock Text="{Binding CurrencyCode}"
-                                                                       FontSize="10.5" Foreground="{Binding CurrencyForeground}"
-                                                                       HorizontalAlignment="Right"
-                                                                       Margin="0,1,0,0"/>
-                                                        </StackPanel>
-                                                    </Grid>
-                                                </Button>
+                                                    <!-- Account button (right part only, left corners flush) -->
+                                                    <Button Grid.Column="1"
+                                                            Padding="4,8,8,8"
+                                                            Background="Transparent" BorderThickness="0"
+                                                            HorizontalAlignment="Stretch"
+                                                            HorizontalContentAlignment="Stretch"
+                                                            CornerRadius="0,8,8,0" Cursor="Hand"
+                                                            ToolTip.Tip="{Binding Name}"
+                                                            Command="{Binding $parent[UserControl].DataContext.SelectAccountCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <Button.ContextMenu>
+                                                            <ContextMenu>
+                                                                <MenuItem Header="Add transaction…"
+                                                                          Command="{Binding AddTransactionCommand}"
+                                                                          IsVisible="{Binding AddTransactionCommand, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
+                                                                <MenuItem Header="Import transactions from JSON…"
+                                                                          Command="{Binding ImportTransactionsCommand}"
+                                                                          IsVisible="{Binding ImportTransactionsCommand, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
+                                                                <Separator/>
+                                                                <MenuItem Header="Edit account…"
+                                                                          Command="{Binding EditCommand}"/>
+                                                                <Separator/>
+                                                                <MenuItem Header="Hide"
+                                                                          Command="{Binding HideCommand}"/>
+                                                                <MenuItem Header="Archive"
+                                                                          Command="{Binding ArchiveCommand}"/>
+                                                                <Separator/>
+                                                                <MenuItem Header="Delete account"
+                                                                          Classes="danger"
+                                                                          Command="{Binding DeleteCommand}"/>
+                                                            </ContextMenu>
+                                                        </Button.ContextMenu>
+                                                        <Grid ColumnDefinitions="Auto,*,Auto">
+                                                            <!-- Icon -->
+                                                            <Border Grid.Column="0" Width="26" Height="26"
+                                                                    Background="{Binding IconBackground}" CornerRadius="7"
+                                                                    Margin="0,0,9,0">
+                                                                <Grid>
+                                                                    <TextBlock Text="{Binding Icon}" FontSize="14"
+                                                                               IsVisible="{Binding IconIsEmoji}"
+                                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                    <Canvas Width="13" Height="13" IsVisible="{Binding IconIsCard}"
+                                                                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                        <Rectangle Canvas.Left="1.5" Canvas.Top="3.8" Width="10" Height="6.1"
+                                                                                   RadiusX="1.5" RadiusY="1.5"
+                                                                                   Stroke="{Binding IconColor}" StrokeThickness="1.1" Fill="Transparent"/>
+                                                                        <Line StartPoint="1.5,5.8" EndPoint="11.5,5.8"
+                                                                              Stroke="{Binding IconColor}" StrokeThickness="1.1"/>
+                                                                    </Canvas>
+                                                                    <Canvas Width="13" Height="13" IsVisible="{Binding IconIsHouse}"
+                                                                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                        <Path Data="M1.9,10.7 V6.1 L6.5,2.3 L11.1,6.1 V10.7"
+                                                                              StrokeJoin="Round" Stroke="{Binding IconColor}" StrokeThickness="1.1" Fill="Transparent"/>
+                                                                        <Rectangle Canvas.Left="4.6" Canvas.Top="7.3" Width="3.8" Height="3.4"
+                                                                                   RadiusX="0.4" RadiusY="0.4"
+                                                                                   Stroke="{Binding IconColor}" StrokeThickness="1.1" Fill="Transparent"/>
+                                                                    </Canvas>
+                                                                    <Canvas Width="13" Height="13" IsVisible="{Binding IconIsPerson}"
+                                                                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                        <Path Data="M2.3,9.9 C2.3,7.3 3.8,5.7 6.5,5.7 C9.2,5.7 10.7,7.3 10.7,9.9"
+                                                                              StrokeLineCap="Round" Stroke="{Binding IconColor}" StrokeThickness="1.1" Fill="Transparent"/>
+                                                                        <Ellipse Canvas.Left="4.6" Canvas.Top="2.3" Width="3.8" Height="3.8"
+                                                                                 Stroke="{Binding IconColor}" StrokeThickness="1.1" Fill="Transparent"/>
+                                                                    </Canvas>
+                                                                    <Canvas Width="13" Height="13" IsVisible="{Binding IconIsApps}"
+                                                                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                        <Rectangle Canvas.Left="1.9" Canvas.Top="1.9" Width="3.8" Height="3.8" RadiusX="1.1" RadiusY="1.1"
+                                                                                   Stroke="{Binding IconColor}" StrokeThickness="1" Fill="Transparent"/>
+                                                                        <Rectangle Canvas.Left="7.3" Canvas.Top="1.9" Width="3.8" Height="3.8" RadiusX="1.1" RadiusY="1.1"
+                                                                                   Stroke="{Binding IconColor}" StrokeThickness="1" Fill="Transparent"/>
+                                                                        <Rectangle Canvas.Left="1.9" Canvas.Top="7.3" Width="3.8" Height="3.8" RadiusX="1.1" RadiusY="1.1"
+                                                                                   Stroke="{Binding IconColor}" StrokeThickness="1" Fill="Transparent"/>
+                                                                        <Rectangle Canvas.Left="7.3" Canvas.Top="7.3" Width="3.8" Height="3.8" RadiusX="1.1" RadiusY="1.1"
+                                                                                   Stroke="{Binding IconColor}" StrokeThickness="1" Fill="Transparent"/>
+                                                                    </Canvas>
+                                                                    <TextBlock Text="$" FontSize="11" FontWeight="Bold" Foreground="{Binding IconColor}"
+                                                                               IsVisible="{Binding IconIsNone}"
+                                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                </Grid>
+                                                            </Border>
+                                                            <!-- Name -->
+                                                            <TextBlock Grid.Column="1" Text="{Binding Name}"
+                                                                       FontSize="13.5" FontWeight="Medium" Foreground="#B8B8CC"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       VerticalAlignment="Center"/>
+                                                            <!-- Balance + currency -->
+                                                            <StackPanel Grid.Column="2" HorizontalAlignment="Right"
+                                                                        VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Balance, StringFormat='{}{0:N2}'}"
+                                                                           FontSize="12.5" FontWeight="SemiBold"
+                                                                           Foreground="#B8B8CC"
+                                                                           HorizontalAlignment="Right"/>
+                                                                <TextBlock Text="{Binding CurrencyCode}"
+                                                                           FontSize="10.5" Foreground="{Binding CurrencyForeground}"
+                                                                           HorizontalAlignment="Right"
+                                                                           Margin="0,1,0,0"/>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </Button>
 
-                                            </Grid>
+                                                </Grid>
+                                            </Panel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
@@ -337,65 +358,69 @@
                                   IsVisible="{Binding IsHiddenSectionExpanded}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:AccountRowViewModel}">
-                                <Button Margin="8,1" Padding="8,8,8,8"
-                                        Background="{Binding RowBackgroundColor}" BorderThickness="0"
-                                        HorizontalAlignment="Stretch"
-                                        HorizontalContentAlignment="Stretch"
-                                        CornerRadius="8" Cursor="Hand"
-                                        ToolTip.Tip="{Binding Name}"
-                                        Command="{Binding $parent[UserControl].DataContext.SelectAccountCommand}"
-                                        CommandParameter="{Binding}">
-                                    <Button.ContextMenu>
-                                        <ContextMenu>
-                                            <MenuItem Header="Add transaction…"
-                                                      Command="{Binding AddTransactionCommand}"
-                                                      IsVisible="{Binding AddTransactionCommand, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
-                                            <MenuItem Header="Import transactions from JSON…"
-                                                      Command="{Binding ImportTransactionsCommand}"
-                                                      IsVisible="{Binding ImportTransactionsCommand, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
-                                            <Separator/>
-                                            <MenuItem Header="Edit account…"
-                                                      Command="{Binding EditCommand}"/>
-                                            <Separator/>
-                                            <MenuItem Header="Unhide"
-                                                      Command="{Binding UnhideCommand}"/>
-                                            <Separator/>
-                                            <MenuItem Header="Delete account"
-                                                      Classes="danger"
-                                                      Command="{Binding DeleteCommand}"/>
-                                        </ContextMenu>
-                                    </Button.ContextMenu>
-                                    <Grid ColumnDefinitions="14,Auto,*,Auto">
-                                        <Border Grid.Column="0"/>
-                                        <Border Grid.Column="1" Width="26" Height="26"
-                                                Background="{Binding IconBackground}" CornerRadius="7"
-                                                Margin="0,0,9,0" Opacity="0.6">
-                                            <Grid>
-                                                <TextBlock Text="{Binding Icon}" FontSize="14"
-                                                           IsVisible="{Binding IconIsEmoji}"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                <TextBlock Text="$" FontSize="11" FontWeight="Bold" Foreground="{Binding IconColor}"
-                                                           IsVisible="{Binding IconIsNone}"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                            </Grid>
-                                        </Border>
-                                        <TextBlock Grid.Column="2" Text="{Binding Name}"
-                                                   FontSize="13.5" FontWeight="Medium" Foreground="#6A6A80"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   VerticalAlignment="Center"/>
-                                        <StackPanel Grid.Column="3" HorizontalAlignment="Right"
-                                                    VerticalAlignment="Center" Opacity="0.6">
-                                            <TextBlock Text="{Binding Balance, StringFormat='{}{0:N2}'}"
-                                                       FontSize="12.5" FontWeight="SemiBold"
-                                                       Foreground="#B8B8CC"
-                                                       HorizontalAlignment="Right"/>
-                                            <TextBlock Text="{Binding CurrencyCode}"
-                                                       FontSize="10.5" Foreground="{Binding CurrencyForeground}"
-                                                       HorizontalAlignment="Right"
-                                                       Margin="0,1,0,0"/>
-                                        </StackPanel>
-                                    </Grid>
-                                </Button>
+                                <Panel Classes="accountRow" Classes.selected="{Binding IsSelected}" Margin="8,1">
+                                    <Border Classes="rowTint" CornerRadius="8" Background="{Binding RowBackgroundColor}"/>
+                                    <Border Classes="rowState" CornerRadius="8" BorderThickness="1" IsHitTestVisible="False"/>
+                                    <Button Padding="8,8,8,8"
+                                            Background="Transparent" BorderThickness="0"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch"
+                                            CornerRadius="8" Cursor="Hand"
+                                            ToolTip.Tip="{Binding Name}"
+                                            Command="{Binding $parent[UserControl].DataContext.SelectAccountCommand}"
+                                            CommandParameter="{Binding}">
+                                        <Button.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header="Add transaction…"
+                                                          Command="{Binding AddTransactionCommand}"
+                                                          IsVisible="{Binding AddTransactionCommand, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
+                                                <MenuItem Header="Import transactions from JSON…"
+                                                          Command="{Binding ImportTransactionsCommand}"
+                                                          IsVisible="{Binding ImportTransactionsCommand, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
+                                                <Separator/>
+                                                <MenuItem Header="Edit account…"
+                                                          Command="{Binding EditCommand}"/>
+                                                <Separator/>
+                                                <MenuItem Header="Unhide"
+                                                          Command="{Binding UnhideCommand}"/>
+                                                <Separator/>
+                                                <MenuItem Header="Delete account"
+                                                          Classes="danger"
+                                                          Command="{Binding DeleteCommand}"/>
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                        <Grid ColumnDefinitions="14,Auto,*,Auto">
+                                            <Border Grid.Column="0"/>
+                                            <Border Grid.Column="1" Width="26" Height="26"
+                                                    Background="{Binding IconBackground}" CornerRadius="7"
+                                                    Margin="0,0,9,0" Opacity="0.6">
+                                                <Grid>
+                                                    <TextBlock Text="{Binding Icon}" FontSize="14"
+                                                               IsVisible="{Binding IconIsEmoji}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="$" FontSize="11" FontWeight="Bold" Foreground="{Binding IconColor}"
+                                                               IsVisible="{Binding IconIsNone}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Grid>
+                                            </Border>
+                                            <TextBlock Grid.Column="2" Text="{Binding Name}"
+                                                       FontSize="13.5" FontWeight="Medium" Foreground="#6A6A80"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="3" HorizontalAlignment="Right"
+                                                        VerticalAlignment="Center" Opacity="0.6">
+                                                <TextBlock Text="{Binding Balance, StringFormat='{}{0:N2}'}"
+                                                           FontSize="12.5" FontWeight="SemiBold"
+                                                           Foreground="#B8B8CC"
+                                                           HorizontalAlignment="Right"/>
+                                                <TextBlock Text="{Binding CurrencyCode}"
+                                                           FontSize="10.5" Foreground="{Binding CurrencyForeground}"
+                                                           HorizontalAlignment="Right"
+                                                           Margin="0,1,0,0"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
+                                </Panel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -432,52 +457,55 @@
                                   IsVisible="{Binding IsArchivedSectionExpanded}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:AccountRowViewModel}">
-                                <Button Margin="8,1" Padding="8,8,8,8"
-                                        Background="Transparent" BorderThickness="0"
-                                        HorizontalAlignment="Stretch"
-                                        HorizontalContentAlignment="Stretch"
-                                        CornerRadius="8" Cursor="Hand"
-                                        Opacity="0.5"
-                                        ToolTip.Tip="{Binding Name}"
-                                        Command="{Binding $parent[UserControl].DataContext.SelectAccountCommand}"
-                                        CommandParameter="{Binding}">
-                                    <Button.ContextMenu>
-                                        <ContextMenu>
-                                            <MenuItem Header="Unarchive"
-                                                      Command="{Binding UnarchiveCommand}"/>
-                                        </ContextMenu>
-                                    </Button.ContextMenu>
-                                    <Grid ColumnDefinitions="14,Auto,*,Auto">
-                                        <Border Grid.Column="0"/>
-                                        <Border Grid.Column="1" Width="26" Height="26"
-                                                Background="{Binding IconBackground}" CornerRadius="7"
-                                                Margin="0,0,9,0">
-                                            <Grid>
-                                                <TextBlock Text="{Binding Icon}" FontSize="14"
-                                                           IsVisible="{Binding IconIsEmoji}"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                <TextBlock Text="$" FontSize="11" FontWeight="Bold" Foreground="{Binding IconColor}"
-                                                           IsVisible="{Binding IconIsNone}"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                            </Grid>
-                                        </Border>
-                                        <TextBlock Grid.Column="2" Text="{Binding Name}"
-                                                   FontSize="13.5" FontWeight="Medium" Foreground="#6A6A80"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   VerticalAlignment="Center"/>
-                                        <StackPanel Grid.Column="3" HorizontalAlignment="Right"
-                                                    VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Balance, StringFormat='{}{0:N2}'}"
-                                                       FontSize="12.5" FontWeight="SemiBold"
-                                                       Foreground="#6A6A80"
-                                                       HorizontalAlignment="Right"/>
-                                            <TextBlock Text="{Binding CurrencyCode}"
-                                                       FontSize="10.5" Foreground="#3A3A50"
-                                                       HorizontalAlignment="Right"
-                                                       Margin="0,1,0,0"/>
-                                        </StackPanel>
-                                    </Grid>
-                                </Button>
+                                <Panel Classes="accountRow" Classes.selected="{Binding IsSelected}" Margin="8,1">
+                                    <Border Classes="rowState" CornerRadius="8" BorderThickness="1" IsHitTestVisible="False"/>
+                                    <Button Padding="8,8,8,8"
+                                            Background="Transparent" BorderThickness="0"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch"
+                                            CornerRadius="8" Cursor="Hand"
+                                            Opacity="0.5"
+                                            ToolTip.Tip="{Binding Name}"
+                                            Command="{Binding $parent[UserControl].DataContext.SelectAccountCommand}"
+                                            CommandParameter="{Binding}">
+                                        <Button.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header="Unarchive"
+                                                          Command="{Binding UnarchiveCommand}"/>
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                        <Grid ColumnDefinitions="14,Auto,*,Auto">
+                                            <Border Grid.Column="0"/>
+                                            <Border Grid.Column="1" Width="26" Height="26"
+                                                    Background="{Binding IconBackground}" CornerRadius="7"
+                                                    Margin="0,0,9,0">
+                                                <Grid>
+                                                    <TextBlock Text="{Binding Icon}" FontSize="14"
+                                                               IsVisible="{Binding IconIsEmoji}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="$" FontSize="11" FontWeight="Bold" Foreground="{Binding IconColor}"
+                                                               IsVisible="{Binding IconIsNone}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Grid>
+                                            </Border>
+                                            <TextBlock Grid.Column="2" Text="{Binding Name}"
+                                                       FontSize="13.5" FontWeight="Medium" Foreground="#6A6A80"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="3" HorizontalAlignment="Right"
+                                                        VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Balance, StringFormat='{}{0:N2}'}"
+                                                           FontSize="12.5" FontWeight="SemiBold"
+                                                           Foreground="#6A6A80"
+                                                           HorizontalAlignment="Right"/>
+                                                <TextBlock Text="{Binding CurrencyCode}"
+                                                           FontSize="10.5" Foreground="#3A3A50"
+                                                           HorizontalAlignment="Right"
+                                                           Margin="0,1,0,0"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
+                                </Panel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>

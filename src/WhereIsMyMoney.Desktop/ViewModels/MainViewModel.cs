@@ -63,6 +63,13 @@ public partial class MainViewModel(
     [ObservableProperty]
     public partial AccountRowViewModel? SelectedAccount { get; set; }
 
+    /// <summary>The row of the open account is highlighted in the sidebar, no other row is.</summary>
+    partial void OnSelectedAccountChanged(AccountRowViewModel? oldValue, AccountRowViewModel? newValue)
+    {
+        if (oldValue is not null) oldValue.IsSelected = false;
+        if (newValue is not null) newValue.IsSelected = true;
+    }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NetWealthDisplay))]
     public partial decimal NetWealth { get; set; }
