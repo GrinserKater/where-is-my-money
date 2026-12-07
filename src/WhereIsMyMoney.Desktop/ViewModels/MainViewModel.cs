@@ -282,11 +282,46 @@ public partial class MainViewModel(
 
     private async Task DeleteConfirmedAccountAsync(AccountRowViewModel row)
     {
+        // The account that replaces the open one is chosen before the sidebar changes.
+        var wasOpen   = SelectedAccount?.Id == row.Id;
+        var successor = AccountSuccessor.Find(row.Id, SidebarBlocks());
+
         var result = await _accountAgent.DeleteAccountAsync(ToAccount(row));
-        if (result.IsSuccess)
-            await LoadAsync();
-        else
+        if (!result.IsSuccess)
+        {
             Error = "Failed to delete account. Please try again.";
+            return;
+        }
+
+        await LoadAsync();
+        if (wasOpen)
+            await OpenInsteadOfDeletedAsync(successor);
+    }
+
+    /// <summary>The lists of the sidebar from the top down: the groups, the hidden accounts, the archived ones.</summary>
+    private List<SidebarBlock> SidebarBlocks() => Groups
+        .Select(g => new SidebarBlock(SidebarSection.NotHidden, g.Accounts.Select(a => a.Id).ToList()))
+        .Append(new SidebarBlock(SidebarSection.Hidden, HiddenAccounts.Select(a => a.Id).ToList()))
+        .Append(new SidebarBlock(SidebarSection.Archived, ArchivedAccounts.Select(a => a.Id).ToList()))
+        .ToList();
+
+    /// <summary>Opens the account that replaces the deleted open one (its group or section is expanded to show it), or empties the main area.</summary>
+    private async Task OpenInsteadOfDeletedAsync(Guid? successor)
+    {
+        var next = AllAccountRows().FirstOrDefault(r => r.Id == successor);
+        if (next is null)
+        {
+            SelectedAccount = null;
+            CurrentPage     = null;
+            return;
+        }
+
+        foreach (var group in Groups.Where(g => g.Accounts.Contains(next)))
+            group.IsExpanded = true;
+        if (HiddenAccounts.Contains(next))   IsHiddenSectionExpanded   = true;
+        if (ArchivedAccounts.Contains(next)) IsArchivedSectionExpanded = true;
+
+        await SelectAccount(next);
     }
 
     [RelayCommand]
