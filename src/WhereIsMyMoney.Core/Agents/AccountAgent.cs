@@ -32,8 +32,24 @@ public class AccountAgent(AccountRepository repository) : IAccountAgent
     public async Task<Result> UpdateAccountAsync(Account account) =>
         await repository.UpdateAsync(account.ToEntity());
 
+    public async Task<Result<AccountDeletionInfo>> DescribeDeletionAsync(Guid accountId)
+    {
+        var result = await repository.FetchDeletionImpactAsync(accountId);
+        if (!result.IsSuccess)
+            return Result<AccountDeletionInfo>.Failure(result.Error!);
+        if (result.Value is not { } impact)
+            return Result<AccountDeletionInfo>.Failure(new InvalidOperationException("The account was not found."));
+
+        return Result<AccountDeletionInfo>.Success(new AccountDeletionInfo(
+            impact.TransactionCount,
+            impact.OtherLegs
+                .OrderBy(l => l.AccountName, StringComparer.OrdinalIgnoreCase)
+                .Select(l => new AccountLegCount(l.AccountId, l.AccountName, l.Legs))
+                .ToList()));
+    }
+
     public async Task<Result> DeleteAccountAsync(Account account) =>
-        await repository.DeleteAsync(account.ToEntity());
+        await repository.DeleteWithTransferPartnersAsync(account.ToEntity());
 
     public async Task<Result> ReorderAccountsAsync(IReadOnlyList<Account> accounts) =>
         await repository.UpdateRangeAsync(accounts.Select(a => a.ToEntity()));
