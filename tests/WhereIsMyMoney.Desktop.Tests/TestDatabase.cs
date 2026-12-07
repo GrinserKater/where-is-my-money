@@ -56,8 +56,8 @@ internal sealed class TestDatabase : IDisposable
     /// <summary>The main view model on this database; the file picker answers what the test says (nothing by default).</summary>
     public MainViewModel CreateMainViewModel(
         IFilePicker? picker = null, ITransactionImportAgent? import = null,
-        IDebitAndCreditImportAgent? debitAndCredit = null, IFileRevealer? revealer = null) => new(
-        new AccountAgent(new AccountRepository(Context)),
+        IDebitAndCreditImportAgent? debitAndCredit = null, IFileRevealer? revealer = null, IAccountAgent? accounts = null) => new(
+        accounts ?? new AccountAgent(new AccountRepository(Context)),
         new AccountGroupAgent(new AccountGroupRepository(Context)),
         new CurrencyAgent(new CurrencyRepository(Context)),
         Transactions, Categories, Counterparties, Tags, import ?? Import,

@@ -50,6 +50,7 @@ public partial class MainViewModel(
     [NotifyCanExecuteChangedFor(nameof(ImportTransactionsToAccountCommand))]
     [NotifyCanExecuteChangedFor(nameof(ShowAboutCommand))]
     [NotifyCanExecuteChangedFor(nameof(ImportFromDebitAndCreditCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteAccountCommand))]
     [NotifyCanExecuteChangedFor(nameof(UndoTransactionDeleteCommand))]
     public partial ViewModelBase? ActiveOverlay { get; set; }
 
@@ -257,10 +258,30 @@ public partial class MainViewModel(
         await page.LoadAsync();
     }
 
-    [RelayCommand]
+    /// <summary>The "Delete account" item of the menu of an account: asks first, what would be deleted with it.</summary>
+    [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
     private async Task DeleteAccountAsync(AccountRowViewModel row)
     {
         Error = null;
+        var info = await _accountAgent.DescribeDeletionAsync(row.Id);
+        if (!info.IsSuccess)
+        {
+            Error = "Failed to read the account. Please try again.";
+            return;
+        }
+
+        ActiveOverlay = new ConfirmDeleteAccountViewModel(
+            row.Name, info.Value!,
+            onConfirm: async () =>
+            {
+                ActiveOverlay = null;
+                await DeleteConfirmedAccountAsync(row);
+            },
+            onCancel: () => ActiveOverlay = null);
+    }
+
+    private async Task DeleteConfirmedAccountAsync(AccountRowViewModel row)
+    {
         var result = await _accountAgent.DeleteAccountAsync(ToAccount(row));
         if (result.IsSuccess)
             await LoadAsync();
