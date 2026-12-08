@@ -13,6 +13,7 @@ public partial class AddEditAccountViewModel : ViewModelBase
     private readonly ITransactionAgent?  _transactionAgent;
     private readonly Action              _onClose;
     private readonly Guid?               _editId;
+    private readonly Account?            _editAccount;
 
     private decimal       _originalInitialBalance;
     private decimal       _originalCurrentBalance;
@@ -90,6 +91,7 @@ public partial class AddEditAccountViewModel : ViewModelBase
         _onClose           = onClose;
         AvailableGroups     = availableGroups;
         AvailableCurrencies = availableCurrencies;
+        _editAccount = editAccount;
         _editId = editAccount?.Id;
 
         if (editAccount is not null)
@@ -211,7 +213,8 @@ public partial class AddEditAccountViewModel : ViewModelBase
             resolvedGroup = newGroup;
         }
 
-        var account = new Account
+        // An edited account keeps what the dialog does not show (the position in the list, whether it is archived, the external id).
+        var account = (_editAccount ?? new Account()) with
         {
             Id             = _editId ?? Guid.NewGuid(),
             Name           = FieldLimit.Cut(Name.Trim(), Account.MaxNameLength),
