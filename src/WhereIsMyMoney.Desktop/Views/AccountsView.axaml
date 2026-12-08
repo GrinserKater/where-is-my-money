@@ -35,13 +35,15 @@
     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
 
         <!-- App header -->
-        <Border Grid.Row="0" Padding="16,20,16,14">
+        <Border x:Name="AppHeader" Grid.Row="0" Padding="16,20,16,14">
             <StackPanel Orientation="Horizontal" Spacing="10">
-                <Border Width="30" Height="30" CornerRadius="8" Background="#7C6AF7">
-                    <TextBlock Text="$" FontSize="15" FontWeight="Bold"
-                               Foreground="White"
-                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                </Border>
+                <!-- The app icon. Its tile (824 px) lies in a transparent canvas (1024 px), about 3.5 px of the 36 px on every side. The margin
+                     of -3 cuts that border off, so the icon takes the 30×30 px of the old placeholder (the layout rounds fractions, so a whole
+                     number is used) and the tile of about 29 px lies where the placeholder lay. -->
+                <Image x:Name="AppHeaderIcon"
+                       Source="avares://WhereIsMyMoney.Desktop/Assets/AppIcon/app-icon-1024.png"
+                       Width="36" Height="36" Margin="-3"
+                       RenderOptions.BitmapInterpolationMode="HighQuality"/>
                 <TextBlock Text="{x:Static app:AppInfo.Name}"
                            FontSize="14" FontWeight="Bold" Foreground="#F0F0F5"
                            LetterSpacing="-0.2"
