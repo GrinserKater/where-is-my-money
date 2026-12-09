@@ -71,11 +71,10 @@ public partial class MainViewModel(
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NetWealthDisplay))]
-    public partial decimal NetWealth { get; set; }
+    public partial bool AreTotalsVisible { get; set; } = true;
 
-    [ObservableProperty]
-    public partial bool IsNetWealthVisible { get; set; } = true;
+    /// <summary>The sums of the balances of the accounts per currency, the widget "Total by currency" of the sidebar.</summary>
+    public ObservableCollection<CurrencyTotalViewModel> CurrencyTotals { get; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotAddingGroup))]
@@ -98,7 +97,6 @@ public partial class MainViewModel(
 
     public bool IsNotAddingGroup => !IsAddingGroup;
 
-    public string NetWealthDisplay => $"{NetWealth:N2}";
     public bool   IsOverlayVisible => ActiveOverlay is not null;
 
     [ObservableProperty]
@@ -181,7 +179,7 @@ public partial class MainViewModel(
     }
 
     [RelayCommand]
-    private void ToggleNetWealthVisibility() => IsNetWealthVisible = !IsNetWealthVisible;
+    private void ToggleTotalsVisibility() => AreTotalsVisible = !AreTotalsVisible;
 
     /// <summary>Opens the account and its new-transaction dialog (the "Add transaction…" item of the account menu).</summary>
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
@@ -251,7 +249,7 @@ public partial class MainViewModel(
             onDataChanged: async balance =>
             {
                 if (SelectedAccount is not null) SelectedAccount.Balance = balance;
-                // A transfer also changes the other account, and the net wealth.
+                // A transfer also changes the other account, and the totals per currency.
                 await RefreshAccountBalancesAsync();
             },
             categoryAgent: _categoryAgent,
@@ -513,8 +511,7 @@ public partial class MainViewModel(
             if (!previouslyHadArchived && HasArchivedAccounts) IsArchivedSectionExpanded = true;
         }
 
-        NetWealth = accounts.Where(a => !a.IsArchived)
-            .Sum(a => a.InitialBalance + txSums.GetValueOrDefault(a.Id, 0m));
+        UpdateCurrencyTotals();
 
         if (SelectedAccount is not null && CurrentPage is TransactionListViewModel)
         {
@@ -537,7 +534,7 @@ public partial class MainViewModel(
 
     private string? AccountNameOf(Guid accountId) => AllAccountRows().FirstOrDefault(r => r.Id == accountId)?.Name;
 
-    /// <summary>Recomputes the balance of every account in the sidebar and the net wealth from the stored transactions.</summary>
+    /// <summary>Recomputes the balance of every account in the sidebar and the totals per currency from the stored transactions.</summary>
     public async Task RefreshAccountBalancesAsync()
     {
         var sums = await _transactionAgent.FetchTransactionSumsByAccountAsync();
@@ -547,7 +544,18 @@ public partial class MainViewModel(
         foreach (var row in rows)
             row.Balance = row.InitialBalance + sums.Value!.GetValueOrDefault(row.Id, 0m);
 
-        NetWealth = rows.Where(r => !r.IsArchived).Sum(r => r.Balance);
+        UpdateCurrencyTotals();
+    }
+
+    /// <summary>Brings the list of the sums per currency up to date; a list that is already right is left alone (the widget keeps its scroll position).</summary>
+    private void UpdateCurrencyTotals()
+    {
+        var totals = TotalsByCurrency.Compute(AllAccountRows());
+        if (CurrencyTotals.SequenceEqual(totals)) return;
+
+        CurrencyTotals.Clear();
+        foreach (var total in totals)
+            CurrencyTotals.Add(total);
     }
 
     private AccountGroupViewModel CreateGroupVm(AccountGroup group)

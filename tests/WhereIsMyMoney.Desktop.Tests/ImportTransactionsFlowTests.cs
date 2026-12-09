@@ -321,7 +321,7 @@ public class ImportTransactionsFlowTests
     });
 
     [Fact]
-    public Task TheImport_UpdatesTheBalanceOfTheAccount_AndTheNetWealth() => UiTest.Run(async () =>
+    public Task TheImport_UpdatesTheBalanceOfTheAccount_AndTheTotals() => UiTest.Run(async () =>
     {
         using var db = new TestDatabase();
         var (vm, picker, main, savings) = await OpenAsync(db);
@@ -334,7 +334,7 @@ public class ImportTransactionsFlowTests
         Assert.Equal(974.50m, page.Balance);
         Assert.Equal(974.50m, main.Balance);
         Assert.Equal(0m, savings.Balance);
-        Assert.Equal(974.50m, vm.NetWealth);
+        Assert.Equal([("EUR", 974.50m)], vm.CurrencyTotals.Select(t => (t.CurrencyCode, t.Amount)));
     });
 
     [Fact]
