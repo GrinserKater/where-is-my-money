@@ -58,7 +58,7 @@ public partial class TransactionListViewModel : ViewModelBase
     public partial string PendingBalanceText { get; set; } = string.Empty;
 
     /// <summary>The rows shown: the transactions of the account that match the search and the filters.</summary>
-    public ObservableCollection<TransactionRowViewModel> Transactions { get; } = [];
+    public BulkObservableCollection<TransactionRowViewModel> Transactions { get; } = [];
 
     private readonly List<TransactionRowViewModel> _allRows = [];
     private bool    _applyingFilter;
@@ -202,8 +202,11 @@ public partial class TransactionListViewModel : ViewModelBase
         ApplyFilter();
     }
 
-    /// <summary>Shows the rows that match the search and the filters, marking what was searched for.</summary>
-    private void ApplyFilter()
+    /// <summary>
+    /// Shows the rows that match the search and the filters, marking what was searched for. After a (re)load every row is a new
+    /// one, so <paramref name="replaceAll"/> replaces them in one step; a change of the search or the filters keeps the rows that stay.
+    /// </summary>
+    private void ApplyFilter(bool replaceAll = false)
     {
         if (_applyingFilter) return;
 
@@ -213,14 +216,21 @@ public partial class TransactionListViewModel : ViewModelBase
         foreach (var row in visible)
             row.ApplyHighlight(filter.Query, TransactionSearch.MatchesAmount(row.SearchData, filter.Query));
 
-        // Keep the rows that stay (in their order), remove the others and insert the new ones.
-        var keep = visible.ToHashSet();
-        for (var i = Transactions.Count - 1; i >= 0; i--)
-            if (!keep.Contains(Transactions[i]))
-                Transactions.RemoveAt(i);
-        for (var i = 0; i < visible.Count; i++)
-            if (i >= Transactions.Count || !ReferenceEquals(Transactions[i], visible[i]))
-                Transactions.Insert(i, visible[i]);
+        if (replaceAll)
+        {
+            Transactions.ReplaceAll(visible);
+        }
+        else
+        {
+            // Keep the rows that stay (in their order), remove the others and insert the new ones.
+            var keep = visible.ToHashSet();
+            for (var i = Transactions.Count - 1; i >= 0; i--)
+                if (!keep.Contains(Transactions[i]))
+                    Transactions.RemoveAt(i);
+            for (var i = 0; i < visible.Count; i++)
+                if (i >= Transactions.Count || !ReferenceEquals(Transactions[i], visible[i]))
+                    Transactions.Insert(i, visible[i]);
+        }
 
         OnPropertyChanged(nameof(IsFiltering));
         OnPropertyChanged(nameof(ActiveFilterCount));
@@ -302,7 +312,7 @@ public partial class TransactionListViewModel : ViewModelBase
         Balance = _initialBalance + transactions.Sum(tx => tx.IsDebit ? -tx.ConvertedAmount : tx.ConvertedAmount);
         IsEmpty = _allRows.Count == 0;
 
-        ApplyFilter();
+        ApplyFilter(replaceAll: true);
     }
 
     /// <summary>
@@ -380,8 +390,9 @@ public partial class TransactionListViewModel : ViewModelBase
     [RelayCommand]
     private async Task OpenAddTransaction()
     {
-        var vm = new AddEditTransactionViewModel(
-            _accountId, CurrencyCode, CloseOverlay,
+        AddEditTransactionViewModel? vm = null;
+        vm = new AddEditTransactionViewModel(
+            _accountId, CurrencyCode, () => CloseTransactionWindow(vm!.IsSaved),
             _transactionAgent, _currencyAgent,
             categoryAgent: _categoryAgent,
             counterpartyAgent: _counterpartyAgent,
@@ -404,8 +415,9 @@ public partial class TransactionListViewModel : ViewModelBase
             otherLeg = other.Value;
         }
 
-        var vm = new AddEditTransactionViewModel(
-            _accountId, CurrencyCode, CloseOverlay,
+        AddEditTransactionViewModel? vm = null;
+        vm = new AddEditTransactionViewModel(
+            _accountId, CurrencyCode, () => CloseTransactionWindow(vm!.IsSaved),
             _transactionAgent, _currencyAgent,
             categoryAgent: _categoryAgent,
             counterpartyAgent: _counterpartyAgent,
@@ -477,10 +489,12 @@ public partial class TransactionListViewModel : ViewModelBase
         return _transactionAgent.AddTransferAsync(debit, credit);
     }
 
-    private void CloseOverlay()
+    /// <summary>Closes the window of a transaction; only a saved transaction makes the list and the balances load again.</summary>
+    private void CloseTransactionWindow(bool saved)
     {
         _showOverlay(null);
-        _ = CloseOverlayAsync();
+        if (saved)
+            _ = ReloadAfterSaveAsync();
     }
 
     /// <summary>
@@ -493,7 +507,7 @@ public partial class TransactionListViewModel : ViewModelBase
         await NotifyDataChangedAsync();
     }
 
-    private async Task CloseOverlayAsync()
+    private async Task ReloadAfterSaveAsync()
     {
         await LoadAfterAddAsync();
         await NotifyDataChangedAsync();

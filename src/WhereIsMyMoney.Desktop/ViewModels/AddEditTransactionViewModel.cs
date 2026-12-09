@@ -20,6 +20,9 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     private readonly IReadOnlyList<Guid> _editTagIds;
     private          bool                _tagsLoaded;
     private readonly Action            _onClose;
+
+    /// <summary>True once the transaction was saved (set just before the window is closed), so that whoever closes the window can tell a save from a cancel.</summary>
+    public bool IsSaved { get; private set; }
     private readonly Guid?             _editId;
     private readonly string?           _editCurrencyCode;
     private readonly decimal?          _editExchangeRate;
@@ -742,9 +745,14 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             : await _transactionAgent.AddAsync(transaction);
 
         if (result.IsSuccess)
+        {
+            IsSaved = true;
             _onClose();
+        }
         else
+        {
             SaveError = "Failed to save transaction. Please try again.";
+        }
     }
 
     /// <summary>
@@ -798,7 +806,10 @@ public partial class AddEditTransactionViewModel : ViewModelBase
             : await _transactionAgent.AddTransferAsync(debit, credit);
 
         if (result.IsSuccess)
+        {
+            IsSaved = true;
             _onClose();
+        }
         else
             SaveError = result.Error is InvalidOperationException
                 ? result.Error.Message

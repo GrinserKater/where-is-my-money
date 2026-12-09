@@ -233,109 +233,122 @@
                                HorizontalAlignment="Center"/>
                 </StackPanel>
 
-                <!-- Transaction list -->
-                <ScrollViewer IsVisible="{Binding IsNotEmpty}"
-                              HorizontalScrollBarVisibility="Disabled">
-                    <ItemsControl ItemsSource="{Binding Transactions}" Padding="16,8,16,16">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="{x:Type vm:TransactionRowViewModel}">
-                                <Border Margin="0,2" Padding="14,12" CornerRadius="10"
-                                        Background="{Binding RowBackground}" Classes="txRow">
-                                    <Border.ContextMenu>
-                                        <ContextMenu>
-                                            <MenuItem Header="Edit transaction"
-                                                      Command="{Binding EditCommand}"
-                                                      IsVisible="{Binding EditCommand, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
-                                            <MenuItem Header="Delete transaction"
-                                                      Command="{Binding DeleteCommand}"
-                                                      Foreground="#EF5350"/>
-                                        </ContextMenu>
-                                    </Border.ContextMenu>
-                                    <Grid ColumnDefinitions="80,*,Auto">
+                <!-- Transaction list. Virtualized: only the rows that are visible (and a few more) exist as controls, however many
+                     transactions the account has. The ItemsControl scrolls itself (the ScrollViewer is in its template), which is what the
+                     virtualizing panel needs; a ListBox would add a selection, which the rows do not have. -->
+                <ItemsControl x:Name="TransactionList" ItemsSource="{Binding Transactions}"
+                              IsVisible="{Binding IsNotEmpty}" Padding="16,8,16,16">
+                    <ItemsControl.Template>
+                        <ControlTemplate>
+                            <ScrollViewer x:Name="TransactionScroll" HorizontalScrollBarVisibility="Disabled">
+                                <ItemsPresenter Name="PART_ItemsPresenter" Margin="{TemplateBinding Padding}"
+                                                ItemsPanel="{TemplateBinding ItemsPanel}"/>
+                            </ScrollViewer>
+                        </ControlTemplate>
+                    </ItemsControl.Template>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:TransactionRowViewModel}">
+                            <Border Margin="0,2" Padding="14,12" CornerRadius="10"
+                                    Background="{Binding RowBackground}" Classes="txRow">
+                                <Border.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Edit transaction"
+                                                  Command="{Binding EditCommand}"
+                                                  IsVisible="{Binding EditCommand, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
+                                        <MenuItem Header="Delete transaction"
+                                                  Command="{Binding DeleteCommand}"
+                                                  Foreground="#EF5350"/>
+                                    </ContextMenu>
+                                </Border.ContextMenu>
+                                <Grid ColumnDefinitions="80,*,Auto">
 
-                                        <!-- Type badge + date -->
-                                        <StackPanel Grid.Column="0" Spacing="5"
-                                                    VerticalAlignment="Center">
-                                            <Panel>
-                                                <Border CornerRadius="4" Padding="0,3"
-                                                        Background="{Binding TypeBackground}"
-                                                        HorizontalAlignment="Stretch">
-                                                    <TextBlock Text="{Binding TypeLabel}"
-                                                               FontSize="10" FontWeight="Bold"
-                                                               Foreground="{Binding TypeColor}"
-                                                               LetterSpacing="0.6"
-                                                               HorizontalAlignment="Center"/>
-                                                </Border>
-                                                <Ellipse Width="6" Height="6" Fill="#6A6A80"
-                                                         HorizontalAlignment="Left" VerticalAlignment="Top"
-                                                         Margin="-2,-2,0,0"
-                                                         IsVisible="{Binding IsEdited}"/>
-                                            </Panel>
-                                            <TextBlock Text="{Binding DateDisplay}"
-                                                       FontSize="10.5" Foreground="#4A4A5E"
-                                                       HorizontalAlignment="Center"/>
-                                        </StackPanel>
-
-                                        <!-- Description (and, for a transfer, the account on the other side) -->
-                                        <StackPanel Grid.Column="1" Spacing="2"
-                                                    VerticalAlignment="Center"
-                                                    Margin="14,0,12,0">
-                                            <controls:HighlightedTextBlock x:Name="RowMainText"
-                                                       Parts="{Binding MainParts}"
-                                                       FontSize="13.5" FontWeight="Medium"
-                                                       Foreground="#B8B8CC"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       IsVisible="{Binding HasMainText}"/>
-                                            <controls:HighlightedTextBlock x:Name="RowDetailText"
-                                                       Parts="{Binding DetailParts}"
-                                                       FontSize="12" Foreground="#7A7A90"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       IsVisible="{Binding HasDetailLine}"/>
-                                            <controls:HighlightedTextBlock x:Name="TransferText"
-                                                       Parts="{Binding TransferParts}"
-                                                       FontSize="12" Foreground="#7A7A90"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       IsVisible="{Binding HasTransferText}"/>
-                                        </StackPanel>
-
-                                        <!-- Amount + menu button -->
-                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8"
-                                                    HorizontalAlignment="Right" VerticalAlignment="Center">
-                                            <!-- Marker of an imported transaction; the tooltip says when it was imported -->
-                                            <Border x:Name="ImportedMarker"
-                                                    IsVisible="{Binding IsImported}"
-                                                    Width="16" Height="16" CornerRadius="8"
-                                                    BorderBrush="#6A6A80" BorderThickness="1"
-                                                    Background="Transparent" VerticalAlignment="Center"
-                                                    ToolTip.Tip="{Binding ImportedTooltip}">
-                                                <TextBlock Text="i" FontSize="10" FontWeight="Bold"
-                                                           Foreground="#6A6A80"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <!-- Type badge + date -->
+                                    <StackPanel Grid.Column="0" Spacing="5"
+                                                VerticalAlignment="Center">
+                                        <Panel>
+                                            <Border CornerRadius="4" Padding="0,3"
+                                                    Background="{Binding TypeBackground}"
+                                                    HorizontalAlignment="Stretch">
+                                                <TextBlock Text="{Binding TypeLabel}"
+                                                           FontSize="10" FontWeight="Bold"
+                                                           Foreground="{Binding TypeColor}"
+                                                           LetterSpacing="0.6"
+                                                           HorizontalAlignment="Center"/>
                                             </Border>
-                                            <controls:HighlightedTextBlock x:Name="RowAmountText"
-                                                       Parts="{Binding AmountParts}"
-                                                       FontSize="13.5" FontWeight="SemiBold"
-                                                       Foreground="{Binding AmountColor}"
-                                                       VerticalAlignment="Center"/>
-                                            <Button Width="34" Height="34" Padding="0"
-                                                    Background="Transparent" BorderThickness="0"
-                                                    CornerRadius="6" Cursor="Hand"
-                                                    HorizontalContentAlignment="Center"
-                                                    VerticalContentAlignment="Center"
-                                                    Click="OnMenuButtonClick"
-                                                    IsVisible="{Binding DeleteCommand, Converter={x:Static converters:ObjectConverters.IsNotNull}}">
-                                                <TextBlock Text="···" FontSize="18"
-                                                           Foreground="#6A6A80"
-                                                           VerticalAlignment="Center"/>
-                                            </Button>
-                                        </StackPanel>
+                                            <Ellipse Width="6" Height="6" Fill="#6A6A80"
+                                                     HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                     Margin="-2,-2,0,0"
+                                                     IsVisible="{Binding IsEdited}"/>
+                                        </Panel>
+                                        <TextBlock Text="{Binding DateDisplay}"
+                                                   FontSize="10.5" Foreground="#4A4A5E"
+                                                   HorizontalAlignment="Center"/>
+                                    </StackPanel>
 
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
+                                    <!-- Description (and, for a transfer, the account on the other side) -->
+                                    <StackPanel Grid.Column="1" Spacing="2"
+                                                VerticalAlignment="Center"
+                                                Margin="14,0,12,0">
+                                        <controls:HighlightedTextBlock x:Name="RowMainText"
+                                                   Parts="{Binding MainParts}"
+                                                   FontSize="13.5" FontWeight="Medium"
+                                                   Foreground="#B8B8CC"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   IsVisible="{Binding HasMainText}"/>
+                                        <controls:HighlightedTextBlock x:Name="RowDetailText"
+                                                   Parts="{Binding DetailParts}"
+                                                   FontSize="12" Foreground="#7A7A90"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   IsVisible="{Binding HasDetailLine}"/>
+                                        <controls:HighlightedTextBlock x:Name="TransferText"
+                                                   Parts="{Binding TransferParts}"
+                                                   FontSize="12" Foreground="#7A7A90"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   IsVisible="{Binding HasTransferText}"/>
+                                    </StackPanel>
+
+                                    <!-- Amount + menu button -->
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8"
+                                                HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <!-- Marker of an imported transaction; the tooltip says when it was imported -->
+                                        <Border x:Name="ImportedMarker"
+                                                IsVisible="{Binding IsImported}"
+                                                Width="16" Height="16" CornerRadius="8"
+                                                BorderBrush="#6A6A80" BorderThickness="1"
+                                                Background="Transparent" VerticalAlignment="Center"
+                                                ToolTip.Tip="{Binding ImportedTooltip}">
+                                            <TextBlock Text="i" FontSize="10" FontWeight="Bold"
+                                                       Foreground="#6A6A80"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <controls:HighlightedTextBlock x:Name="RowAmountText"
+                                                   Parts="{Binding AmountParts}"
+                                                   FontSize="13.5" FontWeight="SemiBold"
+                                                   Foreground="{Binding AmountColor}"
+                                                   VerticalAlignment="Center"/>
+                                        <Button Width="34" Height="34" Padding="0"
+                                                Background="Transparent" BorderThickness="0"
+                                                CornerRadius="6" Cursor="Hand"
+                                                HorizontalContentAlignment="Center"
+                                                VerticalContentAlignment="Center"
+                                                Click="OnMenuButtonClick"
+                                                IsVisible="{Binding DeleteCommand, Converter={x:Static converters:ObjectConverters.IsNotNull}}">
+                                            <TextBlock Text="···" FontSize="18"
+                                                       Foreground="#6A6A80"
+                                                       VerticalAlignment="Center"/>
+                                        </Button>
+                                    </StackPanel>
+
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
 
             </Grid>
 
