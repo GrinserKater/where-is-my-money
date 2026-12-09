@@ -5,10 +5,13 @@ using WhereIsMyMoney.Persistence.Repositories;
 
 namespace WhereIsMyMoney.Desktop.Tests;
 
-/// <summary>After a change in one account (e.g. a transfer) every balance in the sidebar and the net wealth are up to date.</summary>
+/// <summary>After a change in one account (e.g. a transfer) every balance in the sidebar and the totals per currency are up to date.</summary>
 public class AccountBalanceRefreshTests
 {
     private static readonly Currency Eur = new() { Code = "EUR", Name = "Euro" };
+
+    private static List<(string Code, decimal Amount)> Totals(MainViewModel vm) =>
+        vm.CurrencyTotals.Select(t => (t.CurrencyCode, t.Amount)).ToList();
 
     private static MainViewModel CreateMain(TestDatabase db) => db.CreateMainViewModel();
 
@@ -38,7 +41,7 @@ public class AccountBalanceRefreshTests
     }
 
     [Fact]
-    public Task Refresh_UpdatesTheBalanceOfBothAccountsOfATransfer_AndTheNetWealth() => UiTest.Run(async () =>
+    public Task Refresh_UpdatesTheBalanceOfBothAccountsOfATransfer_AndTheTotals() => UiTest.Run(async () =>
     {
         using var db = new TestDatabase();
         var (vm, main, savings) = CreateWithRows(db);
@@ -48,11 +51,11 @@ public class AccountBalanceRefreshTests
 
         Assert.Equal(900m, main.Balance);
         Assert.Equal(600m, savings.Balance);
-        Assert.Equal(1500m, vm.NetWealth);
+        Assert.Equal([("EUR", 1500m)], Totals(vm));
     });
 
     [Fact]
-    public Task Refresh_CoversHiddenAndArchivedAccounts_ButArchivedOnesAreNotInTheNetWealth() => UiTest.Run(async () =>
+    public Task Refresh_CoversHiddenAndArchivedAccounts_ButArchivedOnesAreNotInTheTotals() => UiTest.Run(async () =>
     {
         using var db = new TestDatabase();
         var (vm, main, savings) = CreateWithRows(db);
@@ -65,7 +68,7 @@ public class AccountBalanceRefreshTests
 
         Assert.Equal(900m, main.Balance);
         Assert.Equal(600m, archived.Balance);
-        Assert.Equal(900m, vm.NetWealth);
+        Assert.Equal([("EUR", 900m)], Totals(vm));
     });
 
     [Fact]
@@ -79,7 +82,7 @@ public class AccountBalanceRefreshTests
 
         Assert.Equal(1000m, main.Balance);
         Assert.Equal(500m, savings.Balance);
-        Assert.Equal(1500m, vm.NetWealth);
+        Assert.Equal([("EUR", 1500m)], Totals(vm));
     });
 
     [Fact]
@@ -113,7 +116,7 @@ public class AccountBalanceRefreshTests
 
         Assert.Equal(1000m, main.Balance);
         Assert.Equal(500m, savings.Balance);
-        Assert.Equal(1500m, vm.NetWealth);
+        Assert.Equal([("EUR", 1500m)], Totals(vm));
     });
 
     [Fact]

@@ -51,19 +51,19 @@
             </StackPanel>
         </Border>
 
-        <!-- Net Wealth widget -->
-        <Border Grid.Row="1" Margin="10,0,10,14" Padding="12,10,14,10"
+        <!-- Total by currency widget: the balances of the accounts added up per currency (no exchange rates, so never across currencies) -->
+        <Border x:Name="TotalsWidget" Grid.Row="1" Margin="10,0,10,14" Padding="12,10,14,10"
                 Background="#141417" CornerRadius="10"
                 BorderBrush="#252530" BorderThickness="1">
             <StackPanel>
                 <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Text="NET WEALTH" FontSize="10" FontWeight="Bold"
+                    <TextBlock x:Name="TotalsTitle" Text="TOTAL BY CURRENCY" FontSize="10" FontWeight="Bold"
                                Foreground="#5A5A6E" LetterSpacing="0.8"
                                VerticalAlignment="Center"/>
                     <Button Grid.Column="1"
-                            Command="{Binding ToggleNetWealthVisibilityCommand}"
+                            Command="{Binding ToggleTotalsVisibilityCommand}"
                             Background="Transparent" BorderThickness="0" Padding="2"
-                            Cursor="Hand" ToolTip.Tip="Show/hide net wealth">
+                            Cursor="Hand" ToolTip.Tip="Show/hide totals">
                         <Grid Width="14" Height="14">
                             <Path Stroke="#3A3A4E" StrokeThickness="1.2" StrokeJoin="Round"
                                   Width="14" Height="14" Stretch="None"
@@ -71,18 +71,32 @@
                             <Ellipse Width="4" Height="4"
                                      Stroke="#3A3A4E" StrokeThickness="1.2"
                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            <Path IsVisible="{Binding IsNetWealthVisible}"
+                            <Path IsVisible="{Binding AreTotalsVisible}"
                                   Stroke="#3A3A4E" StrokeThickness="1.2" StrokeLineCap="Round"
                                   Width="14" Height="14" Stretch="None"
                                   Data="M3,3 L11,11"/>
                         </Grid>
                     </Button>
                 </Grid>
-                <TextBlock Text="{Binding NetWealthDisplay}"
-                           IsVisible="{Binding IsNetWealthVisible}"
-                           FontSize="20" FontWeight="Bold" Foreground="#F0F0F5"
-                           LetterSpacing="-0.5"
-                           Margin="0,5,0,2"/>
+                <!-- A line is 24 px high; four lines are visible, more of them scroll. -->
+                <ScrollViewer x:Name="TotalsScroll" Margin="0,5,0,0" MaxHeight="96"
+                              IsVisible="{Binding AreTotalsVisible}"
+                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding CurrencyTotals}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:CurrencyTotalViewModel}">
+                                <Grid Classes="totalLine" Height="24" ColumnDefinitions="Auto,*">
+                                    <TextBlock Classes="totalCurrency" Text="{Binding CurrencyCode}"
+                                               FontSize="11" FontWeight="Bold" Foreground="#5A5A6E" LetterSpacing="0.6"
+                                               VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Classes="totalAmount" Text="{Binding AmountDisplay}"
+                                               FontSize="15" FontWeight="Bold" Foreground="#F0F0F5" LetterSpacing="-0.3"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
             </StackPanel>
         </Border>
 
