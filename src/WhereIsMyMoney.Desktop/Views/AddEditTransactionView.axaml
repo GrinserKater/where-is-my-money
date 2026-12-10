@@ -216,6 +216,7 @@
                                          FilterMode="Contains"
                                          MinimumPrefixLength="0"
                                          MinimumPopulateDelay="0"
+                                         IsDropDownOpen="{Binding IsCurrencyListOpen, Mode=TwoWay}"
                                          HorizontalAlignment="Stretch"
                                          Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
                                          CornerRadius="8" Foreground="#F0F0F5"

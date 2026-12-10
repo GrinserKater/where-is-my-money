@@ -178,6 +178,13 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(AccountAmountDisplay))]
     public partial Currency? SelectedCurrency { get; set; }
 
+    /// <summary>The currency that was chosen last: while the user types in the currency box there is none (a text is no currency yet), and Escape puts this one back.</summary>
+    private Currency? _lastCurrency;
+
+    /// <summary>Whether the list of the currency box is open (two-way with the box), so that Escape closes it before it closes the dialog.</summary>
+    [ObservableProperty]
+    public partial bool IsCurrencyListOpen { get; set; }
+
     public double ExchangeRateOpacity => IsExchangeRateEnabled ? 1.0 : 0.4;
 
     [ObservableProperty]
@@ -377,6 +384,8 @@ public partial class AddEditTransactionViewModel : ViewModelBase
 
     partial void OnSelectedCurrencyChanged(Currency? value)
     {
+        if (value is not null)
+            _lastCurrency = value;
         if (!IsExchangeRateEnabled)
             ExchangeRate = 1m;
     }
@@ -588,10 +597,15 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     /// <summary>Closes an open suggestion list; returns whether one was open.</summary>
     public bool CloseOpenSuggestions()
     {
-        var wasOpen = CategoryField.IsDropDownOpen || CounterpartyField.IsDropDownOpen || TagsField.Input.IsDropDownOpen;
+        var wasOpen = CategoryField.IsDropDownOpen || CounterpartyField.IsDropDownOpen || TagsField.Input.IsDropDownOpen || IsCurrencyListOpen;
         TagsField.CloseSuggestions();
         CategoryField.IsDropDownOpen     = false;
         CounterpartyField.IsDropDownOpen = false;
+        if (IsCurrencyListOpen)
+        {
+            IsCurrencyListOpen = false;
+            SelectedCurrency ??= _lastCurrency;   // a text typed in the box was no currency: Escape leaves the currency as it was
+        }
         return wasOpen;
     }
 

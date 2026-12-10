@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 
 namespace WhereIsMyMoney.Desktop.Views;
@@ -66,7 +67,20 @@ public partial class DateTimeField : UserControl
 
         _dateBox = box;
         box.PropertyChanged += DateBox_PropertyChanged;
+        // Tunnelling: the text box takes a text input itself, so a handler of the bubbling phase would come too late.
+        box.AddHandler(InputElement.TextInputEvent, DateBox_TextInput, RoutingStrategies.Tunnel);
         UpdateClearButton();
+    }
+
+    /// <summary>
+    /// A control character is no part of a date. On macOS the Tab key that moves the focus into the date box is followed by a text
+    /// input with the Tab character, which reached the box (the date in it was selected) and replaced the date, so that the date typed
+    /// afterwards was joined to it, was taken for no date and was thrown away when the box lost the focus (#75).
+    /// </summary>
+    private static void DateBox_TextInput(object? sender, TextInputEventArgs e)
+    {
+        if (e.Text is { } text && text.Any(char.IsControl))
+            e.Handled = true;
     }
 
     private void DateBox_PropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
