@@ -116,4 +116,4 @@ The level of a release is decided by the prefixes of the titles of the pull requ
 
 ## Features to come later
 
-Budgets, scheduled transactions, bank integrations, and location tracking.
+Budgets, scheduled transactions, Android app, synchronisation.
