@@ -352,6 +352,7 @@ wf['jobs'].each do |name, job|
   puts "#{name}.permissions=#{perms.call(job['permissions'])}"
   puts "#{name}.if=#{job['if']}"
   puts "#{name}.timeout=#{job['timeout-minutes']}"
+  puts "#{name}.app=#{(job['env'] || {})['APP']}" if (job['env'] || {})['APP']
   (job['steps'] || []).each do |step|
     puts "#{name}.uses=#{step['uses']}" if step['uses']
     run = step['run'].to_s
@@ -361,6 +362,16 @@ wf['jobs'].each do |name, job|
     puts "#{name}.run-creates-release-at-the-commit" if run.include?('gh release create') && run.include?('--target "$SHA"')
     puts "#{name}.run-reads-the-title-from-a-file" if run.include?('$(cat "$RUNNER_TEMP/pr-title")')
     puts "#{name}.upload-if=#{step['if']}" if step['uses'].to_s.start_with?('actions/upload-artifact')
+    puts "#{name}.checkout=#{(step['with'] || {})['path']}:#{(step['with'] || {})['ref']}" if step['uses'].to_s.start_with?('actions/checkout')
+    puts "#{name}.fetch-depth=#{(step['with'] || {})['path']}:#{(step['with'] || {})['fetch-depth']}" if step['uses'].to_s.start_with?('actions/checkout')
+    dir = step['working-directory']
+    puts "#{name}.plans-in=#{dir}" if run.include?('plan-release.sh')
+    puts "#{name}.plan-script=#{run[/\S*plan-release\.sh/]}" if run.include?('plan-release.sh')
+    puts "#{name}.tests-scripts-with=#{run.strip}" if run.include?('run-tests.sh')
+    puts "#{name}.tests-app-in=#{dir}" if run.include?('dotnet test')
+    puts "#{name}.tags-in=#{dir}" if run =~ /git tag "\$TAG"/
+    puts "#{name}.publishes-in=#{dir}" if run.include?('dotnet publish')
+    puts "#{name}.packs-with=#{run.strip}" if run.include?('build-pkg.sh')
     puts "#{name}.release-if=#{step['if']}" if run.include?('gh release create')
   end
 end
@@ -419,9 +430,38 @@ RUBY
   expect_fact "release.release-if=inputs.dry_run != true"
   expect_fact "release.upload-if=inputs.dry_run == true"
 
+  CURRENT="workflow: the scripts come from the default branch, the app from the merge commit (a pull request merged before the scripts existed can be released too)"
+  expect_fact "plan.checkout=tools:\${{ github.event.repository.default_branch }}"
+  expect_fact "test.checkout=tools:\${{ github.event.repository.default_branch }}"
+  expect_fact "test.checkout=source:\${{ needs.plan.outputs.sha }}"
+  expect_fact "release.checkout=tools:\${{ github.event.repository.default_branch }}"
+  expect_fact "release.checkout=source:\${{ needs.plan.outputs.sha }}"
+  expect_no_fact '\.checkout=:'
+  expect_no_fact '^plan\.checkout=source'
+  expect_fact "plan.fetch-depth=tools:0"
+  expect_fact "test.fetch-depth=tools:0"
+  expect_fact "test.fetch-depth=source:0"
+  expect_fact "release.fetch-depth=tools:0"
+  expect_fact "release.fetch-depth=source:0"
+  expect_no_fact 'fetch-depth=[a-z]*:([^0]|$)'
+  expect_fact "release.app=source/src/WhereIsMyMoney.Desktop/bin/Release/net10.0/osx-arm64/Where is My Money.app"
+  expect_fact "plan.plans-in=tools"
+  expect_fact "plan.plan-script=.github/scripts/plan-release.sh"
+  expect_fact "test.tests-scripts-with=tools/tests/release-scripts/run-tests.sh"
+  expect_fact "test.tests-app-in=source"
+  expect_fact "release.tags-in=source"
+  expect_fact "release.publishes-in=source"
+  expect_fact 'release.packs-with=tools/.github/scripts/build-pkg.sh "$APP" "$VERSION" "$RUNNER_TEMP/release"'
+
   CURRENT="workflow: only the official actions, each pinned to a major version"
   USES="$(grep -E '\.uses=' "$FACTS" || true)"
   if [ -n "$USES" ]; then pass; else fail "no action is used"; fi
+  for pinned in 'actions/checkout@v7' 'actions/setup-dotnet@v6' 'actions/upload-artifact@v7'; do
+    action="${pinned%@*}"
+    if grep -Fq -- "uses=$pinned" "$FACTS"; then pass; else fail "the workflow does not use $pinned (the older ones run on Node.js 20, which GitHub is retiring)"; fi
+    OLD="$(grep -F -- "uses=$action@" "$FACTS" | grep -v -- "uses=$pinned\$" || true)"
+    if [ -z "$OLD" ]; then pass; else fail "a step still uses an older version of $action: $(printf '%s' "$OLD" | head -1)"; fi
+  done
   if printf '%s\n' "$USES" | grep -vqE '^[a-z]+\.uses=actions/(checkout|setup-dotnet|upload-artifact)@v[0-9]+$'; then
     fail "an action is not an official one at a major version: $(printf '%s\n' "$USES" | grep -vE '^[a-z]+\.uses=actions/(checkout|setup-dotnet|upload-artifact)@v[0-9]+$' | head -2 | tr '\n' '|')"
   else pass; fi

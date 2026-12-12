@@ -75,14 +75,16 @@ jobs:
             echo "sha=$EVENT_SHA" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Check out the merge commit
-        uses: actions/checkout@v4
+      - name: Check out the scripts
+        uses: actions/checkout@v7
         with:
-          ref: ${{ steps.pr.outputs.sha }}
+          path: tools
+          ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
 
       - name: Plan the release
         id: plan
+        working-directory: tools
         env:
           NOTES_FILE: ${{ runner.temp }}/release-notes.md
         run: |
@@ -111,21 +113,30 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - name: Check out the merge commit
-        uses: actions/checkout@v4
+      - name: Check out the scripts
+        uses: actions/checkout@v7
         with:
+          path: tools
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: Check out the merge commit
+        uses: actions/checkout@v7
+        with:
+          path: source
           ref: ${{ needs.plan.outputs.sha }}
           fetch-depth: 0
 
       - name: Install .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
       - name: Test the scripts of the release
-        run: tests/release-scripts/run-tests.sh
+        run: tools/tests/release-scripts/run-tests.sh
 
       - name: Test the app
+        working-directory: source
         run: dotnet test --nologo -c Release
 
   release:
@@ -139,24 +150,34 @@ jobs:
       VERSION: ${{ needs.plan.outputs.version }}
       TAG: ${{ needs.plan.outputs.tag }}
       SHA: ${{ needs.plan.outputs.sha }}
-      APP: src/WhereIsMyMoney.Desktop/bin/Release/net10.0/osx-arm64/Where is My Money.app
+      APP: source/src/WhereIsMyMoney.Desktop/bin/Release/net10.0/osx-arm64/Where is My Money.app
     steps:
-      - name: Check out the merge commit
-        uses: actions/checkout@v4
+      - name: Check out the scripts
+        uses: actions/checkout@v7
         with:
+          path: tools
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: Check out the merge commit
+        uses: actions/checkout@v7
+        with:
+          path: source
           ref: ${{ needs.plan.outputs.sha }}
           fetch-depth: 0
 
       - name: Install .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
       # Only here, for MinVer: it takes the version of the app from the tag on the commit. The tag reaches GitHub with the release.
       - name: Tag the build
+        working-directory: source
         run: git tag "$TAG"
 
       - name: Publish the app for macOS
+        working-directory: source
         run: dotnet publish src/WhereIsMyMoney.Desktop -c Release -r osx-arm64
 
       - name: Check the version of the app
@@ -168,7 +189,7 @@ jobs:
           fi
 
       - name: Make the installer package
-        run: .github/scripts/build-pkg.sh "$APP" "$VERSION" "$RUNNER_TEMP/release"
+        run: tools/.github/scripts/build-pkg.sh "$APP" "$VERSION" "$RUNNER_TEMP/release"
 
       - name: Write the notes
         env:
@@ -191,7 +212,7 @@ jobs:
 
       - name: Keep the package of a dry run
         if: inputs.dry_run == true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: where-is-my-money-${{ needs.plan.outputs.version }}-dry-run
           path: |
