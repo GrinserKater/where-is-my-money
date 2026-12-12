@@ -52,8 +52,6 @@ Built for individuals who want full control over their financial data — no man
 
 ## Install
 
-Download `Where-is-My-Money-X.Y.Z-macos-arm64.pkg` from the [latest release](https://github.com/GrinserKater/where-is-my-money/releases/latest) (Apple silicon, macOS 15 or later) and open it: the installer puts the app into "Applications" and replaces an older version. Your data is not touched. To check the download, run `shasum -a 256 -c Where-is-My-Money-X.Y.Z-macos-arm64.pkg.sha256` in the folder that holds both files.
-
 The package is not signed by Apple, so macOS may refuse to open it the first time. Allow it in *System Settings | Privacy & Security | Open Anyway*, or remove the quarantine mark in Terminal: `xattr -d com.apple.quarantine Where-is-My-Money-X.Y.Z-macos-arm64.pkg`.
 
 ## Data: test and production
