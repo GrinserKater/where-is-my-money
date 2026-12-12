@@ -193,6 +193,38 @@ public partial class AddEditTransactionViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(ExchangeRateHint))]
     public partial decimal ExchangeRate { get; set; } = 1m;
 
+    /// <summary>
+    /// What the rate boxes hold. An empty text is a normal state while someone types, so the boxes are not bound to the number itself
+    /// (an empty text cannot be converted to one, and the box showed the exception, #79): a text that is a rate (a number greater than 0)
+    /// sets <see cref="ExchangeRate"/>, any other text sets it to 0, which nothing treats as a rate.
+    /// </summary>
+    [ObservableProperty]
+    public partial string ExchangeRateText { get; set; } = FormatRate(1m);
+
+    /// <summary>The last rate that was valid: the rate boxes bring it back when they are left with a text that is no rate.</summary>
+    private decimal _lastValidRate = 1m;
+
+    /// <summary>Set while one of <see cref="ExchangeRate"/> and <see cref="ExchangeRateText"/> follows the other, so that they do not go in circles.</summary>
+    private bool _followingRate;
+
+    private const string RateFormat = "0.0000########################";
+
+    private static string FormatRate(decimal rate) => rate.ToString(RateFormat, CultureInfo.CurrentCulture);
+
+    /// <summary>The rate boxes read numbers the way they always did: by the culture of the system.</summary>
+    private static bool TryParseRate(string? text, out decimal rate) =>
+        decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out rate) && rate > 0;
+
+    /// <summary>
+    /// A rate box that is left with a text that is no rate shows the last valid rate again, so that the dialog is never left with a rate
+    /// that cannot be saved. A text that is a rate stays as it was typed.
+    /// </summary>
+    public void CommitExchangeRateText()
+    {
+        if (ExchangeRate <= 0)
+            ExchangeRate = _lastValidRate;
+    }
+
     [ObservableProperty]
     public partial string? SaveError { get; set; }
 
@@ -433,7 +465,27 @@ public partial class AddEditTransactionViewModel : ViewModelBase
 
     partial void OnTargetAmountTextChanged(string value) => RecalculateSourceAmount();
 
-    partial void OnExchangeRateChanged(decimal value) => RecalculateTargetAmount();
+    partial void OnExchangeRateChanged(decimal value)
+    {
+        if (value > 0)
+            _lastValidRate = value;
+        if (!_followingRate)
+            FollowRate(() => ExchangeRateText = FormatRate(value));   // a rate set by the program shows in the boxes, one typed there is not rewritten
+        RecalculateTargetAmount();
+    }
+
+    partial void OnExchangeRateTextChanged(string value)
+    {
+        if (!_followingRate)
+            FollowRate(() => ExchangeRate = TryParseRate(value, out var rate) ? rate : 0m);
+    }
+
+    private void FollowRate(Action follow)
+    {
+        _followingRate = true;
+        try { follow(); }
+        finally { _followingRate = false; }
+    }
 
     private void RecalculateTargetAmount()
     {
@@ -651,6 +703,8 @@ public partial class AddEditTransactionViewModel : ViewModelBase
         if (!decimal.TryParse(AmountText, NumberStyles.Any, CultureInfo.InvariantCulture, out var a) || a <= 0)
             return false;
         if (SelectedCurrency is null)
+            return false;
+        if (IsExchangeRateEnabled && ExchangeRate <= 0)
             return false;
         if (IsTransfer && !IsTransferComplete())
             return false;
