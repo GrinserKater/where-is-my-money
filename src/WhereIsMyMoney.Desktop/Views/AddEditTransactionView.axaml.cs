@@ -74,4 +74,11 @@ public partial class AddEditTransactionView : UserControl
             vm.SelectedCurrency = _savedCurrency;
         _savedCurrency = null;
     }
+
+    /// <summary>A rate box that is left with a text that is no rate shows the last valid rate again (#79).</summary>
+    private void RateBox_LostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is AddEditTransactionViewModel vm)
+            vm.CommitExchangeRateText();
+    }
 }
