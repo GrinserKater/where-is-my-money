@@ -1,0 +1,200 @@
+name: Release
+
+# A merged pull request whose title starts with feat:, fix: or perf: gets its tag, its release and its installer package
+# (the rules are in README.md, "Versioning"). A pull request that was missed can be released by hand: Actions | Release | Run workflow.
+# With dry_run the package is built and kept as an artifact of the run, with no tag and no release.
+#
+# The title and the description of a pull request are text of somebody else: they only reach a script through a file or a
+# variable of the environment, never through ${{ }} in the script itself.
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Number of the merged pull request
+        required: true
+        type: number
+      dry_run:
+        description: Build the package only (no tag, no release)
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+# One release at a time, so that two merges cannot work out the same version.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+      sha: ${{ steps.pr.outputs.sha }}
+      notes: ${{ steps.notes.outputs.notes }}
+    steps:
+      - name: Read the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_TITLE: ${{ github.event.pull_request.title }}
+          EVENT_BODY: ${{ github.event.pull_request.body }}
+          EVENT_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          INPUT_PR: ${{ inputs.pr }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$INPUT_PR")"
+            if [ "$(jq -r '.merged' <<< "$pr")" != "true" ]; then
+              echo "::error::The pull request #$INPUT_PR is not merged."
+              exit 1
+            fi
+            jq -r '.title' <<< "$pr" > "$RUNNER_TEMP/pr-title"
+            jq -r '.body // ""' <<< "$pr" > "$RUNNER_TEMP/pr-body"
+            echo "sha=$(jq -r '.merge_commit_sha' <<< "$pr")" >> "$GITHUB_OUTPUT"
+          else
+            printf '%s' "$EVENT_TITLE" > "$RUNNER_TEMP/pr-title"
+            printf '%s' "$EVENT_BODY" > "$RUNNER_TEMP/pr-body"
+            echo "sha=$EVENT_SHA" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out the merge commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.pr.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Plan the release
+        id: plan
+        env:
+          NOTES_FILE: ${{ runner.temp }}/release-notes.md
+        run: |
+          plan="$(PR_TITLE="$(cat "$RUNNER_TEMP/pr-title")" PR_BODY="$(cat "$RUNNER_TEMP/pr-body")" .github/scripts/plan-release.sh)"
+          printf '%s\n' "$plan" >> "$GITHUB_OUTPUT"
+
+      - name: Pass the notes on
+        id: notes
+        if: steps.plan.outputs.release == 'true'
+        run: |
+          delimiter="notes_$(openssl rand -hex 16)"
+          {
+            echo "notes<<$delimiter"
+            cat "$RUNNER_TEMP/release-notes.md"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Say that there is no release
+        if: steps.plan.outputs.release != 'true'
+        run: |
+          echo "No release: the title of the pull request does not start with feat:, fix: or perf:." >> "$GITHUB_STEP_SUMMARY"
+
+  test:
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the merge commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test the scripts of the release
+        run: tests/release-scripts/run-tests.sh
+
+      - name: Test the app
+        run: dotnet test --nologo -c Release
+
+  release:
+    needs: [plan, test]
+    if: needs.plan.outputs.release == 'true'
+    runs-on: macos-15
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      SHA: ${{ needs.plan.outputs.sha }}
+      APP: src/WhereIsMyMoney.Desktop/bin/Release/net10.0/osx-arm64/Where is My Money.app
+    steps:
+      - name: Check out the merge commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # Only here, for MinVer: it takes the version of the app from the tag on the commit. The tag reaches GitHub with the release.
+      - name: Tag the build
+        run: git tag "$TAG"
+
+      - name: Publish the app for macOS
+        run: dotnet publish src/WhereIsMyMoney.Desktop -c Release -r osx-arm64
+
+      - name: Check the version of the app
+        run: |
+          actual="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
+          if [ "$actual" != "$VERSION" ]; then
+            echo "::error::The app has the version $actual, not $VERSION."
+            exit 1
+          fi
+
+      - name: Make the installer package
+        run: .github/scripts/build-pkg.sh "$APP" "$VERSION" "$RUNNER_TEMP/release"
+
+      - name: Write the notes
+        env:
+          NOTES: ${{ needs.plan.outputs.notes }}
+        run: printf '%s\n' "$NOTES" > "$RUNNER_TEMP/release-notes.md"
+
+      - name: Create the tag and the release
+        if: inputs.dry_run != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$SHA" \
+            --title "Where is My Money $VERSION" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --latest \
+            "$RUNNER_TEMP/release/Where-is-My-Money-$VERSION-macos-arm64.pkg" \
+            "$RUNNER_TEMP/release/Where-is-My-Money-$VERSION-macos-arm64.pkg.sha256"
+
+      - name: Keep the package of a dry run
+        if: inputs.dry_run == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: where-is-my-money-${{ needs.plan.outputs.version }}-dry-run
+          path: |
+            ${{ runner.temp }}/release/*
+            ${{ runner.temp }}/release-notes.md
+          retention-days: 7

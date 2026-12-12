@@ -325,6 +325,110 @@ else
   echo "skipped: the tests of build-pkg.sh need macOS"
 fi
 
+# ── the workflow (.github/workflows/release.yml): its structure, not its run (that needs GitHub) ─────────────────────
+
+WORKFLOW="$HERE/../../.github/workflows/release.yml"
+FACTS="$WORK/workflow-facts"
+
+if command -v ruby >/dev/null 2>&1; then
+  CURRENT="workflow: it can be read"
+  cat > "$WORK/facts.rb" <<'RUBY'
+require 'yaml'
+wf = YAML.load_file(ARGV[0])
+on = wf['on'] || wf[true]
+perms = ->(h) { (h || {}).map { |k, v| "#{k}:#{v}" }.sort.join(',') }
+puts "trigger.pull_request.types=#{on['pull_request']['types'].join(',')}"
+puts "trigger.pull_request.branches=#{on['pull_request']['branches'].join(',')}"
+puts "trigger.dispatch.inputs=#{on['workflow_dispatch']['inputs'].keys.sort.join(',')}"
+puts "trigger.dispatch.dry_run_default=#{on['workflow_dispatch']['inputs']['dry_run']['default']}"
+puts "permissions=#{perms.call(wf['permissions'])}"
+puts "shell=#{wf.dig('defaults', 'run', 'shell')}"
+puts "concurrency.group=#{wf['concurrency']['group']}"
+puts "concurrency.cancel=#{wf['concurrency']['cancel-in-progress']}"
+puts "jobs=#{wf['jobs'].keys.join(',')}"
+wf['jobs'].each do |name, job|
+  puts "#{name}.runs-on=#{job['runs-on']}"
+  puts "#{name}.needs=#{Array(job['needs']).join(',')}"
+  puts "#{name}.permissions=#{perms.call(job['permissions'])}"
+  puts "#{name}.if=#{job['if']}"
+  puts "#{name}.timeout=#{job['timeout-minutes']}"
+  (job['steps'] || []).each do |step|
+    puts "#{name}.uses=#{step['uses']}" if step['uses']
+    run = step['run'].to_s
+    puts "#{name}.run-has-expression" if run.include?('${{')
+    puts "#{name}.run-pushes" if run =~ /git push/
+    puts "#{name}.run-tags-locally" if run =~ /git tag "\$TAG"/
+    puts "#{name}.run-creates-release-at-the-commit" if run.include?('gh release create') && run.include?('--target "$SHA"')
+    puts "#{name}.run-reads-the-title-from-a-file" if run.include?('$(cat "$RUNNER_TEMP/pr-title")')
+    puts "#{name}.upload-if=#{step['if']}" if step['uses'].to_s.start_with?('actions/upload-artifact')
+    puts "#{name}.release-if=#{step['if']}" if run.include?('gh release create')
+  end
+end
+RUBY
+  if [ -f "$WORKFLOW" ] && ruby "$WORK/facts.rb" "$WORKFLOW" > "$FACTS" 2>"$WORK/facts.err"; then pass; else fail "the workflow is missing or no YAML: $(cat "$WORK/facts.err" 2>&1)"; : > "$FACTS"; fi
+
+  expect_fact() {
+    if grep -Fxq -- "$1" "$FACTS"; then pass; else fail "the workflow has no '$1' (it has: $(grep -F -- "${1%%=*}" "$FACTS" | tr '\n' '|'))"; fi
+  }
+  expect_no_fact() {
+    if grep -Eq -- "$1" "$FACTS"; then fail "the workflow has '$(grep -E -- "$1" "$FACTS" | head -1)'"; else pass; fi
+  }
+
+  CURRENT="workflow: it starts when a pull request into master is closed, or by hand"
+  expect_fact "trigger.pull_request.types=closed"
+  expect_fact "trigger.pull_request.branches=master"
+  expect_fact "trigger.dispatch.inputs=dry_run,pr"
+  expect_fact "trigger.dispatch.dry_run_default=true"
+
+  CURRENT="workflow: it can only read, except the job that releases; runs one at a time and none is cancelled"
+  expect_fact "permissions=contents:read"
+  expect_fact "release.permissions=contents:write"
+  expect_fact "plan.permissions=contents:read,pull-requests:read"
+  expect_fact "test.permissions="
+  expect_fact "concurrency.group=release"
+  expect_fact "concurrency.cancel=false"
+  expect_fact "shell=bash"
+
+  CURRENT="workflow: three jobs in order, the one that packages runs on macOS, and none can run for ever"
+  expect_fact "jobs=plan,test,release"
+  expect_fact "plan.runs-on=ubuntu-24.04"
+  expect_fact "test.runs-on=ubuntu-24.04"
+  expect_fact "release.runs-on=macos-15"
+  expect_fact "plan.needs="
+  expect_fact "test.needs=plan"
+  expect_fact "release.needs=plan,test"
+  expect_fact "plan.timeout=10"
+  expect_fact "test.timeout=20"
+  expect_fact "release.timeout=30"
+
+  CURRENT="workflow: only a merged pull request, and only when the plan says there is a release"
+  expect_fact "plan.if=github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true"
+  expect_fact "test.if=needs.plan.outputs.release == 'true'"
+  expect_fact "release.if=needs.plan.outputs.release == 'true'"
+
+  CURRENT="workflow: no text of a pull request or output of a job is put into a script"
+  expect_no_fact '\.run-has-expression$'
+  expect_fact "plan.run-reads-the-title-from-a-file"
+
+  CURRENT="workflow: the tag is made with the release, at the commit of the merge, and never pushed"
+  expect_fact "release.run-creates-release-at-the-commit"
+  expect_no_fact '\.run-pushes$'
+  expect_fact "release.run-tags-locally"
+
+  CURRENT="workflow: a dry run makes no release and keeps the package"
+  expect_fact "release.release-if=inputs.dry_run != true"
+  expect_fact "release.upload-if=inputs.dry_run == true"
+
+  CURRENT="workflow: only the official actions, each pinned to a major version"
+  USES="$(grep -E '\.uses=' "$FACTS" || true)"
+  if [ -n "$USES" ]; then pass; else fail "no action is used"; fi
+  if printf '%s\n' "$USES" | grep -vqE '^[a-z]+\.uses=actions/(checkout|setup-dotnet|upload-artifact)@v[0-9]+$'; then
+    fail "an action is not an official one at a major version: $(printf '%s\n' "$USES" | grep -vE '^[a-z]+\.uses=actions/(checkout|setup-dotnet|upload-artifact)@v[0-9]+$' | head -2 | tr '\n' '|')"
+  else pass; fi
+else
+  echo "skipped: the tests of the workflow need ruby"
+fi
+
 echo
 echo "passed: $PASSED, failed: $FAILED"
 [ "$FAILED" -eq 0 ]
