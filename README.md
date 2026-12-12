@@ -50,6 +50,10 @@ Built for individuals who want full control over their financial data — no man
 | iOS | Planned |
 | Android | Planned |
 
+## Install
+
+The package is not signed by Apple, so macOS may refuse to open it the first time. Allow it in *System Settings | Privacy & Security | Open Anyway*, or remove the quarantine mark in Terminal: `xattr -d com.apple.quarantine Where-is-My-Money-X.Y.Z-macos-arm64.pkg`.
+
 ## Data: test and production
 
 The app keeps its data (the database and the UI preferences) in a folder of its own. There are two environments with separate folders, so working on the app cannot damage real data.
@@ -100,11 +104,16 @@ The About window shows the version of the build. The macOS app bundle gets only 
 
 ### What changes which number
 
-- **MAJOR**: a breaking change, for example of the data (a change that cannot be migrated automatically).
-- **MINOR**: a new feature, also one that comes with a database migration.
-- **PATCH**: fixes and everything else (documentation, refactoring, tests).
+The title of a pull request decides when it is merged into `master`:
 
-The level of a release is decided by the prefixes of the titles of the pull requests merged since the last tag: `feat!:` (or `BREAKING` in the title) means MAJOR, `feat:` means MINOR, and everything else (`fix:`, `docs:`, `chore:`, `refactor:`, `test:`, or no prefix) means PATCH. The highest level wins.
+| Title | Release |
+|---|---|
+| `feat!:` (or `BREAKING` in the title) | **MAJOR**: a breaking change, for example of the data (a change that cannot be migrated automatically). The description needs a `## Breaking changes` section |
+| `feat:` | **MINOR**: a new feature, also one that comes with a database migration |
+| `fix:`, `perf:` | **PATCH**: a fix or a faster app |
+| anything else (`chore:`, `docs:`, `test:`, `refactor:`, `ci:`, `build:`, `style:`, or no prefix) | no release |
+
+A merged pull request that makes a release gets its tag by itself, and a GitHub release with the installer package and its checksum (GitHub Actions, `.github/workflows/release.yml`). The notes of the release are the `## Summary` section of the description of the pull request (its title when there is none) and, for a breaking change, its `## Breaking changes` section, so the summary is written for the people who use the app: short, and only what changed. A release that was missed can be made by hand: *Actions | Release | Run workflow*.
 
 ## Tech Stack
 
