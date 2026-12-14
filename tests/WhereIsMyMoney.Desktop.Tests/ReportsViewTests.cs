@@ -1,0 +1,162 @@
+using System.Globalization;
+using Avalonia.Controls;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Desktop.ViewModels;
+using WhereIsMyMoney.Desktop.Views;
+
+namespace WhereIsMyMoney.Desktop.Tests;
+
+/// <summary>The report of spending by category as the user sees it (#84).</summary>
+public class ReportsViewTests
+{
+    private sealed record Shown(ReportsView View, ReportsViewModel Vm)
+    {
+        public T Find<T>(string name) where T : Control => View.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
+
+        public List<T> All<T>(string cssClass) where T : Control =>
+            View.GetVisualDescendants().OfType<T>().Where(c => c.Classes.Contains(cssClass)).ToList();
+
+        public bool Visible(string name) =>
+            View.GetVisualDescendants().OfType<Control>().Where(c => c.Name == name).Any(c => c.IsEffectivelyVisible);
+
+        public string[] Texts(string cssClass) => All<TextBlock>(cssClass).Select(t => t.Text ?? "").ToArray();
+    }
+
+    private static async Task<Shown> ShowAsync(WhereIsMyMoney.Core.Agents.IReportAgent? agent = null, bool load = true)
+    {
+        agent ??= new FakeReportAgent { Spending = [ReportsViewModelTests.Eur(), ReportsViewModelTests.Chf()] };
+        var vm   = new ReportsViewModel(agent);
+        var view = new ReportsView { DataContext = vm };
+        var window = new Window { Content = view, Width = 900, Height = 700 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        if (load)
+            await vm.LoadAsync();
+        Dispatcher.UIThread.RunJobs();
+        return new Shown(view, vm);
+    }
+
+    private static string Money(decimal amount) => amount.ToString("N2", CultureInfo.CurrentCulture);
+
+    [Fact]
+    public Task TheReportHasATitle_AndTheCheckboxIsOffByDefault() => UiTest.Run(async () =>
+    {
+        var s = await ShowAsync();
+
+        Assert.Equal("Drain · By category", s.Find<TextBlock>("ReportsTitle").Text);
+        var box = s.Find<CheckBox>("GroupSubcategoriesBox");
+        Assert.Equal("Group subcategories", box.Content);
+        Assert.False(box.IsChecked);
+    });
+
+    [Fact]
+    public Task EachCurrencyHasItsOwnCard_WithItsCodeAndTotal() => UiTest.Run(async () =>
+    {
+        var s = await ShowAsync();
+
+        Assert.Equal(["EUR", "CHF"], s.Texts("currencyCode"));
+        Assert.Equal([Money(1500m), Money(40m)], s.Texts("currencyTotal"));
+        Assert.Equal(2, s.All<Border>("currencyCard").Count);
+    });
+
+    [Fact]
+    public Task EachRowShowsTheNameTheAmountThePercentageAndABar() => UiTest.Run(async () =>
+    {
+        var s = await ShowAsync();
+
+        Assert.Equal(["Cars → Fuel", "No category", "Food"], s.Texts("spendingName"));
+        Assert.Equal([Money(1000m), Money(500m), Money(40m)], s.Texts("spendingAmount"));
+        var separator = CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator;
+        Assert.Equal([$"66{separator}7%", $"33{separator}3%", $"100{separator}0%"], s.Texts("spendingPercent"));
+        var bars = s.All<ProgressBar>("spendingBar");
+        Assert.Equal(3, bars.Count);
+        Assert.All(bars, b => Assert.Equal((0d, 1d), (b.Minimum, b.Maximum)));
+        Assert.Equal(2d / 3d, bars[0].Value, 10);
+        Assert.Equal(1d / 3d, bars[1].Value, 10);
+        Assert.Equal(1d, bars[2].Value);
+    });
+
+    [Fact]
+    public Task WithoutSpending_TheReportSaysSo() => UiTest.Run(async () =>
+    {
+        var s = await ShowAsync(new FakeReportAgent());
+
+        Assert.True(s.Visible("EmptyReportText"));
+        Assert.Equal("No expenses yet.", s.Find<TextBlock>("EmptyReportText").Text);
+        Assert.Empty(s.All<Border>("currencyCard"));
+    });
+
+    [Fact]
+    public Task TheMessageGoesAway_WhenSpendingAppears() => UiTest.Run(async () =>
+    {
+        var agent = new FakeReportAgent();
+        var s = await ShowAsync(agent);
+        Assert.True(s.Visible("EmptyReportText"));
+
+        agent.Spending = [ReportsViewModelTests.Eur()];
+        await s.Vm.LoadAsync();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.False(s.Visible("EmptyReportText"));
+        Assert.Equal(2, s.Texts("spendingName").Length);
+    });
+
+    [Fact]
+    public Task WithSpending_ThereIsNoSuchMessage() => UiTest.Run(async () =>
+    {
+        var s = await ShowAsync();
+
+        Assert.False(s.Visible("EmptyReportText"));
+        Assert.False(s.Visible("ReportErrorText"));
+    });
+
+    [Fact]
+    public Task BeforeTheDataArrive_NothingIsSaidAboutAnEmptyReport() => UiTest.Run(async () =>
+    {
+        var s = await ShowAsync(new FakeReportAgent(), load: false);
+
+        Assert.False(s.Visible("EmptyReportText"));
+        Assert.False(s.Visible("ReportErrorText"));
+        await Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task AFailureShowsItsMessage() => UiTest.Run(async () =>
+    {
+        var s = await ShowAsync(new FakeReportAgent { Fail = true });
+
+        Assert.True(s.Visible("ReportErrorText"));
+        Assert.Equal("Failed to load the report. Please try again.", s.Find<TextBlock>("ReportErrorText").Text);
+        Assert.False(s.Visible("EmptyReportText"));
+    });
+
+    [Fact]
+    public Task TheCheckbox_ChangesTheRowsOfTheReport() => UiTest.Run(async () =>
+    {
+        var plain   = new CurrencySpending { CurrencyCode = "EUR", Total = 10m, Rows = [new SpendingRow { Name = "Cars → Fuel", Amount = 10m, Share = 1m }] };
+        var grouped = new CurrencySpending { CurrencyCode = "EUR", Total = 10m, Rows = [new SpendingRow { Name = "Cars", Amount = 10m, Share = 1m }] };
+        var agent = new GroupingAgent(plain, grouped);
+        var s = await ShowAsync(agent);
+        Assert.Equal(["Cars → Fuel"], s.Texts("spendingName"));
+
+        s.Find<CheckBox>("GroupSubcategoriesBox").IsChecked = true;
+        await s.Vm.ReloadTask;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["Cars"], s.Texts("spendingName"));
+        Assert.Equal([false, true], agent.Calls);
+    });
+
+    private sealed class GroupingAgent(CurrencySpending plain, CurrencySpending grouped) : WhereIsMyMoney.Core.Agents.IReportAgent
+    {
+        public List<bool> Calls { get; } = [];
+
+        public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<CurrencySpending>>> FetchSpendingByCategoryAsync(bool groupSubcategories)
+        {
+            Calls.Add(groupSubcategories);
+            return Task.FromResult(FakeReportAgent.Answer(groupSubcategories ? grouped : plain));
+        }
+    }
+}

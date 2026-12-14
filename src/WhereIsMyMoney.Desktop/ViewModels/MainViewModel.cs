@@ -17,6 +17,7 @@ public partial class MainViewModel(
     ICategoryAgent categoryAgent,
     ICounterpartyAgent counterpartyAgent,
     ITagAgent tagAgent,
+    IReportAgent reportAgent,
     ITransactionImportAgent importAgent,
     IDebitAndCreditImportAgent debitAndCreditImportAgent,
     IFilePicker filePicker,
@@ -29,6 +30,7 @@ public partial class MainViewModel(
     private readonly ICategoryAgent     _categoryAgent     = categoryAgent;
     private readonly ICounterpartyAgent _counterpartyAgent = counterpartyAgent;
     private readonly ITagAgent          _tagAgent          = tagAgent;
+    private readonly IReportAgent       _reportAgent       = reportAgent;
     private readonly ITransactionImportAgent _importAgent     = importAgent;
     private readonly IDebitAndCreditImportAgent _debitAndCreditImportAgent = debitAndCreditImportAgent;
     private readonly IFilePicker        _filePicker        = filePicker;
@@ -46,6 +48,7 @@ public partial class MainViewModel(
     [NotifyCanExecuteChangedFor(nameof(OpenCategoriesCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenCounterpartiesCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenTagsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenDrainByCategoryCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddTransactionToAccountCommand))]
     [NotifyCanExecuteChangedFor(nameof(ImportTransactionsToAccountCommand))]
     [NotifyCanExecuteChangedFor(nameof(ShowAboutCommand))]
@@ -149,6 +152,19 @@ public partial class MainViewModel(
         var vm = new CategoryManagementViewModel(_categoryAgent, () => ActiveOverlay = null);
         ActiveOverlay = vm;
         await vm.LoadAsync();
+    }
+
+    /// <summary>The "Reports | Drain | By category" item of the application menu: the report takes the main area, no account is open then.</summary>
+    [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
+    private async Task OpenDrainByCategory()
+    {
+        // The search and the filters of the open account wait for the next one, as they do when another account is opened.
+        if (CurrentPage is TransactionListViewModel previous)
+            _filterState = previous.CaptureFilterState();
+        SelectedAccount = null;
+        var report = new ReportsViewModel(_reportAgent);
+        CurrentPage = report;
+        await report.LoadAsync();
     }
 
     /// <summary>The "About" item of the application menu.</summary>
@@ -521,6 +537,11 @@ public partial class MainViewModel(
                            ?? ArchivedAccounts.FirstOrDefault(r => r.Id == id);
             if (freshRow is not null)
                 await SelectAccount(freshRow);
+        }
+        else if (CurrentPage is ReportsViewModel report)
+        {
+            // An import, a deletion of an account or an edit changed what the open report adds up.
+            await report.LoadAsync();
         }
     }
 

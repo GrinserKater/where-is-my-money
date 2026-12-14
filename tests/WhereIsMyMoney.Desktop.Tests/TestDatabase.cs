@@ -25,6 +25,7 @@ internal sealed class TestDatabase : IDisposable
     public ICounterpartyAgent  Counterparties { get; }
     public ITagAgent           Tags           { get; }
     public ITransactionImportAgent Import     { get; }
+    public IReportAgent        Reports        { get; }
 
     public TestDatabase()
     {
@@ -39,6 +40,7 @@ internal sealed class TestDatabase : IDisposable
         Categories     = new CategoryAgent(new CategoryRepository(Context), Transactions);
         Counterparties = new CounterpartyAgent(new CounterpartyRepository(Context), Transactions);
         Tags           = new TagAgent(new TagRepository(Context), Transactions);
+        Reports        = new ReportAgent(new TransactionRepository(Context), new CategoryRepository(Context));
         Import         = new TransactionImportAgent(
             new TransactionImportRepository(Context),
             new AccountAgent(new AccountRepository(Context)),
@@ -60,7 +62,7 @@ internal sealed class TestDatabase : IDisposable
         accounts ?? new AccountAgent(new AccountRepository(Context)),
         new AccountGroupAgent(new AccountGroupRepository(Context)),
         new CurrencyAgent(new CurrencyRepository(Context)),
-        Transactions, Categories, Counterparties, Tags, import ?? Import,
+        Transactions, Categories, Counterparties, Tags, Reports, import ?? Import,
         debitAndCredit ?? CreateDebitAndCreditAgent(Path.Combine(Path.GetTempPath(), "wimm-no-home"), Path.Combine(Path.GetTempPath(), "wimm-no-logs")),
         picker ?? new FakeFilePicker(), revealer ?? new FakeFileRevealer());
 
