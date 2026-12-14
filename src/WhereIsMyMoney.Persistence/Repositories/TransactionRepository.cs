@@ -207,4 +207,28 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
                 new PersistenceException("Failed to fetch transaction sums.", ex));
         }
     }
+
+    private const string ExpenseType = "Expense";
+
+    /// <summary>
+    /// The sums of the expenses, one per category (null: no category) and per currency of the account: the report of spending.
+    /// Only expenses count (not income, transfers or balance adjustments), in the currency of the account, whatever the account is.
+    /// </summary>
+    public async Task<Result<IReadOnlyList<ExpenseSum>>> FetchExpenseSumsByCategoryAsync()
+    {
+        try
+        {
+            var sums = await Set.AsNoTracking()
+                .Where(t => t.Type == ExpenseType)
+                .GroupBy(t => new { t.CategoryId, t.AccountCurrencyCode })
+                .Select(g => new ExpenseSum(g.Key.CategoryId, g.Key.AccountCurrencyCode, g.Sum(t => t.ConvertedAmount)))
+                .ToListAsync();
+            return Result<IReadOnlyList<ExpenseSum>>.Success(sums);
+        }
+        catch (Exception ex)
+        {
+            return Result<IReadOnlyList<ExpenseSum>>.Failure(
+                new PersistenceException("Failed to fetch the sums of the expenses.", ex));
+        }
+    }
 }
