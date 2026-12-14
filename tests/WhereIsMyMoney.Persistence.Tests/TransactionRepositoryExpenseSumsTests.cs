@@ -1,0 +1,184 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using WhereIsMyMoney.Persistence;
+using WhereIsMyMoney.Persistence.Entities;
+using WhereIsMyMoney.Persistence.Repositories;
+
+namespace WhereIsMyMoney.Persistence.Tests;
+
+/// <summary>
+/// The sums of the expenses per category and per currency of the account (the report of spending, #84): only expenses count, in the
+/// currency of the account, and every sum is made in the database.
+/// </summary>
+public class TransactionRepositoryExpenseSumsTests : IDisposable
+{
+    private readonly SqliteConnection      _connection;
+    private readonly AppDbContext          _context;
+    private readonly TransactionRepository _repository;
+
+    private readonly Guid _eur1 = Guid.CreateVersion7();
+    private readonly Guid _eur2 = Guid.CreateVersion7();
+    private readonly Guid _chf  = Guid.CreateVersion7();
+    private readonly Guid _food = Guid.CreateVersion7();
+    private readonly Guid _cars = Guid.CreateVersion7();
+
+    public TransactionRepositoryExpenseSumsTests()
+    {
+        _connection = new SqliteConnection("Data Source=:memory:");
+        _connection.Open();
+
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(_connection)
+            .Options;
+
+        _context    = new AppDbContext(options);
+        _context.Database.EnsureCreated();
+        _repository = new TransactionRepository(_context);
+
+        _context.AddRange(
+            new CurrencyEntity { Code = "EUR", Name = "Euro",  Symbol = "€" },
+            new CurrencyEntity { Code = "CHF", Name = "Franc", Symbol = "Fr" },
+            new AccountEntity  { Id = _eur1, Name = "Main",    CurrencyCode = "EUR", InitialBalance = 0m, SortOrder = 0 },
+            new AccountEntity  { Id = _eur2, Name = "Hidden",   CurrencyCode = "EUR", InitialBalance = 0m, SortOrder = 1, IsHidden = true },
+            new AccountEntity  { Id = _chf,  Name = "Swiss",    CurrencyCode = "CHF", InitialBalance = 0m, SortOrder = 2, IsArchived = true },
+            new CategoryEntity { Id = _food, Name = "Food" },
+            new CategoryEntity { Id = _cars, Name = "Cars", IsArchived = true });
+        _context.SaveChanges();
+        _context.ChangeTracker.Clear();
+    }
+
+    public void Dispose()
+    {
+        _context.Dispose();
+        _connection.Dispose();
+    }
+
+    private async Task Add(Guid accountId, string type, decimal converted, Guid? categoryId = null, string accountCurrency = "EUR",
+        decimal? amount = null, string currency = "EUR")
+    {
+        var date = DateTimeOffset.UtcNow;
+        _context.Add(new TransactionEntity
+        {
+            Id                   = Guid.CreateVersion7(),
+            AccountId            = accountId,
+            Type                 = type,
+            Amount               = amount ?? converted,
+            ConvertedAmount      = converted,
+            CurrencyCode         = currency,
+            AccountCurrencyCode  = accountCurrency,
+            ExchangeRate         = 1m,
+            CategoryId           = categoryId,
+            TransactionDate      = date,
+            TransactionDateTicks = date.UtcTicks,
+            IsDebit              = type != "Income",
+            CreatedAt            = date,
+            UpdatedAt            = date,
+        });
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+    }
+
+    private async Task<IReadOnlyList<ExpenseSum>> Fetch()
+    {
+        var result = await _repository.FetchExpenseSumsByCategoryAsync();
+        Assert.True(result.IsSuccess, result.Error?.Message);
+        return result.Value!;
+    }
+
+    [Fact]
+    public async Task ReturnsNothing_WhenThereAreNoTransactions()
+    {
+        Assert.Empty(await Fetch());
+    }
+
+    [Fact]
+    public async Task OnlyExpensesCount_NotIncomeTransfersOrBalanceAdjustments()
+    {
+        await Add(_eur1, "Expense",           10m, _food);
+        await Add(_eur1, "Income",           500m, _food);
+        await Add(_eur1, "Transfer",         200m, _food);
+        await Add(_eur2, "Transfer",         200m, _food);
+        await Add(_eur1, "BalanceAdjustment", 77m, _food);
+
+        var sums = await Fetch();
+
+        var only = Assert.Single(sums);
+        Assert.Equal(10m, only.Total);
+    }
+
+    [Fact]
+    public async Task TheAmountInTheCurrencyOfTheAccountCounts_NotTheAmountInTheCurrencyOfTheTransaction()
+    {
+        // 40 EUR paid from the Swiss account, which took 38 CHF for it
+        await Add(_chf, "Expense", converted: 38m, _food, accountCurrency: "CHF", amount: 40m, currency: "EUR");
+
+        var only = Assert.Single(await Fetch());
+
+        Assert.Equal("CHF", only.CurrencyCode);
+        Assert.Equal(38m, only.Total);
+    }
+
+    [Fact]
+    public async Task EachCategoryAndEachCurrencyOfTheAccountHasItsOwnSum()
+    {
+        await Add(_eur1, "Expense", 10m, _food);
+        await Add(_eur1, "Expense", 20m, _cars);
+        await Add(_chf,  "Expense", 5m,  _food, accountCurrency: "CHF");
+
+        var sums = await Fetch();
+
+        Assert.Equal(3, sums.Count);
+        Assert.Equal(10m, sums.Single(s => s.CategoryId == _food && s.CurrencyCode == "EUR").Total);
+        Assert.Equal(20m, sums.Single(s => s.CategoryId == _cars && s.CurrencyCode == "EUR").Total);
+        Assert.Equal(5m,  sums.Single(s => s.CategoryId == _food && s.CurrencyCode == "CHF").Total);
+    }
+
+    [Fact]
+    public async Task ExpensesOfSeveralAccountsInOneCurrencyAreAddedUp_HiddenAndArchivedAccountsToo()
+    {
+        await Add(_eur1, "Expense", 10m, _food);
+        await Add(_eur2, "Expense", 15m, _food);                              // a hidden account
+        await Add(_chf,  "Expense", 4m,  _food, accountCurrency: "CHF");      // an archived account
+        await Add(_chf,  "Expense", 6m,  _food, accountCurrency: "CHF");
+
+        var sums = await Fetch();
+
+        Assert.Equal(25m, sums.Single(s => s.CurrencyCode == "EUR").Total);
+        Assert.Equal(10m, sums.Single(s => s.CurrencyCode == "CHF").Total);
+    }
+
+    [Fact]
+    public async Task ExpensesWithoutACategoryAreOneRowWithNoCategoryId()
+    {
+        await Add(_eur1, "Expense", 3m);
+        await Add(_eur2, "Expense", 4m);
+        await Add(_eur1, "Expense", 100m, _food);
+
+        var sums = await Fetch();
+
+        var none = Assert.Single(sums, s => s.CategoryId is null);
+        Assert.Equal(7m, none.Total);
+    }
+
+    [Fact]
+    public async Task TheSumIsExact_NotAFloatingPointApproximation()
+    {
+        await Add(_eur1, "Expense", 0.1m, _food);
+        await Add(_eur1, "Expense", 0.2m, _food);
+        await Add(_eur1, "Expense", 0.7m, _food);
+
+        var only = Assert.Single(await Fetch());
+
+        Assert.Equal(1.0m, only.Total);
+    }
+
+    [Fact]
+    public async Task ReturnsAFailure_WhenTheDatabaseFails()
+    {
+        _connection.Dispose();
+
+        var result = await _repository.FetchExpenseSumsByCategoryAsync();
+
+        Assert.False(result.IsSuccess);
+    }
+}

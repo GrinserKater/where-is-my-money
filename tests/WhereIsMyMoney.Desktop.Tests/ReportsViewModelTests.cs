@@ -1,0 +1,261 @@
+using System.Globalization;
+using WhereIsMyMoney.Core.Agents;
+using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Desktop.ViewModels;
+using WhereIsMyMoney.Shared.Results;
+
+namespace WhereIsMyMoney.Desktop.Tests;
+
+/// <summary>A report agent that answers what the test says; with <see cref="Manual"/> every answer waits until the test gives it.</summary>
+internal sealed class FakeReportAgent : IReportAgent
+{
+    public List<bool> Calls { get; } = [];
+
+    public IReadOnlyList<CurrencySpending> Spending { get; set; } = [];
+
+    public bool Fail { get; set; }
+
+    public bool Manual { get; set; }
+
+    public List<TaskCompletionSource<Result<IReadOnlyList<CurrencySpending>>>> Pending { get; } = [];
+
+    public Task<Result<IReadOnlyList<CurrencySpending>>> FetchSpendingByCategoryAsync(bool groupSubcategories)
+    {
+        Calls.Add(groupSubcategories);
+        if (Manual)
+        {
+            var source = new TaskCompletionSource<Result<IReadOnlyList<CurrencySpending>>>();
+            Pending.Add(source);
+            return source.Task;
+        }
+        return Task.FromResult(Fail
+            ? Result<IReadOnlyList<CurrencySpending>>.Failure(new InvalidOperationException("no"))
+            : Result<IReadOnlyList<CurrencySpending>>.Success(Spending));
+    }
+
+    public static Result<IReadOnlyList<CurrencySpending>> Answer(params CurrencySpending[] spending) =>
+        Result<IReadOnlyList<CurrencySpending>>.Success(spending);
+}
+
+public class ReportsViewModelTests
+{
+    internal static CurrencySpending Eur() => new()
+    {
+        CurrencyCode = "EUR",
+        Total        = 1500m,
+        Rows         =
+        [
+            new SpendingRow { CategoryId = Guid.CreateVersion7(), Name = "Cars → Fuel", Amount = 1000m, Share = 2m / 3m },
+            new SpendingRow { CategoryId = null, Name = SpendingRow.NoCategoryName, Amount = 500m, Share = 1m / 3m },
+        ],
+    };
+
+    internal static CurrencySpending Chf() => new()
+    {
+        CurrencyCode = "CHF",
+        Total        = 40m,
+        Rows         = [new SpendingRow { CategoryId = Guid.CreateVersion7(), Name = "Food", Amount = 40m, Share = 1m }],
+    };
+
+    private static string Money(decimal amount) => amount.ToString("N2", CultureInfo.CurrentCulture);
+
+    private static string Percent(decimal percent) => percent.ToString("0.0", CultureInfo.CurrentCulture) + "%";
+
+    [Fact]
+    public async Task Load_ListsTheCurrenciesInTheOrderOfTheAgent_EachWithItsTotalAndRows()
+    {
+        var agent = new FakeReportAgent { Spending = [Eur(), Chf()] };
+        var vm    = new ReportsViewModel(agent);
+
+        await vm.LoadAsync();
+
+        Assert.Equal(["EUR", "CHF"], vm.Currencies.Select(c => c.CurrencyCode).ToArray());
+        Assert.Equal(Money(1500m), vm.Currencies[0].TotalDisplay);
+        Assert.Equal(Money(40m),   vm.Currencies[1].TotalDisplay);
+        Assert.Equal(["Cars → Fuel", "No category"], vm.Currencies[0].Rows.Select(r => r.Name).ToArray());
+        Assert.Equal([Money(1000m), Money(500m)],   vm.Currencies[0].Rows.Select(r => r.AmountDisplay).ToArray());
+    }
+
+    [Fact]
+    public async Task EachRowShowsItsShareAsAPercentageWithOneDecimal_AndAsAFractionForTheBar()
+    {
+        var vm = new ReportsViewModel(new FakeReportAgent { Spending = [Eur(), Chf()] });
+
+        await vm.LoadAsync();
+
+        var rows = vm.Currencies[0].Rows;
+        Assert.Equal([Percent(66.7m), Percent(33.3m)], rows.Select(r => r.PercentDisplay).ToArray());
+        Assert.Equal(2d / 3d, rows[0].Share, 10);
+        Assert.Equal(1d / 3d, rows[1].Share, 10);
+        Assert.Equal(Percent(100m), vm.Currencies[1].Rows[0].PercentDisplay);
+        Assert.Equal(1d, vm.Currencies[1].Rows[0].Share);
+    }
+
+    [Fact]
+    public async Task ASmallShareIsShownAsItIs_NotRoundedUpToAWholePercent()
+    {
+        var spending = new CurrencySpending
+        {
+            CurrencyCode = "EUR", Total = 1000m,
+            Rows = [new SpendingRow { Name = "Big", Amount = 996m, Share = 0.996m }, new SpendingRow { Name = "Tiny", Amount = 4m, Share = 0.004m }],
+        };
+        var vm = new ReportsViewModel(new FakeReportAgent { Spending = [spending] });
+
+        await vm.LoadAsync();
+
+        Assert.Equal([Percent(99.6m), Percent(0.4m)], vm.Currencies[0].Rows.Select(r => r.PercentDisplay).ToArray());
+    }
+
+    [Fact]
+    public async Task NothingIsSaidAboutAnEmptyReport_UntilItIsLoaded()
+    {
+        var vm = new ReportsViewModel(new FakeReportAgent());
+
+        Assert.False(vm.IsEmpty);
+
+        await vm.LoadAsync();
+
+        Assert.True(vm.IsEmpty);
+        Assert.Empty(vm.Currencies);
+        Assert.Null(vm.Error);
+    }
+
+    [Fact]
+    public async Task TheViewIsToldWhenTheReportStopsBeingEmpty()
+    {
+        var agent = new FakeReportAgent();
+        var vm    = new ReportsViewModel(agent);
+        await vm.LoadAsync();
+        Assert.True(vm.IsEmpty);
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        agent.Spending = [Eur()];
+        await vm.LoadAsync();
+
+        Assert.False(vm.IsEmpty);
+        Assert.Contains(nameof(ReportsViewModel.IsEmpty), changed);
+    }
+
+    [Fact]
+    public async Task AReportWithSpendingIsNotEmpty()
+    {
+        var vm = new ReportsViewModel(new FakeReportAgent { Spending = [Eur()] });
+
+        await vm.LoadAsync();
+
+        Assert.False(vm.IsEmpty);
+    }
+
+    [Fact]
+    public async Task AFailureShowsAMessage_AndNoWrongFigures()
+    {
+        var agent = new FakeReportAgent { Spending = [Eur()] };
+        var vm    = new ReportsViewModel(agent);
+        await vm.LoadAsync();
+
+        agent.Fail = true;
+        await vm.LoadAsync();
+
+        Assert.Equal("Failed to load the report. Please try again.", vm.Error);
+        Assert.Empty(vm.Currencies);
+        Assert.False(vm.IsEmpty);
+    }
+
+    [Fact]
+    public async Task ALaterGoodLoad_ClearsTheMessage()
+    {
+        var agent = new FakeReportAgent { Fail = true };
+        var vm    = new ReportsViewModel(agent);
+        await vm.LoadAsync();
+
+        agent.Fail = false;
+        agent.Spending = [Eur()];
+        await vm.LoadAsync();
+
+        Assert.Null(vm.Error);
+        Assert.Single(vm.Currencies);
+    }
+
+    [Fact]
+    public async Task LoadingAgainReplacesTheLists_NoDuplicates()
+    {
+        var agent = new FakeReportAgent { Spending = [Eur(), Chf()] };
+        var vm    = new ReportsViewModel(agent);
+        await vm.LoadAsync();
+
+        await vm.LoadAsync();
+
+        Assert.Equal(2, vm.Currencies.Count);
+        Assert.Equal(2, vm.Currencies[0].Rows.Count);
+    }
+
+    // ── Group subcategories ─────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task SubcategoriesAreNotGroupedByDefault()
+    {
+        var agent = new FakeReportAgent();
+        var vm    = new ReportsViewModel(agent);
+
+        await vm.LoadAsync();
+
+        Assert.False(vm.GroupSubcategories);
+        Assert.Equal([false], agent.Calls);
+    }
+
+    [Fact]
+    public async Task TheCheckboxMakesTheReportAskForTheGroupedOrThePlainRows()
+    {
+        var agent = new FakeReportAgent { Spending = [Eur()] };
+        var vm    = new ReportsViewModel(agent);
+        await vm.LoadAsync();
+
+        vm.GroupSubcategories = true;
+        await vm.ReloadTask;
+        vm.GroupSubcategories = false;
+        await vm.ReloadTask;
+
+        Assert.Equal([false, true, false], agent.Calls);
+    }
+
+    [Fact]
+    public async Task TheRowsFollowTheCheckbox()
+    {
+        var plain   = new CurrencySpending { CurrencyCode = "EUR", Total = 10m, Rows = [new SpendingRow { Name = "Cars → Fuel", Amount = 10m, Share = 1m }] };
+        var grouped = new CurrencySpending { CurrencyCode = "EUR", Total = 10m, Rows = [new SpendingRow { Name = "Cars", Amount = 10m, Share = 1m }] };
+        var agent   = new GroupingFakeAgent(plain, grouped);
+        var vm      = new ReportsViewModel(agent);
+        await vm.LoadAsync();
+        Assert.Equal(["Cars → Fuel"], vm.Currencies[0].Rows.Select(r => r.Name).ToArray());
+
+        vm.GroupSubcategories = true;
+        await vm.ReloadTask;
+
+        Assert.Equal(["Cars"], vm.Currencies[0].Rows.Select(r => r.Name).ToArray());
+    }
+
+    private sealed class GroupingFakeAgent(CurrencySpending plain, CurrencySpending grouped) : IReportAgent
+    {
+        public Task<Result<IReadOnlyList<CurrencySpending>>> FetchSpendingByCategoryAsync(bool groupSubcategories) =>
+            Task.FromResult(FakeReportAgent.Answer(groupSubcategories ? grouped : plain));
+    }
+
+    [Fact]
+    public async Task AnAnswerThatArrivesLate_DoesNotReplaceTheNewerOne()
+    {
+        var agent = new FakeReportAgent { Manual = true };
+        var vm    = new ReportsViewModel(agent);
+        var first = vm.LoadAsync();                  // asks for the plain rows
+        vm.GroupSubcategories = true;                // asks for the grouped ones
+        var grouped = new CurrencySpending { CurrencyCode = "EUR", Total = 10m, Rows = [new SpendingRow { Name = "Grouped", Amount = 10m, Share = 1m }] };
+        var plain   = new CurrencySpending { CurrencyCode = "EUR", Total = 10m, Rows = [new SpendingRow { Name = "Plain", Amount = 10m, Share = 1m }] };
+
+        agent.Pending[1].SetResult(FakeReportAgent.Answer(grouped));
+        await vm.ReloadTask;
+        agent.Pending[0].SetResult(FakeReportAgent.Answer(plain));
+        await first;
+
+        Assert.Equal(["Grouped"], vm.Currencies[0].Rows.Select(r => r.Name).ToArray());
+    }
+}
