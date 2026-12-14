@@ -19,9 +19,22 @@ internal sealed class FakeReportAgent : IReportAgent
 
     public List<TaskCompletionSource<Result<IReadOnlyList<CurrencySpending>>>> Pending { get; } = [];
 
+    public int CounterpartyCalls { get; private set; }
+
+    public Task<Result<IReadOnlyList<CurrencySpending>>> FetchSpendingByCounterpartyAsync()
+    {
+        CounterpartyCalls++;
+        return Next();
+    }
+
     public Task<Result<IReadOnlyList<CurrencySpending>>> FetchSpendingByCategoryAsync(bool groupSubcategories)
     {
         Calls.Add(groupSubcategories);
+        return Next();
+    }
+
+    private Task<Result<IReadOnlyList<CurrencySpending>>> Next()
+    {
         if (Manual)
         {
             var source = new TaskCompletionSource<Result<IReadOnlyList<CurrencySpending>>>();
@@ -45,8 +58,8 @@ public class ReportsViewModelTests
         Total        = 1500m,
         Rows         =
         [
-            new SpendingRow { CategoryId = Guid.CreateVersion7(), Name = "Cars → Fuel", Amount = 1000m, Share = 2m / 3m },
-            new SpendingRow { CategoryId = null, Name = SpendingRow.NoCategoryName, Amount = 500m, Share = 1m / 3m },
+            new SpendingRow { Id = Guid.CreateVersion7(), Name = "Cars → Fuel", Amount = 1000m, Share = 2m / 3m },
+            new SpendingRow { Id = null, Name = SpendingRow.NoCategoryName, Amount = 500m, Share = 1m / 3m },
         ],
     };
 
@@ -54,7 +67,7 @@ public class ReportsViewModelTests
     {
         CurrencyCode = "CHF",
         Total        = 40m,
-        Rows         = [new SpendingRow { CategoryId = Guid.CreateVersion7(), Name = "Food", Amount = 40m, Share = 1m }],
+        Rows         = [new SpendingRow { Id = Guid.CreateVersion7(), Name = "Food", Amount = 40m, Share = 1m }],
     };
 
     private static string Money(decimal amount) => amount.ToString("N2", CultureInfo.CurrentCulture);
@@ -239,6 +252,8 @@ public class ReportsViewModelTests
     {
         public Task<Result<IReadOnlyList<CurrencySpending>>> FetchSpendingByCategoryAsync(bool groupSubcategories) =>
             Task.FromResult(FakeReportAgent.Answer(groupSubcategories ? grouped : plain));
+
+        public Task<Result<IReadOnlyList<CurrencySpending>>> FetchSpendingByCounterpartyAsync() => throw new NotSupportedException();
     }
 
     [Fact]

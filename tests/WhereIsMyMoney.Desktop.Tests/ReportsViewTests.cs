@@ -158,5 +158,8 @@ public class ReportsViewTests
             Calls.Add(groupSubcategories);
             return Task.FromResult(FakeReportAgent.Answer(groupSubcategories ? grouped : plain));
         }
+
+        public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<CurrencySpending>>> FetchSpendingByCounterpartyAsync() =>
+            throw new NotSupportedException();
     }
 }

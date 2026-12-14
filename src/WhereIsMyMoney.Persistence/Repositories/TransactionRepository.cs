@@ -231,4 +231,26 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
                 new PersistenceException("Failed to fetch the sums of the expenses.", ex));
         }
     }
+
+    /// <summary>
+    /// The sums of the expenses, one per counterparty (null: no counterparty) and per currency of the account: the report of spending by place.
+    /// Only expenses count (not income, transfers or balance adjustments), in the currency of the account, whatever the account or the counterparty is.
+    /// </summary>
+    public async Task<Result<IReadOnlyList<CounterpartyExpenseSum>>> FetchExpenseSumsByCounterpartyAsync()
+    {
+        try
+        {
+            var sums = await Set.AsNoTracking()
+                .Where(t => t.Type == ExpenseType)
+                .GroupBy(t => new { t.CounterpartyId, t.AccountCurrencyCode })
+                .Select(g => new CounterpartyExpenseSum(g.Key.CounterpartyId, g.Key.AccountCurrencyCode, g.Sum(t => t.ConvertedAmount)))
+                .ToListAsync();
+            return Result<IReadOnlyList<CounterpartyExpenseSum>>.Success(sums);
+        }
+        catch (Exception ex)
+        {
+            return Result<IReadOnlyList<CounterpartyExpenseSum>>.Failure(
+                new PersistenceException("Failed to fetch the sums of the expenses.", ex));
+        }
+    }
 }
