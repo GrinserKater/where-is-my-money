@@ -11,7 +11,7 @@ namespace WhereIsMyMoney.Desktop.Tests;
 /// <summary>The report of spending by category as the user sees it (#84).</summary>
 public class ReportsViewTests
 {
-    private sealed record Shown(ReportsView View, ReportsViewModel Vm)
+    private sealed record Shown(DrainByCategoryView View, DrainByCategoryViewModel Vm)
     {
         public T Find<T>(string name) where T : Control => View.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
 
@@ -27,8 +27,8 @@ public class ReportsViewTests
     private static async Task<Shown> ShowAsync(WhereIsMyMoney.Core.Agents.IReportAgent? agent = null, bool load = true)
     {
         agent ??= new FakeReportAgent { Spending = [ReportsViewModelTests.Eur(), ReportsViewModelTests.Chf()] };
-        var vm   = new ReportsViewModel(agent);
-        var view = new ReportsView { DataContext = vm };
+        var vm   = new DrainByCategoryViewModel(agent);
+        var view = new DrainByCategoryView { DataContext = vm };
         var window = new Window { Content = view, Width = 900, Height = 700 };
         window.Show();
         Dispatcher.UIThread.RunJobs();
@@ -158,5 +158,8 @@ public class ReportsViewTests
             Calls.Add(groupSubcategories);
             return Task.FromResult(FakeReportAgent.Answer(groupSubcategories ? grouped : plain));
         }
+
+        public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<CurrencySpending>>> FetchSpendingByCounterpartyAsync() =>
+            throw new NotSupportedException();
     }
 }

@@ -5,7 +5,8 @@ using WhereIsMyMoney.Shared.Results;
 
 namespace WhereIsMyMoney.Core.Agents;
 
-public class ReportAgent(TransactionRepository transactions, CategoryRepository categories) : IReportAgent
+public class ReportAgent(
+    TransactionRepository transactions, CategoryRepository categories, CounterpartyRepository counterparties) : IReportAgent
 {
     private const string PathSeparator = " → ";
 
@@ -21,22 +22,50 @@ public class ReportAgent(TransactionRepository transactions, CategoryRepository 
 
         var byId = all.Value!.Select(c => c.ToModel()).ToDictionary(c => c.Id);
 
-        var report = sums.Value!
+        return Result<IReadOnlyList<CurrencySpending>>.Success(Rank(sums.Value!
             .GroupBy(s => s.CurrencyCode)
-            .Select(currency => BuildCurrency(currency.Key, currency, byId, groupSubcategories))
-            .Where(c => c.Total > 0)
-            .OrderByDescending(c => c.Total)
-            .ThenBy(c => c.CurrencyCode, StringComparer.Ordinal)
-            .ToList();
-        return Result<IReadOnlyList<CurrencySpending>>.Success(report);
+            .Select(currency => BuildCurrency(
+                currency.Key,
+                currency.Select(s => (RowKey(s.CategoryId, byId, groupSubcategories), s.Total)),
+                id => groupSubcategories ? byId[id].Name : PathOf(id, byId),
+                SpendingRow.NoCategoryName))));
     }
 
-    private static CurrencySpending BuildCurrency(
-        string currencyCode, IEnumerable<ExpenseSum> sums, Dictionary<Guid, Category> byId, bool group)
+    public async Task<Result<IReadOnlyList<CurrencySpending>>> FetchSpendingByCounterpartyAsync()
     {
-        var amounts = sums
-            .GroupBy(s => RowKey(s.CategoryId, byId, group))
-            .Select(g => (Key: g.Key, Amount: g.Sum(s => s.Total)))
+        var sums = await transactions.FetchExpenseSumsByCounterpartyAsync();
+        if (!sums.IsSuccess)
+            return Result<IReadOnlyList<CurrencySpending>>.Failure(sums.Error!);
+
+        var all = await counterparties.FetchAllAsync();
+        if (!all.IsSuccess)
+            return Result<IReadOnlyList<CurrencySpending>>.Failure(all.Error!);
+
+        var names = all.Value!.ToDictionary(c => c.Id, c => c.Name);
+
+        return Result<IReadOnlyList<CurrencySpending>>.Success(Rank(sums.Value!
+            .GroupBy(s => s.CurrencyCode)
+            .Select(currency => BuildCurrency(
+                currency.Key,
+                currency.Select(s => (s.CounterpartyId is { } id && names.ContainsKey(id) ? id : (Guid?)null, s.Total)),
+                id => names[id],
+                SpendingRow.NoPayeeName))));
+    }
+
+    /// <summary>The currencies that have something to report, the one with the largest total first.</summary>
+    private static IReadOnlyList<CurrencySpending> Rank(IEnumerable<CurrencySpending> currencies) => currencies
+        .Where(c => c.Total > 0)
+        .OrderByDescending(c => c.Total)
+        .ThenBy(c => c.CurrencyCode, StringComparer.Ordinal)
+        .ToList();
+
+    /// <summary>One currency: the amounts of the same row (null: the spending without a category or counterparty) added up, the rows largest first.</summary>
+    private static CurrencySpending BuildCurrency(
+        string currencyCode, IEnumerable<(Guid? Key, decimal Amount)> parts, Func<Guid, string> nameOf, string noName)
+    {
+        var amounts = parts
+            .GroupBy(p => p.Key)
+            .Select(g => (Key: g.Key, Amount: g.Sum(p => p.Amount)))
             .Where(r => r.Amount > 0)
             .ToList();
         var total = amounts.Sum(r => r.Amount);
@@ -44,10 +73,10 @@ public class ReportAgent(TransactionRepository transactions, CategoryRepository 
         var rows = amounts
             .Select(r => new SpendingRow
             {
-                CategoryId = r.Key,
-                Name       = r.Key is { } id ? group ? byId[id].Name : PathOf(id, byId) : SpendingRow.NoCategoryName,
-                Amount     = r.Amount,
-                Share      = r.Amount / total,
+                Id     = r.Key,
+                Name   = r.Key is { } id ? nameOf(id) : noName,
+                Amount = r.Amount,
+                Share  = r.Amount / total,
             })
             .OrderByDescending(r => r.Amount)
             .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)

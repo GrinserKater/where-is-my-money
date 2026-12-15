@@ -8,7 +8,7 @@ using WhereIsMyMoney.Persistence.Repositories;
 
 namespace WhereIsMyMoney.Core.Tests;
 
-/// <summary>The report of spending by category (#84): rows per currency of the account, never converted, largest first.</summary>
+/// <summary>The reports of spending by category (#84) and by counterparty (#85): rows per currency of the account, never converted, largest first.</summary>
 public class ReportAgentTests : IDisposable
 {
     private readonly SqliteConnection _connection;
@@ -27,6 +27,12 @@ public class ReportAgentTests : IDisposable
     private readonly Guid _b      = Guid.CreateVersion7();
     private readonly Guid _c      = Guid.CreateVersion7();
 
+    private readonly Guid _lidl  = Guid.CreateVersion7();
+    private readonly Guid _shell = Guid.CreateVersion7();
+    private readonly Guid _acme  = Guid.CreateVersion7();
+    private readonly Guid _kauf1 = Guid.CreateVersion7();
+    private readonly Guid _kauf2 = Guid.CreateVersion7();
+
     public ReportAgentTests()
     {
         _connection = new SqliteConnection("Data Source=:memory:");
@@ -38,7 +44,7 @@ public class ReportAgentTests : IDisposable
 
         _context = new AppDbContext(options);
         _context.Database.EnsureCreated();
-        _agent = new ReportAgent(new TransactionRepository(_context), new CategoryRepository(_context));
+        _agent = new ReportAgent(new TransactionRepository(_context), new CategoryRepository(_context), new CounterpartyRepository(_context));
 
         _context.AddRange(
             new CurrencyEntity { Code = "EUR", Name = "Euro",   Symbol = "€" },
@@ -53,7 +59,12 @@ public class ReportAgentTests : IDisposable
             new CategoryEntity { Id = _repair, Name = "Repair", ParentId = _cars, IsArchived = true },
             new CategoryEntity { Id = _a, Name = "A" },
             new CategoryEntity { Id = _b, Name = "B", ParentId = _a },
-            new CategoryEntity { Id = _c, Name = "C", ParentId = _b });
+            new CategoryEntity { Id = _c, Name = "C", ParentId = _b },
+            new CounterpartyEntity { Id = _lidl,  Name = "Lidl",     Kind = "Payee" },
+            new CounterpartyEntity { Id = _shell, Name = "Shell",    Kind = "Payee", IsArchived = true },
+            new CounterpartyEntity { Id = _acme,  Name = "Acme",     Kind = "Payer" },
+            new CounterpartyEntity { Id = _kauf1, Name = "Kaufland", Kind = "Payee" },
+            new CounterpartyEntity { Id = _kauf2, Name = "Kaufland", Kind = "Payee" });
         _context.SaveChanges();
         _context.ChangeTracker.Clear();
     }
@@ -64,7 +75,7 @@ public class ReportAgentTests : IDisposable
         _connection.Dispose();
     }
 
-    private void Spend(Guid account, string currency, decimal amount, Guid? category = null, string type = "Expense")
+    private void Spend(Guid account, string currency, decimal amount, Guid? category = null, string type = "Expense", Guid? counterparty = null)
     {
         var date = DateTimeOffset.UtcNow;
         _context.Add(new TransactionEntity
@@ -78,6 +89,7 @@ public class ReportAgentTests : IDisposable
             AccountCurrencyCode  = currency,
             ExchangeRate         = 1m,
             CategoryId           = category,
+            CounterpartyId       = counterparty,
             TransactionDate      = date,
             TransactionDateTicks = date.UtcTicks,
             IsDebit              = type != "Income",
@@ -180,7 +192,7 @@ public class ReportAgentTests : IDisposable
 
         var eur = await Eur();
 
-        var none = Assert.Single(eur.Rows, r => r.CategoryId is null);
+        var none = Assert.Single(eur.Rows, r => r.Id is null);
         Assert.Equal("No category", none.Name);
         Assert.Equal(12m, none.Amount);
         Assert.Equal(["No category", "Food"], Names(eur));
@@ -265,7 +277,7 @@ public class ReportAgentTests : IDisposable
         Assert.Equal(["Cars", "Food", "A"], Names(eur));
         Assert.Equal([135m, 4m, 3m], eur.Rows.Select(r => r.Amount).ToArray());
         Assert.Equal(142m, eur.Total);
-        Assert.Equal(_cars, eur.Rows[0].CategoryId);
+        Assert.Equal(_cars, eur.Rows[0].Id);
     }
 
     [Fact]
@@ -278,7 +290,7 @@ public class ReportAgentTests : IDisposable
         var grouped = await Eur(group: true);
 
         Assert.Equal(plain.Total, grouped.Total);
-        Assert.Equal(5m, grouped.Rows.Single(r => r.CategoryId is null).Amount);
+        Assert.Equal(5m, grouped.Rows.Single(r => r.Id is null).Amount);
         Assert.Equal(1m, grouped.Rows.Sum(r => r.Share));
     }
 
@@ -327,17 +339,22 @@ public class ReportAgentTests : IDisposable
         Assert.False(result.IsSuccess);
     }
 
-    /// <summary>An agent whose repository for one of the two reads works on a database that is gone, the other one on the good one.</summary>
-    private ReportAgent AgentWithABrokenRepository(bool brokenTransactions)
+    /// <summary>A context on a database that is gone: every read through it fails.</summary>
+    private static AppDbContext BrokenContext()
     {
         var gone = new SqliteConnection("Data Source=:memory:");
         gone.Open();
-        var goneContext = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(gone).Options);
+        var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(gone).Options);
         gone.Dispose();
-        return brokenTransactions
-            ? new ReportAgent(new TransactionRepository(goneContext), new CategoryRepository(_context))
-            : new ReportAgent(new TransactionRepository(_context), new CategoryRepository(goneContext));
+        return context;
     }
+
+    /// <summary>An agent whose repository for one of the reads works on a database that is gone, the others on the good one.</summary>
+    private ReportAgent AgentWithABrokenRepository(bool brokenTransactions = false, bool brokenCategories = false, bool brokenCounterparties = false)
+        => new(
+            new TransactionRepository(brokenTransactions ? BrokenContext() : _context),
+            new CategoryRepository(brokenCategories ? BrokenContext() : _context),
+            new CounterpartyRepository(brokenCounterparties ? BrokenContext() : _context));
 
     [Theory]
     [InlineData(true)]
@@ -346,8 +363,210 @@ public class ReportAgentTests : IDisposable
     {
         Spend(_eur, "EUR", 10m, _food);
 
-        var result = await AgentWithABrokenRepository(transactionsFail).FetchSpendingByCategoryAsync(false);
+        var result = await AgentWithABrokenRepository(brokenTransactions: transactionsFail, brokenCategories: !transactionsFail)
+            .FetchSpendingByCategoryAsync(false);
 
         Assert.False(result.IsSuccess);
+    }
+
+    // ── by counterparty (#85) ────────────────────────────────────────────────────────────
+
+    private async Task<IReadOnlyList<CurrencySpending>> PlaceReport()
+    {
+        var result = await _agent.FetchSpendingByCounterpartyAsync();
+        Assert.True(result.IsSuccess, result.Error?.Message);
+        return result.Value!;
+    }
+
+    private async Task<CurrencySpending> PlaceEur() => (await PlaceReport()).Single(c => c.CurrencyCode == "EUR");
+
+    [Fact]
+    public async Task ByPlace_ThereIsNothingToReport_WithoutExpenses()
+    {
+        Spend(_eur, "EUR", 500m, counterparty: _acme, type: "Income");
+
+        Assert.Empty(await PlaceReport());
+    }
+
+    [Fact]
+    public async Task ByPlace_TheRowsAreTheCounterpartiesWithTheirTotals_LargestFirst()
+    {
+        Spend(_eur, "EUR", 10m, counterparty: _lidl);
+        Spend(_eur, "EUR", 50m, counterparty: _shell);
+        Spend(_eur, "EUR", 20m, counterparty: _lidl);
+
+        var eur = await PlaceEur();
+
+        Assert.Equal(["Shell", "Lidl"], Names(eur));
+        Assert.Equal([50m, 30m], eur.Rows.Select(r => r.Amount).ToArray());
+        Assert.Equal(80m, eur.Total);
+        Assert.Equal(_shell, eur.Rows[0].Id);
+        Assert.Equal(_lidl, eur.Rows[1].Id);
+    }
+
+    [Fact]
+    public async Task ByPlace_RowsWithTheSameAmountAreOrderedByName()
+    {
+        Spend(_eur, "EUR", 10m, counterparty: _shell);
+        Spend(_eur, "EUR", 10m, counterparty: _lidl);
+        Spend(_eur, "EUR", 10m, counterparty: _acme);
+
+        Assert.Equal(["Acme", "Lidl", "Shell"], Names(await PlaceEur()));
+    }
+
+    [Fact]
+    public async Task ByPlace_EachRowHasItsExactShareOfTheTotal()
+    {
+        Spend(_eur, "EUR", 1m, counterparty: _lidl);
+        Spend(_eur, "EUR", 2m, counterparty: _shell);
+
+        var eur = await PlaceEur();
+
+        Assert.Equal([2m / 3m, 1m / 3m], eur.Rows.Select(r => r.Share).ToArray());
+    }
+
+    [Fact]
+    public async Task ByPlace_OnlyExpensesCount()
+    {
+        Spend(_eur, "EUR", 10m, counterparty: _lidl);
+        Spend(_eur, "EUR", 999m, counterparty: _lidl, type: "Income");
+        Spend(_eur, "EUR", 888m, counterparty: _lidl, type: "Transfer");
+        Spend(_eur, "EUR", 777m, counterparty: _lidl, type: "BalanceAdjustment");
+
+        var eur = await PlaceEur();
+
+        Assert.Equal(10m, eur.Total);
+        Assert.Equal(10m, Assert.Single(eur.Rows).Amount);
+    }
+
+    [Fact]
+    public async Task ByPlace_SpendingWithoutACounterpartyIsOneRowCalledNoPayee()
+    {
+        Spend(_eur, "EUR", 5m);
+        Spend(_eur, "EUR", 7m);
+        Spend(_eur, "EUR", 1m, counterparty: _lidl);
+
+        var eur = await PlaceEur();
+
+        var none = Assert.Single(eur.Rows, r => r.Id is null);
+        Assert.Equal("No payee", none.Name);
+        Assert.Equal(12m, none.Amount);
+        Assert.Equal(["No payee", "Lidl"], Names(eur));
+    }
+
+    [Fact]
+    public async Task ByPlace_ACategoryDoesNotMatter_OnlyTheCounterpartyDoes()
+    {
+        Spend(_eur, "EUR", 5m, _food, counterparty: _lidl);
+        Spend(_eur, "EUR", 7m, _cars, counterparty: _lidl);
+        Spend(_eur, "EUR", 1m, _food);
+
+        var eur = await PlaceEur();
+
+        Assert.Equal(["Lidl", "No payee"], Names(eur));
+        Assert.Equal(12m, eur.Rows[0].Amount);
+    }
+
+    [Fact]
+    public async Task ByPlace_ACounterpartyThatIsGoneIsNoPayee()
+    {
+        var gone = Guid.CreateVersion7();
+        _context.Database.ExecuteSqlRaw("PRAGMA foreign_keys = OFF");
+        Spend(_eur, "EUR", 5m, counterparty: gone);
+        Spend(_eur, "EUR", 2m);
+
+        var eur = await PlaceEur();
+
+        var only = Assert.Single(eur.Rows);
+        Assert.Null(only.Id);
+        Assert.Equal("No payee", only.Name);
+        Assert.Equal(7m, only.Amount);
+    }
+
+    [Fact]
+    public async Task ByPlace_AnArchivedCounterpartyAndAPayerStayInTheReport()
+    {
+        Spend(_eur, "EUR", 5m, counterparty: _shell);   // archived
+        Spend(_eur, "EUR", 4m, counterparty: _acme);    // a payer
+
+        Assert.Equal(["Shell", "Acme"], Names(await PlaceEur()));
+    }
+
+    [Fact]
+    public async Task ByPlace_CounterpartiesWithTheSameNameAreSeparateRows()
+    {
+        Spend(_eur, "EUR", 5m, counterparty: _kauf1);
+        Spend(_eur, "EUR", 4m, counterparty: _kauf2);
+
+        var eur = await PlaceEur();
+
+        Assert.Equal(["Kaufland", "Kaufland"], Names(eur));
+        Assert.Equal([5m, 4m], eur.Rows.Select(r => r.Amount).ToArray());
+        Assert.Equal([_kauf1, _kauf2], eur.Rows.Select(r => r.Id!.Value).ToArray());
+    }
+
+    [Fact]
+    public async Task ByPlace_AnExpenseOfNothingIsNoRow_AndACurrencyWithoutRealSpendingIsNotListed()
+    {
+        Spend(_eur, "EUR", 0m, counterparty: _lidl);
+        Spend(_eur, "EUR", 10m, counterparty: _shell);
+        Spend(_chf, "CHF", 0m, counterparty: _lidl);
+
+        var report = await PlaceReport();
+
+        var eur = Assert.Single(report);
+        Assert.Equal("EUR", eur.CurrencyCode);
+        Assert.Equal(["Shell"], Names(eur));
+    }
+
+    [Fact]
+    public async Task ByPlace_EachCurrencyHasItsOwnListAndTotal_LargestTotalFirst_WithoutConversion()
+    {
+        Spend(_eur, "EUR", 100m, counterparty: _lidl);
+        Spend(_chf, "CHF", 400m, counterparty: _lidl);
+        Spend(_chf, "CHF", 100m, counterparty: _shell);
+        Spend(_pln, "PLN", 100m, counterparty: _lidl);
+
+        var report = await PlaceReport();
+
+        Assert.Equal(["CHF", "EUR", "PLN"], report.Select(c => c.CurrencyCode).ToArray());
+        var chf = report[0];
+        Assert.Equal(500m, chf.Total);
+        Assert.Equal(["Lidl", "Shell"], Names(chf));
+        Assert.Equal(0.8m, chf.Rows[0].Share);
+        Assert.Equal(100m, report[1].Total);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ByPlace_ReturnsAFailure_WhenEitherReadFails(bool transactionsFail)
+    {
+        Spend(_eur, "EUR", 10m, counterparty: _lidl);
+
+        var result = await AgentWithABrokenRepository(brokenTransactions: transactionsFail, brokenCounterparties: !transactionsFail)
+            .FetchSpendingByCounterpartyAsync();
+
+        Assert.False(result.IsSuccess);
+    }
+
+    [Fact]
+    public async Task ByPlace_ReturnsAFailure_WhenTheDatabaseFails()
+    {
+        _connection.Dispose();
+
+        var result = await _agent.FetchSpendingByCounterpartyAsync();
+
+        Assert.False(result.IsSuccess);
+    }
+
+    [Fact]
+    public async Task ByCategory_DoesNotReadTheCounterparties()
+    {
+        Spend(_eur, "EUR", 10m, _food);
+
+        var result = await AgentWithABrokenRepository(brokenCounterparties: true).FetchSpendingByCategoryAsync(false);
+
+        Assert.True(result.IsSuccess);
     }
 }

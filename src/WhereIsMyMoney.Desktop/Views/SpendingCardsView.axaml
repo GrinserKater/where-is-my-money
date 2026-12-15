@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
+             x:Class="WhereIsMyMoney.Desktop.Views.SpendingCardsView"
+             x:DataType="vm:SpendingReportViewModel">
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="28,20,28,28" Spacing="16">
+
+            <TextBlock x:Name="ReportErrorText" Text="{Binding Error}"
+                       IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       FontSize="13" Foreground="#EF5350"/>
+
+            <TextBlock x:Name="EmptyReportText" Text="No expenses yet."
+                       IsVisible="{Binding IsEmpty}"
+                       FontSize="14" Foreground="#5A5A6E"/>
+
+            <ItemsControl x:Name="CurrenciesList" ItemsSource="{Binding Currencies}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="16"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:CurrencySpendingViewModel}">
+                        <Border Classes="currencyCard" Background="#1C1C28" CornerRadius="12"
+                                BorderBrush="#252530" BorderThickness="1" Padding="20,16,20,18">
+                            <StackPanel Spacing="14">
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <TextBlock Classes="currencyCode" Text="{Binding CurrencyCode}"
+                                               FontSize="13" FontWeight="Bold" Foreground="#7A7A90" LetterSpacing="0.8"
+                                               VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Classes="currencyTotal" Text="{Binding TotalDisplay}"
+                                               FontSize="22" FontWeight="Bold" Foreground="#F0F0F5" LetterSpacing="-0.4"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding Rows}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="12"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:SpendingRowViewModel}">
+                                            <StackPanel Classes="spendingRow" Spacing="5">
+                                                <Grid ColumnDefinitions="*,Auto,64">
+                                                    <TextBlock Classes="spendingName" Text="{Binding Name}"
+                                                               FontSize="14" Foreground="#F0F0F5"
+                                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="1" Classes="spendingAmount" Text="{Binding AmountDisplay}"
+                                                               FontSize="14" FontWeight="SemiBold" Foreground="#F0F0F5"
+                                                               VerticalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="2" Classes="spendingPercent" Text="{Binding PercentDisplay}"
+                                                               FontSize="13" Foreground="#7A7A90"
+                                                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                </Grid>
+                                                <ProgressBar Classes="spendingBar" Minimum="0" Maximum="1" Value="{Binding Share}"
+                                                             Height="6" CornerRadius="3"
+                                                             Background="#30303E" Foreground="#7C6AF7"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

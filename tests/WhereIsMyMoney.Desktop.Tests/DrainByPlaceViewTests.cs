@@ -1,0 +1,82 @@
+using System.Globalization;
+using Avalonia.Controls;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using WhereIsMyMoney.Core.Agents;
+using WhereIsMyMoney.Desktop.ViewModels;
+using WhereIsMyMoney.Desktop.Views;
+
+namespace WhereIsMyMoney.Desktop.Tests;
+
+/// <summary>The report "Drain · By place" as the user sees it (#85).</summary>
+public class DrainByPlaceViewTests
+{
+    private sealed record Shown(DrainByPlaceView View, DrainByPlaceViewModel Vm)
+    {
+        public T Find<T>(string name) where T : Control => View.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
+
+        public List<T> All<T>(string cssClass) where T : Control =>
+            View.GetVisualDescendants().OfType<T>().Where(c => c.Classes.Contains(cssClass)).ToList();
+
+        public bool Visible(string name) =>
+            View.GetVisualDescendants().OfType<Control>().Where(c => c.Name == name).Any(c => c.IsEffectivelyVisible);
+
+        public string[] Texts(string cssClass) => All<TextBlock>(cssClass).Select(t => t.Text ?? "").ToArray();
+    }
+
+    private static async Task<Shown> ShowAsync(IReportAgent? agent = null)
+    {
+        agent ??= new FakeReportAgent { Spending = [DrainByPlaceViewModelTests.Eur(), DrainByPlaceViewModelTests.Chf()] };
+        var vm     = new DrainByPlaceViewModel(agent);
+        var view   = new DrainByPlaceView { DataContext = vm };
+        var window = new Window { Content = view, Width = 900, Height = 700 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        await vm.LoadAsync();
+        Dispatcher.UIThread.RunJobs();
+        return new Shown(view, vm);
+    }
+
+    private static string Money(decimal amount) => amount.ToString("N2", CultureInfo.CurrentCulture);
+
+    [Fact]
+    public Task TheReportHasATitle_AndNoCheckboxOfSubcategories() => UiTest.Run(async () =>
+    {
+        var s = await ShowAsync();
+
+        Assert.Equal("Drain · By place", s.Find<TextBlock>("ReportsTitle").Text);
+        Assert.Empty(s.View.GetVisualDescendants().OfType<CheckBox>());
+    });
+
+    [Fact]
+    public Task EachCurrencyHasItsOwnCard_WithTheCounterpartiesTheirAmountsAndBars() => UiTest.Run(async () =>
+    {
+        var s = await ShowAsync();
+
+        Assert.Equal(["EUR", "CHF"], s.Texts("currencyCode"));
+        Assert.Equal([Money(1500m), Money(40m)], s.Texts("currencyTotal"));
+        Assert.Equal(["Lidl", "No payee", "Migros"], s.Texts("spendingName"));
+        Assert.Equal([Money(1000m), Money(500m), Money(40m)], s.Texts("spendingAmount"));
+        Assert.Equal(3, s.All<ProgressBar>("spendingBar").Count);
+    });
+
+    [Fact]
+    public Task WithoutSpending_TheReportSaysSo() => UiTest.Run(async () =>
+    {
+        var s = await ShowAsync(new FakeReportAgent());
+
+        Assert.True(s.Visible("EmptyReportText"));
+        Assert.Equal("No expenses yet.", s.Find<TextBlock>("EmptyReportText").Text);
+        Assert.False(s.Visible("ReportErrorText"));
+    });
+
+    [Fact]
+    public Task AFailureShowsItsMessage() => UiTest.Run(async () =>
+    {
+        var s = await ShowAsync(new FakeReportAgent { Fail = true });
+
+        Assert.True(s.Visible("ReportErrorText"));
+        Assert.Equal("Failed to load the report. Please try again.", s.Find<TextBlock>("ReportErrorText").Text);
+        Assert.False(s.Visible("EmptyReportText"));
+    });
+}
