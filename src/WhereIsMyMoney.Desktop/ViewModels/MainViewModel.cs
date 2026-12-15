@@ -49,6 +49,7 @@ public partial class MainViewModel(
     [NotifyCanExecuteChangedFor(nameof(OpenCounterpartiesCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenTagsCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenDrainByCategoryCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenDrainByPlaceCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddTransactionToAccountCommand))]
     [NotifyCanExecuteChangedFor(nameof(ImportTransactionsToAccountCommand))]
     [NotifyCanExecuteChangedFor(nameof(ShowAboutCommand))]
@@ -154,15 +155,21 @@ public partial class MainViewModel(
         await vm.LoadAsync();
     }
 
-    /// <summary>The "Reports | Drain | By category" item of the application menu: the report takes the main area, no account is open then.</summary>
+    /// <summary>The "Reports | Drain | By category" item of the application menu.</summary>
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
-    private async Task OpenDrainByCategory()
+    private Task OpenDrainByCategory() => OpenReport(new DrainByCategoryViewModel(_reportAgent));
+
+    /// <summary>The "Reports | Drain | By place" item of the application menu.</summary>
+    [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
+    private Task OpenDrainByPlace() => OpenReport(new DrainByPlaceViewModel(_reportAgent));
+
+    /// <summary>A report takes the main area; no account is open then.</summary>
+    private async Task OpenReport(SpendingReportViewModel report)
     {
         // The search and the filters of the open account wait for the next one, as they do when another account is opened.
         if (CurrentPage is TransactionListViewModel previous)
             _filterState = previous.CaptureFilterState();
         SelectedAccount = null;
-        var report = new ReportsViewModel(_reportAgent);
         CurrentPage = report;
         await report.LoadAsync();
     }
@@ -538,7 +545,7 @@ public partial class MainViewModel(
             if (freshRow is not null)
                 await SelectAccount(freshRow);
         }
-        else if (CurrentPage is ReportsViewModel report)
+        else if (CurrentPage is SpendingReportViewModel report)
         {
             // An import, a deletion of an account or an edit changed what the open report adds up.
             await report.LoadAsync();

@@ -78,7 +78,7 @@ public class ReportsViewModelTests
     public async Task Load_ListsTheCurrenciesInTheOrderOfTheAgent_EachWithItsTotalAndRows()
     {
         var agent = new FakeReportAgent { Spending = [Eur(), Chf()] };
-        var vm    = new ReportsViewModel(agent);
+        var vm    = new DrainByCategoryViewModel(agent);
 
         await vm.LoadAsync();
 
@@ -92,7 +92,7 @@ public class ReportsViewModelTests
     [Fact]
     public async Task EachRowShowsItsShareAsAPercentageWithOneDecimal_AndAsAFractionForTheBar()
     {
-        var vm = new ReportsViewModel(new FakeReportAgent { Spending = [Eur(), Chf()] });
+        var vm = new DrainByCategoryViewModel(new FakeReportAgent { Spending = [Eur(), Chf()] });
 
         await vm.LoadAsync();
 
@@ -112,7 +112,7 @@ public class ReportsViewModelTests
             CurrencyCode = "EUR", Total = 1000m,
             Rows = [new SpendingRow { Name = "Big", Amount = 996m, Share = 0.996m }, new SpendingRow { Name = "Tiny", Amount = 4m, Share = 0.004m }],
         };
-        var vm = new ReportsViewModel(new FakeReportAgent { Spending = [spending] });
+        var vm = new DrainByCategoryViewModel(new FakeReportAgent { Spending = [spending] });
 
         await vm.LoadAsync();
 
@@ -122,7 +122,7 @@ public class ReportsViewModelTests
     [Fact]
     public async Task NothingIsSaidAboutAnEmptyReport_UntilItIsLoaded()
     {
-        var vm = new ReportsViewModel(new FakeReportAgent());
+        var vm = new DrainByCategoryViewModel(new FakeReportAgent());
 
         Assert.False(vm.IsEmpty);
 
@@ -137,7 +137,7 @@ public class ReportsViewModelTests
     public async Task TheViewIsToldWhenTheReportStopsBeingEmpty()
     {
         var agent = new FakeReportAgent();
-        var vm    = new ReportsViewModel(agent);
+        var vm    = new DrainByCategoryViewModel(agent);
         await vm.LoadAsync();
         Assert.True(vm.IsEmpty);
         var changed = new List<string?>();
@@ -147,13 +147,13 @@ public class ReportsViewModelTests
         await vm.LoadAsync();
 
         Assert.False(vm.IsEmpty);
-        Assert.Contains(nameof(ReportsViewModel.IsEmpty), changed);
+        Assert.Contains(nameof(SpendingReportViewModel.IsEmpty), changed);
     }
 
     [Fact]
     public async Task AReportWithSpendingIsNotEmpty()
     {
-        var vm = new ReportsViewModel(new FakeReportAgent { Spending = [Eur()] });
+        var vm = new DrainByCategoryViewModel(new FakeReportAgent { Spending = [Eur()] });
 
         await vm.LoadAsync();
 
@@ -164,7 +164,7 @@ public class ReportsViewModelTests
     public async Task AFailureShowsAMessage_AndNoWrongFigures()
     {
         var agent = new FakeReportAgent { Spending = [Eur()] };
-        var vm    = new ReportsViewModel(agent);
+        var vm    = new DrainByCategoryViewModel(agent);
         await vm.LoadAsync();
 
         agent.Fail = true;
@@ -179,7 +179,7 @@ public class ReportsViewModelTests
     public async Task ALaterGoodLoad_ClearsTheMessage()
     {
         var agent = new FakeReportAgent { Fail = true };
-        var vm    = new ReportsViewModel(agent);
+        var vm    = new DrainByCategoryViewModel(agent);
         await vm.LoadAsync();
 
         agent.Fail = false;
@@ -194,7 +194,7 @@ public class ReportsViewModelTests
     public async Task LoadingAgainReplacesTheLists_NoDuplicates()
     {
         var agent = new FakeReportAgent { Spending = [Eur(), Chf()] };
-        var vm    = new ReportsViewModel(agent);
+        var vm    = new DrainByCategoryViewModel(agent);
         await vm.LoadAsync();
 
         await vm.LoadAsync();
@@ -209,7 +209,7 @@ public class ReportsViewModelTests
     public async Task SubcategoriesAreNotGroupedByDefault()
     {
         var agent = new FakeReportAgent();
-        var vm    = new ReportsViewModel(agent);
+        var vm    = new DrainByCategoryViewModel(agent);
 
         await vm.LoadAsync();
 
@@ -221,7 +221,7 @@ public class ReportsViewModelTests
     public async Task TheCheckboxMakesTheReportAskForTheGroupedOrThePlainRows()
     {
         var agent = new FakeReportAgent { Spending = [Eur()] };
-        var vm    = new ReportsViewModel(agent);
+        var vm    = new DrainByCategoryViewModel(agent);
         await vm.LoadAsync();
 
         vm.GroupSubcategories = true;
@@ -238,7 +238,7 @@ public class ReportsViewModelTests
         var plain   = new CurrencySpending { CurrencyCode = "EUR", Total = 10m, Rows = [new SpendingRow { Name = "Cars → Fuel", Amount = 10m, Share = 1m }] };
         var grouped = new CurrencySpending { CurrencyCode = "EUR", Total = 10m, Rows = [new SpendingRow { Name = "Cars", Amount = 10m, Share = 1m }] };
         var agent   = new GroupingFakeAgent(plain, grouped);
-        var vm      = new ReportsViewModel(agent);
+        var vm      = new DrainByCategoryViewModel(agent);
         await vm.LoadAsync();
         Assert.Equal(["Cars → Fuel"], vm.Currencies[0].Rows.Select(r => r.Name).ToArray());
 
@@ -246,6 +246,20 @@ public class ReportsViewModelTests
         await vm.ReloadTask;
 
         Assert.Equal(["Cars"], vm.Currencies[0].Rows.Select(r => r.Name).ToArray());
+    }
+
+    [Fact]
+    public async Task TheReloadTask_IsDoneOnlyWhenTheReloadIsDone()
+    {
+        var agent = new FakeReportAgent { Manual = true };
+        var vm    = new DrainByCategoryViewModel(agent);
+
+        vm.GroupSubcategories = true;
+
+        Assert.False(vm.ReloadTask.IsCompleted);
+        agent.Pending[0].SetResult(FakeReportAgent.Answer(Eur()));
+        await vm.ReloadTask;
+        Assert.Single(vm.Currencies);
     }
 
     private sealed class GroupingFakeAgent(CurrencySpending plain, CurrencySpending grouped) : IReportAgent
@@ -260,7 +274,7 @@ public class ReportsViewModelTests
     public async Task AnAnswerThatArrivesLate_DoesNotReplaceTheNewerOne()
     {
         var agent = new FakeReportAgent { Manual = true };
-        var vm    = new ReportsViewModel(agent);
+        var vm    = new DrainByCategoryViewModel(agent);
         var first = vm.LoadAsync();                  // asks for the plain rows
         vm.GroupSubcategories = true;                // asks for the grouped ones
         var grouped = new CurrencySpending { CurrencyCode = "EUR", Total = 10m, Rows = [new SpendingRow { Name = "Grouped", Amount = 10m, Share = 1m }] };

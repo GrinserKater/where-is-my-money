@@ -53,6 +53,8 @@
                                 <NativeMenu>
                                     <NativeMenuItem Header="By category"
                                                     Command="{Binding OpenDrainByCategoryCommand}"/>
+                                    <NativeMenuItem Header="By place"
+                                                    Command="{Binding OpenDrainByPlaceCommand}"/>
                                 </NativeMenu>
                             </NativeMenuItem.Menu>
                         </NativeMenuItem>
