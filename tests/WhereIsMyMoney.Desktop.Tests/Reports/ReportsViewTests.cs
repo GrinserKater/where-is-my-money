@@ -150,6 +150,17 @@ public class ReportsViewTests
         Assert.Equal([false, true], agent.Calls);
     });
 
+
+    [Fact]
+    public Task TheBarsOfTheReportOfDrainArePaleRed() => UiTest.Run(async () =>
+    {
+        var s = await ShowAsync();
+
+        var bars = s.All<ProgressBar>("tileRowBar");
+        Assert.NotEmpty(bars);
+        Assert.All(bars, b => Assert.Equal(Avalonia.Media.Color.Parse("#E8808F"), Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(b.Foreground).Color));
+    });
+
     private sealed class GroupingAgent(CurrencyFacet plain, CurrencyFacet grouped) : IReportAgent
     {
         public List<bool> Calls { get; } = [];

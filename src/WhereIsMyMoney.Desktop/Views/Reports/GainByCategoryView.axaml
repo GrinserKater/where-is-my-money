@@ -26,7 +26,7 @@
             </Grid>
         </Border>
 
-        <views:ReportTilesView Grid.Row="1"/>
+        <views:ReportTilesView Grid.Row="1" Classes="gain"/>
     </Grid>
 
 </UserControl>

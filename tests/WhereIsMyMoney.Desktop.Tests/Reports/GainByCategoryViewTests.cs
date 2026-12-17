@@ -101,6 +101,17 @@ public class GainByCategoryViewTests
         Assert.Equal([false, true], agent.Calls);
     });
 
+
+    [Fact]
+    public Task TheBarsOfTheReportOfGainArePaleGreen() => UiTest.Run(async () =>
+    {
+        var s = await ShowAsync();
+
+        var bars = s.All<ProgressBar>("tileRowBar");
+        Assert.NotEmpty(bars);
+        Assert.All(bars, b => Assert.Equal(Avalonia.Media.Color.Parse("#6FCF97"), Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(b.Foreground).Color));
+    });
+
     private sealed class GroupingAgent(CurrencyFacet plain, CurrencyFacet grouped) : IReportAgent
     {
         public List<bool> Calls { get; } = [];

@@ -80,4 +80,14 @@ public class DrainByPlaceViewTests
         Assert.Equal("Failed to load the report. Please try again.", s.Find<TextBlock>("ReportErrorText").Text);
         Assert.False(s.Visible("EmptyReportText"));
     });
+
+    [Fact]
+    public Task TheBarsOfTheReportOfDrainArePaleRed() => UiTest.Run(async () =>
+    {
+        var s = await ShowAsync();
+
+        var bars = s.All<ProgressBar>("tileRowBar");
+        Assert.NotEmpty(bars);
+        Assert.All(bars, b => Assert.Equal(Avalonia.Media.Color.Parse("#E8808F"), Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(b.Foreground).Color));
+    });
 }

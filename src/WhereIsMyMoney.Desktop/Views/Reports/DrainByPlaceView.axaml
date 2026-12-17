@@ -20,7 +20,7 @@
             </StackPanel>
         </Border>
 
-        <views:ReportTilesView Grid.Row="1"/>
+        <views:ReportTilesView Grid.Row="1" Classes="drain"/>
     </Grid>
 
 </UserControl>
