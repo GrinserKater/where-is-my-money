@@ -1,73 +1,80 @@
 using System.Globalization;
-using WhereIsMyMoney.Core.Agents;
-using WhereIsMyMoney.Core.Models;
-using WhereIsMyMoney.Desktop.ViewModels;
+using WhereIsMyMoney.Core.Reports;
+using WhereIsMyMoney.Desktop.ViewModels.Reports;
 using WhereIsMyMoney.Shared.Results;
 
-namespace WhereIsMyMoney.Desktop.Tests;
+namespace WhereIsMyMoney.Desktop.Tests.Reports;
 
 /// <summary>A report agent that answers what the test says; with <see cref="Manual"/> every answer waits until the test gives it.</summary>
 internal sealed class FakeReportAgent : IReportAgent
 {
     public List<bool> Calls { get; } = [];
 
-    public IReadOnlyList<CurrencySpending> Spending { get; set; } = [];
+    public IReadOnlyList<CurrencyFacet> Spending { get; set; } = [];
 
     public bool Fail { get; set; }
 
     public bool Manual { get; set; }
 
-    public List<TaskCompletionSource<Result<IReadOnlyList<CurrencySpending>>>> Pending { get; } = [];
+    public List<TaskCompletionSource<Result<IReadOnlyList<CurrencyFacet>>>> Pending { get; } = [];
 
     public int CounterpartyCalls { get; private set; }
 
-    public Task<Result<IReadOnlyList<CurrencySpending>>> FetchSpendingByCounterpartyAsync()
+    public List<bool> GainCalls { get; } = [];
+
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(bool groupSubcategories)
+    {
+        GainCalls.Add(groupSubcategories);
+        return Next();
+    }
+
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync()
     {
         CounterpartyCalls++;
         return Next();
     }
 
-    public Task<Result<IReadOnlyList<CurrencySpending>>> FetchSpendingByCategoryAsync(bool groupSubcategories)
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(bool groupSubcategories)
     {
         Calls.Add(groupSubcategories);
         return Next();
     }
 
-    private Task<Result<IReadOnlyList<CurrencySpending>>> Next()
+    private Task<Result<IReadOnlyList<CurrencyFacet>>> Next()
     {
         if (Manual)
         {
-            var source = new TaskCompletionSource<Result<IReadOnlyList<CurrencySpending>>>();
+            var source = new TaskCompletionSource<Result<IReadOnlyList<CurrencyFacet>>>();
             Pending.Add(source);
             return source.Task;
         }
         return Task.FromResult(Fail
-            ? Result<IReadOnlyList<CurrencySpending>>.Failure(new InvalidOperationException("no"))
-            : Result<IReadOnlyList<CurrencySpending>>.Success(Spending));
+            ? Result<IReadOnlyList<CurrencyFacet>>.Failure(new InvalidOperationException("no"))
+            : Result<IReadOnlyList<CurrencyFacet>>.Success(Spending));
     }
 
-    public static Result<IReadOnlyList<CurrencySpending>> Answer(params CurrencySpending[] spending) =>
-        Result<IReadOnlyList<CurrencySpending>>.Success(spending);
+    public static Result<IReadOnlyList<CurrencyFacet>> Answer(params CurrencyFacet[] spending) =>
+        Result<IReadOnlyList<CurrencyFacet>>.Success(spending);
 }
 
 public class ReportsViewModelTests
 {
-    internal static CurrencySpending Eur() => new()
+    internal static CurrencyFacet Eur() => new()
     {
         CurrencyCode = "EUR",
         Total        = 1500m,
         Rows         =
         [
-            new SpendingRow { Id = Guid.CreateVersion7(), Name = "Cars → Fuel", Amount = 1000m, Share = 2m / 3m },
-            new SpendingRow { Id = null, Name = SpendingRow.NoCategoryName, Amount = 500m, Share = 1m / 3m },
+            new FacetRow { Id = Guid.CreateVersion7(), Name = "Cars → Fuel", Amount = 1000m, Share = 2m / 3m },
+            new FacetRow { Id = null, Name = FacetRow.NoCategoryName, Amount = 500m, Share = 1m / 3m },
         ],
     };
 
-    internal static CurrencySpending Chf() => new()
+    internal static CurrencyFacet Chf() => new()
     {
         CurrencyCode = "CHF",
         Total        = 40m,
-        Rows         = [new SpendingRow { Id = Guid.CreateVersion7(), Name = "Food", Amount = 40m, Share = 1m }],
+        Rows         = [new FacetRow { Id = Guid.CreateVersion7(), Name = "Food", Amount = 40m, Share = 1m }],
     };
 
     private static string Money(decimal amount) => amount.ToString("N2", CultureInfo.CurrentCulture);
@@ -107,10 +114,10 @@ public class ReportsViewModelTests
     [Fact]
     public async Task ASmallShareIsShownAsItIs_NotRoundedUpToAWholePercent()
     {
-        var spending = new CurrencySpending
+        var spending = new CurrencyFacet
         {
             CurrencyCode = "EUR", Total = 1000m,
-            Rows = [new SpendingRow { Name = "Big", Amount = 996m, Share = 0.996m }, new SpendingRow { Name = "Tiny", Amount = 4m, Share = 0.004m }],
+            Rows = [new FacetRow { Name = "Big", Amount = 996m, Share = 0.996m }, new FacetRow { Name = "Tiny", Amount = 4m, Share = 0.004m }],
         };
         var vm = new DrainByCategoryViewModel(new FakeReportAgent { Spending = [spending] });
 
@@ -147,7 +154,7 @@ public class ReportsViewModelTests
         await vm.LoadAsync();
 
         Assert.False(vm.IsEmpty);
-        Assert.Contains(nameof(SpendingReportViewModel.IsEmpty), changed);
+        Assert.Contains(nameof(ReportViewModelBase.IsEmpty), changed);
     }
 
     [Fact]
@@ -203,6 +210,14 @@ public class ReportsViewModelTests
         Assert.Equal(2, vm.Currencies[0].Rows.Count);
     }
 
+    [Fact]
+    public void AnEmptyReportOfSpending_SaysThereAreNoExpensesYet() =>
+        Assert.Equal("No expenses yet.", new DrainByCategoryViewModel(new FakeReportAgent()).EmptyText);
+
+    [Fact]
+    public void TheReportsByCategory_ShareTheBehaviourOfTheCheckbox() =>
+        Assert.IsAssignableFrom<CategoryReportViewModelBase>(new DrainByCategoryViewModel(new FakeReportAgent()));
+
     // ── Group subcategories ─────────────────────────────────────────────────────────────
 
     [Fact]
@@ -235,8 +250,8 @@ public class ReportsViewModelTests
     [Fact]
     public async Task TheRowsFollowTheCheckbox()
     {
-        var plain   = new CurrencySpending { CurrencyCode = "EUR", Total = 10m, Rows = [new SpendingRow { Name = "Cars → Fuel", Amount = 10m, Share = 1m }] };
-        var grouped = new CurrencySpending { CurrencyCode = "EUR", Total = 10m, Rows = [new SpendingRow { Name = "Cars", Amount = 10m, Share = 1m }] };
+        var plain   = new CurrencyFacet { CurrencyCode = "EUR", Total = 10m, Rows = [new FacetRow { Name = "Cars → Fuel", Amount = 10m, Share = 1m }] };
+        var grouped = new CurrencyFacet { CurrencyCode = "EUR", Total = 10m, Rows = [new FacetRow { Name = "Cars", Amount = 10m, Share = 1m }] };
         var agent   = new GroupingFakeAgent(plain, grouped);
         var vm      = new DrainByCategoryViewModel(agent);
         await vm.LoadAsync();
@@ -262,12 +277,14 @@ public class ReportsViewModelTests
         Assert.Single(vm.Currencies);
     }
 
-    private sealed class GroupingFakeAgent(CurrencySpending plain, CurrencySpending grouped) : IReportAgent
+    private sealed class GroupingFakeAgent(CurrencyFacet plain, CurrencyFacet grouped) : IReportAgent
     {
-        public Task<Result<IReadOnlyList<CurrencySpending>>> FetchSpendingByCategoryAsync(bool groupSubcategories) =>
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(bool groupSubcategories) =>
             Task.FromResult(FakeReportAgent.Answer(groupSubcategories ? grouped : plain));
 
-        public Task<Result<IReadOnlyList<CurrencySpending>>> FetchSpendingByCounterpartyAsync() => throw new NotSupportedException();
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(bool groupSubcategories) => throw new NotSupportedException();
+
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync() => throw new NotSupportedException();
     }
 
     [Fact]
@@ -277,8 +294,8 @@ public class ReportsViewModelTests
         var vm    = new DrainByCategoryViewModel(agent);
         var first = vm.LoadAsync();                  // asks for the plain rows
         vm.GroupSubcategories = true;                // asks for the grouped ones
-        var grouped = new CurrencySpending { CurrencyCode = "EUR", Total = 10m, Rows = [new SpendingRow { Name = "Grouped", Amount = 10m, Share = 1m }] };
-        var plain   = new CurrencySpending { CurrencyCode = "EUR", Total = 10m, Rows = [new SpendingRow { Name = "Plain", Amount = 10m, Share = 1m }] };
+        var grouped = new CurrencyFacet { CurrencyCode = "EUR", Total = 10m, Rows = [new FacetRow { Name = "Grouped", Amount = 10m, Share = 1m }] };
+        var plain   = new CurrencyFacet { CurrencyCode = "EUR", Total = 10m, Rows = [new FacetRow { Name = "Plain", Amount = 10m, Share = 1m }] };
 
         agent.Pending[1].SetResult(FakeReportAgent.Answer(grouped));
         await vm.ReloadTask;

@@ -1,13 +1,13 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
-using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Core.Reports;
 using WhereIsMyMoney.Shared.Results;
 
-namespace WhereIsMyMoney.Desktop.ViewModels;
+namespace WhereIsMyMoney.Desktop.ViewModels.Reports;
 
-/// <summary>A row of a report of spending: what was spent on one category or at one counterparty, as the user reads it.</summary>
-public sealed class SpendingRowViewModel(SpendingRow row)
+/// <summary>A row of a tile of a report: one category or counterparty with its amount, as the user reads it.</summary>
+public sealed class ReportTileRowViewModel(FacetRow row)
 {
     public string Name => row.Name;
 
@@ -20,18 +20,18 @@ public sealed class SpendingRowViewModel(SpendingRow row)
     public double Share => (double)row.Share;
 }
 
-/// <summary>The spending in one currency: a card of the report with its total and its rows.</summary>
-public sealed class CurrencySpendingViewModel(CurrencySpending spending)
+/// <summary>A tile of a report: one currency with its total and its rows.</summary>
+public sealed class CurrencyTileViewModel(CurrencyFacet facet)
 {
-    public string CurrencyCode => spending.CurrencyCode;
+    public string CurrencyCode => facet.CurrencyCode;
 
-    public string TotalDisplay => spending.Total.ToString("N2", CultureInfo.CurrentCulture);
+    public string TotalDisplay => facet.Total.ToString("N2", CultureInfo.CurrentCulture);
 
-    public IReadOnlyList<SpendingRowViewModel> Rows { get; } = spending.Rows.Select(r => new SpendingRowViewModel(r)).ToList();
+    public IReadOnlyList<ReportTileRowViewModel> Rows { get; } = facet.Rows.Select(r => new ReportTileRowViewModel(r)).ToList();
 }
 
-/// <summary>What the reports of spending have in common: a card per currency (the currencies are never converted), a load that can fail, an empty state.</summary>
-public abstract partial class SpendingReportViewModel : ViewModelBase
+/// <summary>What the reports have in common: a tile per currency (the currencies are never converted), a load that can fail, an empty state.</summary>
+public abstract partial class ReportViewModelBase : ViewModelBase
 {
     private const string LoadFailedMessage = "Failed to load the report. Please try again.";
 
@@ -40,7 +40,10 @@ public abstract partial class SpendingReportViewModel : ViewModelBase
 
     public abstract string Title { get; }
 
-    public ObservableCollection<CurrencySpendingViewModel> Currencies { get; } = [];
+    /// <summary>What the report says when there is nothing to report ("No expenses yet.").</summary>
+    public abstract string EmptyText { get; }
+
+    public ObservableCollection<CurrencyTileViewModel> Currencies { get; } = [];
 
     /// <summary>Whether the first answer has come: before it nothing is said about an empty report.</summary>
     [ObservableProperty]
@@ -49,11 +52,11 @@ public abstract partial class SpendingReportViewModel : ViewModelBase
     [ObservableProperty]
     public partial string? Error { get; set; }
 
-    /// <summary>There is nothing to report: no expenses yet. The view is told when a load has changed it.</summary>
+    /// <summary>There is nothing to report yet. The view is told when a load has changed it.</summary>
     public bool IsEmpty => IsLoaded && Error is null && Currencies.Count == 0;
 
-    /// <summary>Asks the agent for the spending of this report.</summary>
-    protected abstract Task<Result<IReadOnlyList<CurrencySpending>>> FetchAsync();
+    /// <summary>Asks the agent for the data of this report.</summary>
+    protected abstract Task<Result<IReadOnlyList<CurrencyFacet>>> FetchAsync();
 
     public async Task LoadAsync()
     {
@@ -65,8 +68,8 @@ public abstract partial class SpendingReportViewModel : ViewModelBase
         Currencies.Clear();
         if (result.IsSuccess)
         {
-            foreach (var spending in result.Value!)
-                Currencies.Add(new CurrencySpendingViewModel(spending));
+            foreach (var facet in result.Value!)
+                Currencies.Add(new CurrencyTileViewModel(facet));
             Error = null;
         }
         else

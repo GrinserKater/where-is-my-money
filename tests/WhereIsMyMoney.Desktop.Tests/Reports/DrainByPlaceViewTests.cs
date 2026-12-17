@@ -2,11 +2,12 @@ using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using WhereIsMyMoney.Core.Agents;
+using WhereIsMyMoney.Core.Reports;
 using WhereIsMyMoney.Desktop.ViewModels;
-using WhereIsMyMoney.Desktop.Views;
+using WhereIsMyMoney.Desktop.ViewModels.Reports;
+using WhereIsMyMoney.Desktop.Views.Reports;
 
-namespace WhereIsMyMoney.Desktop.Tests;
+namespace WhereIsMyMoney.Desktop.Tests.Reports;
 
 /// <summary>The report "Drain · By place" as the user sees it (#85).</summary>
 public class DrainByPlaceViewTests
@@ -55,9 +56,9 @@ public class DrainByPlaceViewTests
 
         Assert.Equal(["EUR", "CHF"], s.Texts("currencyCode"));
         Assert.Equal([Money(1500m), Money(40m)], s.Texts("currencyTotal"));
-        Assert.Equal(["Lidl", "No payee", "Migros"], s.Texts("spendingName"));
-        Assert.Equal([Money(1000m), Money(500m), Money(40m)], s.Texts("spendingAmount"));
-        Assert.Equal(3, s.All<ProgressBar>("spendingBar").Count);
+        Assert.Equal(["Lidl", "No payee", "Migros"], s.Texts("tileRowName"));
+        Assert.Equal([Money(1000m), Money(500m), Money(40m)], s.Texts("tileRowAmount"));
+        Assert.Equal(3, s.All<ProgressBar>("tileRowBar").Count);
     });
 
     [Fact]
@@ -78,5 +79,15 @@ public class DrainByPlaceViewTests
         Assert.True(s.Visible("ReportErrorText"));
         Assert.Equal("Failed to load the report. Please try again.", s.Find<TextBlock>("ReportErrorText").Text);
         Assert.False(s.Visible("EmptyReportText"));
+    });
+
+    [Fact]
+    public Task TheBarsOfTheReportOfDrainArePaleRed() => UiTest.Run(async () =>
+    {
+        var s = await ShowAsync();
+
+        var bars = s.All<ProgressBar>("tileRowBar");
+        Assert.NotEmpty(bars);
+        Assert.All(bars, b => Assert.Equal(Avalonia.Media.Color.Parse("#E8808F"), Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(b.Foreground).Color));
     });
 }

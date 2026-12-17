@@ -1,28 +1,28 @@
 using System.Globalization;
-using WhereIsMyMoney.Core.Models;
-using WhereIsMyMoney.Desktop.ViewModels;
+using WhereIsMyMoney.Core.Reports;
+using WhereIsMyMoney.Desktop.ViewModels.Reports;
 
-namespace WhereIsMyMoney.Desktop.Tests;
+namespace WhereIsMyMoney.Desktop.Tests.Reports;
 
 /// <summary>The report "Drain · By place" (#85): the spending at each counterparty, a card per currency.</summary>
 public class DrainByPlaceViewModelTests
 {
-    internal static CurrencySpending Eur() => new()
+    internal static CurrencyFacet Eur() => new()
     {
         CurrencyCode = "EUR",
         Total        = 1500m,
         Rows         =
         [
-            new SpendingRow { Id = Guid.CreateVersion7(), Name = "Lidl", Amount = 1000m, Share = 2m / 3m },
-            new SpendingRow { Id = null, Name = SpendingRow.NoPayeeName, Amount = 500m, Share = 1m / 3m },
+            new FacetRow { Id = Guid.CreateVersion7(), Name = "Lidl", Amount = 1000m, Share = 2m / 3m },
+            new FacetRow { Id = null, Name = FacetRow.NoPayeeName, Amount = 500m, Share = 1m / 3m },
         ],
     };
 
-    internal static CurrencySpending Chf() => new()
+    internal static CurrencyFacet Chf() => new()
     {
         CurrencyCode = "CHF",
         Total        = 40m,
-        Rows         = [new SpendingRow { Id = Guid.CreateVersion7(), Name = "Migros", Amount = 40m, Share = 1m }],
+        Rows         = [new FacetRow { Id = Guid.CreateVersion7(), Name = "Migros", Amount = 40m, Share = 1m }],
     };
 
     private static string Money(decimal amount) => amount.ToString("N2", CultureInfo.CurrentCulture);
@@ -30,6 +30,10 @@ public class DrainByPlaceViewModelTests
     [Fact]
     public void TheReportIsCalledDrainByPlace() =>
         Assert.Equal("Drain · By place", new DrainByPlaceViewModel(new FakeReportAgent()).Title);
+
+    [Fact]
+    public void AnEmptyReportOfSpending_SaysThereAreNoExpensesYet() =>
+        Assert.Equal("No expenses yet.", new DrainByPlaceViewModel(new FakeReportAgent()).EmptyText);
 
     [Fact]
     public async Task LoadingAsksForTheSpendingByCounterparty_NotByCategory()

@@ -4,8 +4,10 @@ using CommunityToolkit.Mvvm.Input;
 using WhereIsMyMoney.Core.Agents;
 using WhereIsMyMoney.Core.Import;
 using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Core.Reports;
 using WhereIsMyMoney.Desktop.Search;
 using WhereIsMyMoney.Desktop.Services;
+using WhereIsMyMoney.Desktop.ViewModels.Reports;
 
 namespace WhereIsMyMoney.Desktop.ViewModels;
 
@@ -50,6 +52,7 @@ public partial class MainViewModel(
     [NotifyCanExecuteChangedFor(nameof(OpenTagsCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenDrainByCategoryCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenDrainByPlaceCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenGainByCategoryCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddTransactionToAccountCommand))]
     [NotifyCanExecuteChangedFor(nameof(ImportTransactionsToAccountCommand))]
     [NotifyCanExecuteChangedFor(nameof(ShowAboutCommand))]
@@ -163,8 +166,12 @@ public partial class MainViewModel(
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
     private Task OpenDrainByPlace() => OpenReport(new DrainByPlaceViewModel(_reportAgent));
 
+    /// <summary>The "Reports | Gain | By category" item of the application menu.</summary>
+    [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
+    private Task OpenGainByCategory() => OpenReport(new GainByCategoryViewModel(_reportAgent));
+
     /// <summary>A report takes the main area; no account is open then.</summary>
-    private async Task OpenReport(SpendingReportViewModel report)
+    private async Task OpenReport(ReportViewModelBase report)
     {
         // The search and the filters of the open account wait for the next one, as they do when another account is opened.
         if (CurrentPage is TransactionListViewModel previous)
@@ -545,7 +552,7 @@ public partial class MainViewModel(
             if (freshRow is not null)
                 await SelectAccount(freshRow);
         }
-        else if (CurrentPage is SpendingReportViewModel report)
+        else if (CurrentPage is ReportViewModelBase report)
         {
             // An import, a deletion of an account or an edit changed what the open report adds up.
             await report.LoadAsync();

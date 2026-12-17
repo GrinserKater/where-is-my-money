@@ -1,12 +1,12 @@
-namespace WhereIsMyMoney.Core.Models;
+namespace WhereIsMyMoney.Core.Reports;
 
-/// <summary>A row of a report of spending: what was spent on one category (or at one counterparty), and its share of all the spending in the currency.</summary>
-public record SpendingRow
+/// <summary>A row of a report: the amount of one category (or counterparty), and its share of the total in the currency.</summary>
+public record FacetRow
 {
     public const string NoCategoryName = "No category";
     public const string NoPayeeName    = "No payee";
 
-    /// <summary>The category (or the counterparty) of the row; null for the spending without one.</summary>
+    /// <summary>The category (or the counterparty) of the row; null for the amounts without one.</summary>
     public Guid?   Id     { get; init; }
     public string  Name   { get; init; } = string.Empty;
     public decimal Amount { get; init; }

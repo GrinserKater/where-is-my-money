@@ -211,24 +211,25 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
     private const string ExpenseType = "Expense";
 
     /// <summary>
-    /// The sums of the expenses, one per category (null: no category) and per currency of the account: the report of spending.
-    /// Only expenses count (not income, transfers or balance adjustments), in the currency of the account, whatever the account is.
+    /// The sums of the transactions of one type (such as "Expense" or "Income"), one per category (null: no category) and per currency
+    /// of the account: the reports by category. Only that type counts (not the others, such as transfers or balance adjustments),
+    /// in the currency of the account, whatever the account is.
     /// </summary>
-    public async Task<Result<IReadOnlyList<ExpenseSum>>> FetchExpenseSumsByCategoryAsync()
+    public async Task<Result<IReadOnlyList<CategorySum>>> FetchSumsByCategoryAsync(string type)
     {
         try
         {
             var sums = await Set.AsNoTracking()
-                .Where(t => t.Type == ExpenseType)
+                .Where(t => t.Type == type)
                 .GroupBy(t => new { t.CategoryId, t.AccountCurrencyCode })
-                .Select(g => new ExpenseSum(g.Key.CategoryId, g.Key.AccountCurrencyCode, g.Sum(t => t.ConvertedAmount)))
+                .Select(g => new CategorySum(g.Key.CategoryId, g.Key.AccountCurrencyCode, g.Sum(t => t.ConvertedAmount)))
                 .ToListAsync();
-            return Result<IReadOnlyList<ExpenseSum>>.Success(sums);
+            return Result<IReadOnlyList<CategorySum>>.Success(sums);
         }
         catch (Exception ex)
         {
-            return Result<IReadOnlyList<ExpenseSum>>.Failure(
-                new PersistenceException("Failed to fetch the sums of the expenses.", ex));
+            return Result<IReadOnlyList<CategorySum>>.Failure(
+                new PersistenceException("Failed to fetch the sums of the transactions.", ex));
         }
     }
 

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using WhereIsMyMoney.Core.Import.DebitAndCredit;
+using WhereIsMyMoney.Core.Reports;
 using WhereIsMyMoney.Persistence.Importers.DebitAndCredit;
 using WhereIsMyMoney.Core.Agents;
 using WhereIsMyMoney.Persistence;

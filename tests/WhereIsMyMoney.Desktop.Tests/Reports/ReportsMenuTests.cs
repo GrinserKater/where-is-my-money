@@ -2,9 +2,10 @@ using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using WhereIsMyMoney.Desktop.ViewModels;
+using WhereIsMyMoney.Desktop.ViewModels.Reports;
 using WhereIsMyMoney.Desktop.Views;
 
-namespace WhereIsMyMoney.Desktop.Tests;
+namespace WhereIsMyMoney.Desktop.Tests.Reports;
 
 /// <summary>The "Reports" item of the application menu, and what opening a report does to the rest of the window (#84, #85).</summary>
 public class ReportsMenuTests
@@ -25,7 +26,7 @@ public class ReportsMenuTests
     // ── The menu ────────────────────────────────────────────────────────────────────────
 
     [Fact]
-    public Task TheApplicationMenu_HasReportsDrainByCategoryAndByPlace_AfterAccountAndEdit() => UiTest.Run(async () =>
+    public Task TheApplicationMenu_HasReportsDrainAndGain_AfterAccountAndEdit() => UiTest.Run(async () =>
     {
         var (vm, db) = await CreateAsync();
         using var _ = db;
@@ -36,13 +37,16 @@ public class ReportsMenuTests
         var menu = NativeMenu.GetMenu(window)!.Items.OfType<NativeMenuItem>().ToList();
 
         Assert.Equal(["Account", "Edit", "Reports"], menu.Select(i => i.Header ?? "").ToArray());
-        var drain = Assert.Single(menu.Single(i => i.Header == "Reports").Menu!.Items.OfType<NativeMenuItem>());
-        Assert.Equal("Drain", drain.Header);
-        Assert.Null(drain.Command);                       // a submenu opens nothing itself
-        var items = drain.Menu!.Items.OfType<NativeMenuItem>().ToList();
-        Assert.Equal(["By category", "By place"], items.Select(i => i.Header ?? "").ToArray());
-        Assert.Same(vm.OpenDrainByCategoryCommand, items[0].Command);
-        Assert.Same(vm.OpenDrainByPlaceCommand,    items[1].Command);
+        var groups = menu.Single(i => i.Header == "Reports").Menu!.Items.OfType<NativeMenuItem>().ToList();
+        Assert.Equal(["Drain", "Gain"], groups.Select(i => i.Header ?? "").ToArray());
+        Assert.All(groups, g => Assert.Null(g.Command));  // a submenu opens nothing itself
+        var drain = groups[0].Menu!.Items.OfType<NativeMenuItem>().ToList();
+        Assert.Equal(["By category", "By place"], drain.Select(i => i.Header ?? "").ToArray());
+        Assert.Same(vm.OpenDrainByCategoryCommand, drain[0].Command);
+        Assert.Same(vm.OpenDrainByPlaceCommand,    drain[1].Command);
+        var gain = Assert.Single(groups[1].Menu!.Items.OfType<NativeMenuItem>());
+        Assert.Equal("By category", gain.Header);
+        Assert.Same(vm.OpenGainByCategoryCommand, gain.Command);
     });
 
     // ── Opening the report ──────────────────────────────────────────────────────────────
@@ -267,5 +271,134 @@ public class ReportsMenuTests
         Assert.IsType<DrainByPlaceViewModel>(vm.CurrentPage);
         await vm.OpenDrainByCategoryCommand.ExecuteAsync(null);
         Assert.IsType<DrainByCategoryViewModel>(vm.CurrentPage);
+    }
+}
+
+public class GainMenuTests
+{
+    private static async Task<(MainViewModel Vm, TestDatabase Db)> CreateAsync()
+    {
+        var db = new TestDatabase();
+        var vm = db.CreateMainViewModel();
+        await vm.LoadAsync();
+        return (vm, db);
+    }
+
+    private static string Money(decimal amount) => amount.ToString("N2", CultureInfo.CurrentCulture);
+
+    [Fact]
+    public async Task OpeningTheReport_ShowsTheIncomeStoredInTheDatabase_NotTheExpenses()
+    {
+        var (vm, db) = await CreateAsync();
+        using var _ = db;
+        var salary = await db.AddCategoryAsync("Salary");
+        var food   = await db.AddCategoryAsync("Food");
+        await db.AddIncomeAsync(categoryId: salary.Id);
+        await db.AddTransactionAsync(categoryId: food.Id);
+
+        await vm.OpenGainByCategoryCommand.ExecuteAsync(null);
+
+        var report = Assert.IsType<GainByCategoryViewModel>(vm.CurrentPage);
+        var eur    = Assert.Single(report.Currencies);
+        Assert.Equal(Money(10m), eur.TotalDisplay);
+        Assert.Equal(["Salary"], eur.Rows.Select(r => r.Name).ToArray());
+    }
+
+    [Fact]
+    public async Task TheReportOfDrain_DoesNotShowTheIncome()
+    {
+        var (vm, db) = await CreateAsync();
+        using var _ = db;
+        await db.AddIncomeAsync();
+
+        await vm.OpenDrainByCategoryCommand.ExecuteAsync(null);
+
+        Assert.True(((DrainByCategoryViewModel)vm.CurrentPage!).IsEmpty);
+    }
+
+    [Fact]
+    public async Task OpeningTheReport_OpensNoAccount_AndTheSearchOfTheListSurvives()
+    {
+        var (vm, db) = await CreateAsync();
+        using var _ = db;
+        var row = vm.Groups.SelectMany(g => g.Accounts).Single(r => r.Id == db.AccountId);
+        await vm.SelectAccountCommand.ExecuteAsync(row);
+        ((TransactionListViewModel)vm.CurrentPage!).SearchText = "dinner";
+
+        await vm.OpenGainByCategoryCommand.ExecuteAsync(null);
+
+        Assert.Null(vm.SelectedAccount);
+        Assert.False(row.IsSelected);
+        var second = vm.Groups.SelectMany(g => g.Accounts).Single(r => r.Id == db.SecondAccountId);
+        await vm.SelectAccountCommand.ExecuteAsync(second);
+        Assert.Equal("dinner", ((TransactionListViewModel)vm.CurrentPage!).SearchText);
+    }
+
+    [Fact]
+    public async Task TheReportCannotBeOpened_WhileADialogIsOpen_AndTheMenuItemIsToldWhenItChanges()
+    {
+        var (vm, db) = await CreateAsync();
+        using var _ = db;
+        var told = 0;
+        vm.OpenGainByCategoryCommand.CanExecuteChanged += (_, _) => told++;
+        Assert.True(vm.OpenGainByCategoryCommand.CanExecute(null));
+
+        vm.ActiveOverlay = new AboutViewModel(() => { });
+        Assert.False(vm.OpenGainByCategoryCommand.CanExecute(null));
+        var afterOpening = told;
+        Assert.True(afterOpening > 0);
+
+        vm.ActiveOverlay = null;
+        Assert.True(vm.OpenGainByCategoryCommand.CanExecute(null));
+        Assert.True(told > afterOpening);
+    }
+
+    [Fact]
+    public async Task TheOpenReport_IsReloaded_WhenTheAccountsAreReloaded()
+    {
+        var (vm, db) = await CreateAsync();
+        using var _ = db;
+        await vm.OpenGainByCategoryCommand.ExecuteAsync(null);
+        var report = (GainByCategoryViewModel)vm.CurrentPage!;
+        Assert.True(report.IsEmpty);
+
+        await db.AddIncomeAsync();
+        await vm.LoadAsync();
+
+        Assert.Same(report, vm.CurrentPage);
+        Assert.Equal(Money(10m), report.Currencies[0].TotalDisplay);
+    }
+
+    [Fact]
+    public async Task TheReport_IsGroupedAsTheCheckboxSays()
+    {
+        var (vm, db) = await CreateAsync();
+        using var _ = db;
+        var work = await db.AddCategoryAsync("Work");
+        var bonus = await db.AddCategoryAsync("Bonus", work.Id);
+        await db.AddIncomeAsync(categoryId: bonus.Id);
+        await vm.OpenGainByCategoryCommand.ExecuteAsync(null);
+        var report = (GainByCategoryViewModel)vm.CurrentPage!;
+        Assert.Equal(["Work → Bonus"], report.Currencies[0].Rows.Select(r => r.Name).ToArray());
+
+        report.GroupSubcategories = true;
+        await report.ReloadTask;
+
+        Assert.Equal(["Work"], report.Currencies[0].Rows.Select(r => r.Name).ToArray());
+    }
+
+    [Fact]
+    public async Task OpeningOneReportAfterTheOther_ReplacesIt()
+    {
+        var (vm, db) = await CreateAsync();
+        using var _ = db;
+
+        await vm.OpenDrainByCategoryCommand.ExecuteAsync(null);
+        await vm.OpenGainByCategoryCommand.ExecuteAsync(null);
+        Assert.IsType<GainByCategoryViewModel>(vm.CurrentPage);
+        await vm.OpenDrainByPlaceCommand.ExecuteAsync(null);
+        Assert.IsType<DrainByPlaceViewModel>(vm.CurrentPage);
+        await vm.OpenGainByCategoryCommand.ExecuteAsync(null);
+        Assert.IsType<GainByCategoryViewModel>(vm.CurrentPage);
     }
 }

@@ -1,65 +1,77 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels.Reports"
+             xmlns:views="using:WhereIsMyMoney.Desktop.Views.Reports"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
-             x:Class="WhereIsMyMoney.Desktop.Views.SpendingCardsView"
-             x:DataType="vm:SpendingReportViewModel">
+             x:Class="WhereIsMyMoney.Desktop.Views.Reports.ReportTilesView"
+             x:DataType="vm:ReportViewModelBase">
+
+    <UserControl.Styles>
+        <Style Selector="views|ReportTilesView.drain ProgressBar.tileRowBar">
+            <Setter Property="Foreground" Value="#E8808F"/>
+        </Style>
+        <Style Selector="views|ReportTilesView.gain ProgressBar.tileRowBar">
+            <Setter Property="Foreground" Value="#6FCF97"/>
+        </Style>
+    </UserControl.Styles>
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="28,20,28,28" Spacing="16">
+        <StackPanel x:Name="TilesPanel" Margin="28,20,28,28" Spacing="16">
 
             <TextBlock x:Name="ReportErrorText" Text="{Binding Error}"
                        IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                        FontSize="13" Foreground="#EF5350"/>
 
-            <TextBlock x:Name="EmptyReportText" Text="No expenses yet."
+            <TextBlock x:Name="EmptyReportText" Text="{Binding EmptyText}"
                        IsVisible="{Binding IsEmpty}"
                        FontSize="14" Foreground="#5A5A6E"/>
 
             <ItemsControl x:Name="CurrenciesList" ItemsSource="{Binding Currencies}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <StackPanel Spacing="16"/>
+                        <WrapPanel ItemSpacing="16" LineSpacing="16"/>
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type vm:CurrencySpendingViewModel}">
-                        <Border Classes="currencyCard" Background="#1C1C28" CornerRadius="12"
-                                BorderBrush="#252530" BorderThickness="1" Padding="20,16,20,18">
-                            <StackPanel Spacing="14">
+                    <DataTemplate DataType="{x:Type vm:CurrencyTileViewModel}">
+                        <Border Classes="currencyTile" Background="#1C1C28" CornerRadius="12"
+                                BorderBrush="#252530" BorderThickness="1" Padding="16,14,16,16"
+                                Width="{Binding TileWidth, RelativeSource={RelativeSource AncestorType=views:ReportTilesView}}"
+                                VerticalAlignment="Top">
+                            <StackPanel Spacing="12">
                                 <Grid ColumnDefinitions="Auto,*">
                                     <TextBlock Classes="currencyCode" Text="{Binding CurrencyCode}"
-                                               FontSize="13" FontWeight="Bold" Foreground="#7A7A90" LetterSpacing="0.8"
+                                               FontSize="12" FontWeight="Medium" Foreground="#7A7A90" LetterSpacing="0.8"
                                                VerticalAlignment="Center"/>
                                     <TextBlock Grid.Column="1" Classes="currencyTotal" Text="{Binding TotalDisplay}"
-                                               FontSize="22" FontWeight="Bold" Foreground="#F0F0F5" LetterSpacing="-0.4"
+                                               FontSize="18" FontWeight="Medium" Foreground="#F0F0F5" LetterSpacing="-0.3"
                                                HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                 </Grid>
                                 <ItemsControl ItemsSource="{Binding Rows}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
-                                            <StackPanel Spacing="12"/>
+                                            <StackPanel Spacing="10"/>
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
-                                        <DataTemplate DataType="{x:Type vm:SpendingRowViewModel}">
-                                            <StackPanel Classes="spendingRow" Spacing="5">
+                                        <DataTemplate DataType="{x:Type vm:ReportTileRowViewModel}">
+                                            <StackPanel Classes="tileRow" Spacing="4">
                                                 <Grid ColumnDefinitions="*,Auto,64">
-                                                    <TextBlock Classes="spendingName" Text="{Binding Name}"
-                                                               FontSize="14" Foreground="#F0F0F5"
+                                                    <TextBlock Classes="tileRowName" Text="{Binding Name}"
+                                                               FontSize="13" Foreground="#F0F0F5"
                                                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                                                    <TextBlock Grid.Column="1" Classes="spendingAmount" Text="{Binding AmountDisplay}"
-                                                               FontSize="14" FontWeight="SemiBold" Foreground="#F0F0F5"
+                                                    <TextBlock Grid.Column="1" Classes="tileRowAmount" Text="{Binding AmountDisplay}"
+                                                               FontSize="13" FontWeight="SemiBold" Foreground="#F0F0F5"
                                                                VerticalAlignment="Center"/>
-                                                    <TextBlock Grid.Column="2" Classes="spendingPercent" Text="{Binding PercentDisplay}"
-                                                               FontSize="13" Foreground="#7A7A90"
+                                                    <TextBlock Grid.Column="2" Classes="tileRowPercent" Text="{Binding PercentDisplay}"
+                                                               FontSize="12" Foreground="#7A7A90"
                                                                HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                                 </Grid>
-                                                <ProgressBar Classes="spendingBar" Minimum="0" Maximum="1" Value="{Binding Share}"
+                                                <ProgressBar Classes="tileRowBar" Minimum="0" Maximum="1" Value="{Binding Share}"
                                                              Height="6" CornerRadius="3"
-                                                             Background="#30303E" Foreground="#7C6AF7"/>
+                                                             Background="#30303E"/>
                                             </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>

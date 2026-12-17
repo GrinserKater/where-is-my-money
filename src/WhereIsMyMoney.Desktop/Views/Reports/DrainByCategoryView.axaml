@@ -1,11 +1,11 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
-             xmlns:views="using:WhereIsMyMoney.Desktop.Views"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels.Reports"
+             xmlns:views="using:WhereIsMyMoney.Desktop.Views.Reports"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="700"
-             x:Class="WhereIsMyMoney.Desktop.Views.DrainByCategoryView"
+             x:Class="WhereIsMyMoney.Desktop.Views.Reports.DrainByCategoryView"
              x:DataType="vm:DrainByCategoryViewModel"
              Background="#141417">
 
@@ -26,7 +26,7 @@
             </Grid>
         </Border>
 
-        <views:SpendingCardsView Grid.Row="1"/>
+        <views:ReportTilesView Grid.Row="1" Classes="drain"/>
     </Grid>
 
 </UserControl>

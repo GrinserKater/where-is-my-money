@@ -1,14 +1,13 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using WhereIsMyMoney.Core.Agents;
-using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Core.Reports;
 using WhereIsMyMoney.Persistence;
 using WhereIsMyMoney.Persistence.Entities;
 using WhereIsMyMoney.Persistence.Repositories;
 
-namespace WhereIsMyMoney.Core.Tests;
+namespace WhereIsMyMoney.Core.Tests.Reports;
 
-/// <summary>The reports of spending by category (#84) and by counterparty (#85): rows per currency of the account, never converted, largest first.</summary>
+/// <summary>The reports of drain by category (#84) and by counterparty (#85) and of gain by category (#93): rows per currency of the account, never converted, largest first.</summary>
 public class ReportAgentTests : IDisposable
 {
     private readonly SqliteConnection _connection;
@@ -100,16 +99,16 @@ public class ReportAgentTests : IDisposable
         _context.ChangeTracker.Clear();
     }
 
-    private async Task<IReadOnlyList<CurrencySpending>> Report(bool group = false)
+    private async Task<IReadOnlyList<CurrencyFacet>> Report(bool group = false)
     {
-        var result = await _agent.FetchSpendingByCategoryAsync(group);
+        var result = await _agent.FetchDrainByCategoryAsync(group);
         Assert.True(result.IsSuccess, result.Error?.Message);
         return result.Value!;
     }
 
-    private async Task<CurrencySpending> Eur(bool group = false) => (await Report(group)).Single(c => c.CurrencyCode == "EUR");
+    private async Task<CurrencyFacet> Eur(bool group = false) => (await Report(group)).Single(c => c.CurrencyCode == "EUR");
 
-    private static string[] Names(CurrencySpending spending) => spending.Rows.Select(r => r.Name).ToArray();
+    private static string[] Names(CurrencyFacet spending) => spending.Rows.Select(r => r.Name).ToArray();
 
     // ── what the report holds ────────────────────────────────────────────────────────────
 
@@ -334,7 +333,7 @@ public class ReportAgentTests : IDisposable
     {
         _connection.Dispose();
 
-        var result = await _agent.FetchSpendingByCategoryAsync(false);
+        var result = await _agent.FetchDrainByCategoryAsync(false);
 
         Assert.False(result.IsSuccess);
     }
@@ -364,21 +363,21 @@ public class ReportAgentTests : IDisposable
         Spend(_eur, "EUR", 10m, _food);
 
         var result = await AgentWithABrokenRepository(brokenTransactions: transactionsFail, brokenCategories: !transactionsFail)
-            .FetchSpendingByCategoryAsync(false);
+            .FetchDrainByCategoryAsync(false);
 
         Assert.False(result.IsSuccess);
     }
 
     // ── by counterparty (#85) ────────────────────────────────────────────────────────────
 
-    private async Task<IReadOnlyList<CurrencySpending>> PlaceReport()
+    private async Task<IReadOnlyList<CurrencyFacet>> PlaceReport()
     {
-        var result = await _agent.FetchSpendingByCounterpartyAsync();
+        var result = await _agent.FetchDrainByCounterpartyAsync();
         Assert.True(result.IsSuccess, result.Error?.Message);
         return result.Value!;
     }
 
-    private async Task<CurrencySpending> PlaceEur() => (await PlaceReport()).Single(c => c.CurrencyCode == "EUR");
+    private async Task<CurrencyFacet> PlaceEur() => (await PlaceReport()).Single(c => c.CurrencyCode == "EUR");
 
     [Fact]
     public async Task ByPlace_ThereIsNothingToReport_WithoutExpenses()
@@ -545,7 +544,7 @@ public class ReportAgentTests : IDisposable
         Spend(_eur, "EUR", 10m, counterparty: _lidl);
 
         var result = await AgentWithABrokenRepository(brokenTransactions: transactionsFail, brokenCounterparties: !transactionsFail)
-            .FetchSpendingByCounterpartyAsync();
+            .FetchDrainByCounterpartyAsync();
 
         Assert.False(result.IsSuccess);
     }
@@ -555,7 +554,7 @@ public class ReportAgentTests : IDisposable
     {
         _connection.Dispose();
 
-        var result = await _agent.FetchSpendingByCounterpartyAsync();
+        var result = await _agent.FetchDrainByCounterpartyAsync();
 
         Assert.False(result.IsSuccess);
     }
@@ -565,7 +564,155 @@ public class ReportAgentTests : IDisposable
     {
         Spend(_eur, "EUR", 10m, _food);
 
-        var result = await AgentWithABrokenRepository(brokenCounterparties: true).FetchSpendingByCategoryAsync(false);
+        var result = await AgentWithABrokenRepository(brokenCounterparties: true).FetchDrainByCategoryAsync(false);
+
+        Assert.True(result.IsSuccess);
+    }
+
+    // ── gain by category (#93) ───────────────────────────────────────────────────────────
+
+    private async Task<IReadOnlyList<CurrencyFacet>> GainReport(bool group = false)
+    {
+        var result = await _agent.FetchGainByCategoryAsync(group);
+        Assert.True(result.IsSuccess, result.Error?.Message);
+        return result.Value!;
+    }
+
+    private async Task<CurrencyFacet> GainEur(bool group = false) => (await GainReport(group)).Single(c => c.CurrencyCode == "EUR");
+
+    [Fact]
+    public async Task Gain_ThereIsNothingToReport_WithoutIncome()
+    {
+        Spend(_eur, "EUR", 500m, _food);
+
+        Assert.Empty(await GainReport());
+    }
+
+    [Fact]
+    public async Task Gain_TheRowsAreTheCategoriesWithTheirTotals_LargestFirst()
+    {
+        Spend(_eur, "EUR", 10m, _food, type: "Income");
+        Spend(_eur, "EUR", 30m, _cars, type: "Income");
+        Spend(_eur, "EUR", 20m, _food, type: "Income");
+
+        var eur = await GainEur();
+
+        Assert.Equal(["Cars", "Food"], Names(eur));
+        Assert.Equal([30m, 30m], eur.Rows.Select(r => r.Amount).ToArray());
+        Assert.Equal(60m, eur.Total);
+    }
+
+    [Fact]
+    public async Task Gain_EachRowHasItsExactShareOfTheTotal()
+    {
+        Spend(_eur, "EUR", 1m, _food, type: "Income");
+        Spend(_eur, "EUR", 1m, _cars, type: "Income");
+        Spend(_eur, "EUR", 2m, _a,    type: "Income");
+
+        var eur = await GainEur();
+
+        Assert.Equal([0.5m, 0.25m, 0.25m], eur.Rows.Select(r => r.Share).ToArray());
+    }
+
+    [Fact]
+    public async Task Gain_OnlyIncomeCounts()
+    {
+        Spend(_eur, "EUR", 10m,  _food, type: "Income");
+        Spend(_eur, "EUR", 999m, _food);
+        Spend(_eur, "EUR", 888m, _food, type: "Transfer");
+        Spend(_eur, "EUR", 777m, _food, type: "BalanceAdjustment");
+
+        var eur = await GainEur();
+
+        Assert.Equal(10m, eur.Total);
+        Assert.Equal(10m, Assert.Single(eur.Rows).Amount);
+    }
+
+    [Fact]
+    public async Task Gain_IncomeWithoutACategoryIsOneRowCalledNoCategory()
+    {
+        Spend(_eur, "EUR", 5m, type: "Income");
+        Spend(_eur, "EUR", 7m, type: "Income");
+        Spend(_eur, "EUR", 1m, _food, type: "Income");
+
+        var eur = await GainEur();
+
+        var none = Assert.Single(eur.Rows, r => r.Id is null);
+        Assert.Equal("No category", none.Name);
+        Assert.Equal(12m, none.Amount);
+        Assert.Equal(["No category", "Food"], Names(eur));
+    }
+
+    [Fact]
+    public async Task Gain_WithoutGrouping_ASubcategoryIsItsOwnRowNamedWithItsWholePath()
+    {
+        Spend(_eur, "EUR", 100m, _cars, type: "Income");
+        Spend(_eur, "EUR", 30m,  _fuel, type: "Income");
+        Spend(_eur, "EUR", 1m,   _c,    type: "Income");
+
+        var eur = await GainEur(group: false);
+
+        Assert.Equal(["Cars", "Cars → Fuel", "A → B → C"], Names(eur));
+        Assert.Equal(131m, eur.Total);
+    }
+
+    [Fact]
+    public async Task Gain_WithGrouping_ASubcategoryCountsInItsParentAtAnyDepth()
+    {
+        Spend(_eur, "EUR", 100m, _cars, type: "Income");
+        Spend(_eur, "EUR", 30m,  _fuel, type: "Income");
+        Spend(_eur, "EUR", 1m,   _c,    type: "Income");
+        Spend(_eur, "EUR", 4m,   _food, type: "Income");
+
+        var eur = await GainEur(group: true);
+
+        Assert.Equal(["Cars", "Food", "A"], Names(eur));
+        Assert.Equal([130m, 4m, 1m], eur.Rows.Select(r => r.Amount).ToArray());
+        Assert.Equal(135m, eur.Total);
+    }
+
+    [Fact]
+    public async Task Gain_EachCurrencyHasItsOwnListAndTotal_LargestTotalFirst_WithoutConversion()
+    {
+        Spend(_eur, "EUR", 10m, _food, type: "Income");
+        Spend(_chf, "CHF", 50m, _food, type: "Income");
+        Spend(_pln, "PLN", 50m, _cars, type: "Income");
+
+        var report = await GainReport();
+
+        Assert.Equal(["CHF", "PLN", "EUR"], report.Select(c => c.CurrencyCode).ToArray());
+        Assert.Equal([50m, 50m, 10m], report.Select(c => c.Total).ToArray());
+    }
+
+    [Fact]
+    public async Task Gain_ReturnsAFailure_WhenTheDatabaseFails()
+    {
+        _connection.Dispose();
+
+        var result = await _agent.FetchGainByCategoryAsync(false);
+
+        Assert.False(result.IsSuccess);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Gain_ReturnsAFailure_WhenEitherReadFails(bool transactionsFail)
+    {
+        Spend(_eur, "EUR", 10m, _food, type: "Income");
+
+        var result = await AgentWithABrokenRepository(brokenTransactions: transactionsFail, brokenCategories: !transactionsFail)
+            .FetchGainByCategoryAsync(false);
+
+        Assert.False(result.IsSuccess);
+    }
+
+    [Fact]
+    public async Task Gain_DoesNotReadTheCounterparties()
+    {
+        Spend(_eur, "EUR", 10m, _food, type: "Income");
+
+        var result = await AgentWithABrokenRepository(brokenCounterparties: true).FetchGainByCategoryAsync(false);
 
         Assert.True(result.IsSuccess);
     }
