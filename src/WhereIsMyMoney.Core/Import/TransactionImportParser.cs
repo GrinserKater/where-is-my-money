@@ -32,7 +32,7 @@ public static class TransactionImportParser
     {
         json = json?.TrimStart('\uFEFF');
         if (string.IsNullOrWhiteSpace(json))
-            return ParsedImportFile.Failed("The file is empty.");
+            return ParsedImportFile.Failed("The text is empty.");
 
         JsonDocument document;
         try
@@ -44,16 +44,16 @@ public static class TransactionImportParser
             var where = ex.LineNumber is { } line
                 ? $" (line {line + 1}, position {(ex.BytePositionInLine ?? 0) + 1})"
                 : string.Empty;
-            return ParsedImportFile.Failed($"The file is not valid JSON{where}.");
+            return ParsedImportFile.Failed($"The text is not valid JSON{where}.");
         }
 
         using (document)
         {
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Array)
-                return ParsedImportFile.Failed("The file must contain an array of transactions.");
+                return ParsedImportFile.Failed("The JSON must contain an array of transactions.");
             if (root.GetArrayLength() == 0)
-                return ParsedImportFile.Failed("The file contains no transactions.");
+                return ParsedImportFile.Failed("The JSON contains no transactions.");
 
             var rows = new List<ImportRow>();
             var number = 0;

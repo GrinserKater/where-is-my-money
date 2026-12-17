@@ -91,7 +91,7 @@ public class TransactionImportAgentTests : IDisposable
         var result = await _agent.PrepareAsync(Guid.CreateVersion7(), "{ not json");
 
         Assert.True(result.IsSuccess);
-        Assert.StartsWith("The file is not valid JSON", result.Value!.FileError);
+        Assert.StartsWith("The text is not valid JSON", result.Value!.FileError);
         Assert.True(result.Value.HasErrors);
     }
 

@@ -87,7 +87,7 @@ public class TransactionImportPlannerTests
     {
         var plan = TransactionImportPlanner.Plan(TransactionImportParser.Parse(""), Ctx());
 
-        Assert.Equal("The file is empty.", plan.FileError);
+        Assert.Equal("The text is empty.", plan.FileError);
         Assert.True(plan.HasErrors);
         Assert.Empty(plan.Transactions);
     }
