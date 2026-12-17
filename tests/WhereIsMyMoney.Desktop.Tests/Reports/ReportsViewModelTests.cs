@@ -20,6 +20,8 @@ internal sealed class FakeReportAgent : IReportAgent
 
     public int CounterpartyCalls { get; private set; }
 
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(bool groupSubcategories) => throw new NotSupportedException();
+
     public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync()
     {
         CounterpartyCalls++;
@@ -265,6 +267,8 @@ public class ReportsViewModelTests
     {
         public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(bool groupSubcategories) =>
             Task.FromResult(FakeReportAgent.Answer(groupSubcategories ? grouped : plain));
+
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(bool groupSubcategories) => throw new NotSupportedException();
 
         public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync() => throw new NotSupportedException();
     }

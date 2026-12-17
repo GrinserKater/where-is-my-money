@@ -10,9 +10,16 @@ public class ReportAgent(
 {
     private const string PathSeparator = " → ";
 
-    public async Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(bool groupSubcategories)
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(bool groupSubcategories)
+        => FetchByCategoryAsync(TransactionType.Expense, groupSubcategories);
+
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(bool groupSubcategories)
+        => FetchByCategoryAsync(TransactionType.Income, groupSubcategories);
+
+    /// <summary>The report by category of the transactions of one type.</summary>
+    private async Task<Result<IReadOnlyList<CurrencyFacet>>> FetchByCategoryAsync(TransactionType type, bool groupSubcategories)
     {
-        var sums = await transactions.FetchExpenseSumsByCategoryAsync();
+        var sums = await transactions.FetchSumsByCategoryAsync(type.ToString());
         if (!sums.IsSuccess)
             return Result<IReadOnlyList<CurrencyFacet>>.Failure(sums.Error!);
 

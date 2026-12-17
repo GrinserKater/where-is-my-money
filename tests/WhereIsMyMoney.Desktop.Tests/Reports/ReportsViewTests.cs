@@ -160,6 +160,9 @@ public class ReportsViewTests
             return Task.FromResult(FakeReportAgent.Answer(groupSubcategories ? grouped : plain));
         }
 
+        public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(bool groupSubcategories) =>
+            throw new NotSupportedException();
+
         public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync() =>
             throw new NotSupportedException();
     }
