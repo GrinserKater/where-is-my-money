@@ -58,6 +58,14 @@
                                 </NativeMenu>
                             </NativeMenuItem.Menu>
                         </NativeMenuItem>
+                        <NativeMenuItem Header="Gain">
+                            <NativeMenuItem.Menu>
+                                <NativeMenu>
+                                    <NativeMenuItem Header="By category"
+                                                    Command="{Binding OpenGainByCategoryCommand}"/>
+                                </NativeMenu>
+                            </NativeMenuItem.Menu>
+                        </NativeMenuItem>
                     </NativeMenu>
                 </NativeMenuItem.Menu>
             </NativeMenuItem>

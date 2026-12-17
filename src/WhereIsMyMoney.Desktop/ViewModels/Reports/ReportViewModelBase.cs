@@ -40,6 +40,9 @@ public abstract partial class ReportViewModelBase : ViewModelBase
 
     public abstract string Title { get; }
 
+    /// <summary>What the report says when there is nothing to report ("No expenses yet.").</summary>
+    public abstract string EmptyText { get; }
+
     public ObservableCollection<CurrencyTileViewModel> Currencies { get; } = [];
 
     /// <summary>Whether the first answer has come: before it nothing is said about an empty report.</summary>
@@ -49,7 +52,7 @@ public abstract partial class ReportViewModelBase : ViewModelBase
     [ObservableProperty]
     public partial string? Error { get; set; }
 
-    /// <summary>There is nothing to report: no expenses yet. The view is told when a load has changed it.</summary>
+    /// <summary>There is nothing to report yet. The view is told when a load has changed it.</summary>
     public bool IsEmpty => IsLoaded && Error is null && Currencies.Count == 0;
 
     /// <summary>Asks the agent for the data of this report.</summary>

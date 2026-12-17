@@ -8,6 +8,8 @@ public class DrainByPlaceViewModel(IReportAgent reportAgent) : ReportViewModelBa
 {
     public override string Title => "Drain · By place";
 
+    public override string EmptyText => "No expenses yet.";
+
     protected override Task<Result<IReadOnlyList<CurrencyFacet>>> FetchAsync() =>
         reportAgent.FetchDrainByCounterpartyAsync();
 }

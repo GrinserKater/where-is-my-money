@@ -14,7 +14,7 @@
                        IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                        FontSize="13" Foreground="#EF5350"/>
 
-            <TextBlock x:Name="EmptyReportText" Text="No expenses yet."
+            <TextBlock x:Name="EmptyReportText" Text="{Binding EmptyText}"
                        IsVisible="{Binding IsEmpty}"
                        FontSize="14" Foreground="#5A5A6E"/>
 
@@ -26,7 +26,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type vm:CurrencyTileViewModel}">
-                        <Border Classes="currencyCard" Background="#1C1C28" CornerRadius="12"
+                        <Border Classes="currencyTile" Background="#1C1C28" CornerRadius="12"
                                 BorderBrush="#252530" BorderThickness="1" Padding="20,16,20,18">
                             <StackPanel Spacing="14">
                                 <Grid ColumnDefinitions="Auto,*">
@@ -45,19 +45,19 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="{x:Type vm:ReportTileRowViewModel}">
-                                            <StackPanel Classes="spendingRow" Spacing="5">
+                                            <StackPanel Classes="tileRow" Spacing="5">
                                                 <Grid ColumnDefinitions="*,Auto,64">
-                                                    <TextBlock Classes="spendingName" Text="{Binding Name}"
+                                                    <TextBlock Classes="tileRowName" Text="{Binding Name}"
                                                                FontSize="14" Foreground="#F0F0F5"
                                                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                                                    <TextBlock Grid.Column="1" Classes="spendingAmount" Text="{Binding AmountDisplay}"
+                                                    <TextBlock Grid.Column="1" Classes="tileRowAmount" Text="{Binding AmountDisplay}"
                                                                FontSize="14" FontWeight="SemiBold" Foreground="#F0F0F5"
                                                                VerticalAlignment="Center"/>
-                                                    <TextBlock Grid.Column="2" Classes="spendingPercent" Text="{Binding PercentDisplay}"
+                                                    <TextBlock Grid.Column="2" Classes="tileRowPercent" Text="{Binding PercentDisplay}"
                                                                FontSize="13" Foreground="#7A7A90"
                                                                HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                                 </Grid>
-                                                <ProgressBar Classes="spendingBar" Minimum="0" Maximum="1" Value="{Binding Share}"
+                                                <ProgressBar Classes="tileRowBar" Minimum="0" Maximum="1" Value="{Binding Share}"
                                                              Height="6" CornerRadius="3"
                                                              Background="#30303E" Foreground="#7C6AF7"/>
                                             </StackPanel>

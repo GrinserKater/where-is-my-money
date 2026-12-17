@@ -59,7 +59,7 @@ public class ReportsViewTests
 
         Assert.Equal(["EUR", "CHF"], s.Texts("currencyCode"));
         Assert.Equal([Money(1500m), Money(40m)], s.Texts("currencyTotal"));
-        Assert.Equal(2, s.All<Border>("currencyCard").Count);
+        Assert.Equal(2, s.All<Border>("currencyTile").Count);
     });
 
     [Fact]
@@ -67,11 +67,11 @@ public class ReportsViewTests
     {
         var s = await ShowAsync();
 
-        Assert.Equal(["Cars → Fuel", "No category", "Food"], s.Texts("spendingName"));
-        Assert.Equal([Money(1000m), Money(500m), Money(40m)], s.Texts("spendingAmount"));
+        Assert.Equal(["Cars → Fuel", "No category", "Food"], s.Texts("tileRowName"));
+        Assert.Equal([Money(1000m), Money(500m), Money(40m)], s.Texts("tileRowAmount"));
         var separator = CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator;
-        Assert.Equal([$"66{separator}7%", $"33{separator}3%", $"100{separator}0%"], s.Texts("spendingPercent"));
-        var bars = s.All<ProgressBar>("spendingBar");
+        Assert.Equal([$"66{separator}7%", $"33{separator}3%", $"100{separator}0%"], s.Texts("tileRowPercent"));
+        var bars = s.All<ProgressBar>("tileRowBar");
         Assert.Equal(3, bars.Count);
         Assert.All(bars, b => Assert.Equal((0d, 1d), (b.Minimum, b.Maximum)));
         Assert.Equal(2d / 3d, bars[0].Value, 10);
@@ -86,7 +86,7 @@ public class ReportsViewTests
 
         Assert.True(s.Visible("EmptyReportText"));
         Assert.Equal("No expenses yet.", s.Find<TextBlock>("EmptyReportText").Text);
-        Assert.Empty(s.All<Border>("currencyCard"));
+        Assert.Empty(s.All<Border>("currencyTile"));
     });
 
     [Fact]
@@ -101,7 +101,7 @@ public class ReportsViewTests
         Dispatcher.UIThread.RunJobs();
 
         Assert.False(s.Visible("EmptyReportText"));
-        Assert.Equal(2, s.Texts("spendingName").Length);
+        Assert.Equal(2, s.Texts("tileRowName").Length);
     });
 
     [Fact]
@@ -140,13 +140,13 @@ public class ReportsViewTests
         var grouped = new CurrencyFacet { CurrencyCode = "EUR", Total = 10m, Rows = [new FacetRow { Name = "Cars", Amount = 10m, Share = 1m }] };
         var agent = new GroupingAgent(plain, grouped);
         var s = await ShowAsync(agent);
-        Assert.Equal(["Cars → Fuel"], s.Texts("spendingName"));
+        Assert.Equal(["Cars → Fuel"], s.Texts("tileRowName"));
 
         s.Find<CheckBox>("GroupSubcategoriesBox").IsChecked = true;
         await s.Vm.ReloadTask;
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal(["Cars"], s.Texts("spendingName"));
+        Assert.Equal(["Cars"], s.Texts("tileRowName"));
         Assert.Equal([false, true], agent.Calls);
     });
 

@@ -98,14 +98,21 @@ internal sealed class TestDatabase : IDisposable
         return item;
     }
 
-    public async Task AddTransactionAsync(Guid? counterpartyId = null, Guid? categoryId = null, params Guid[] tagIds)
+    public Task AddTransactionAsync(Guid? counterpartyId = null, Guid? categoryId = null, params Guid[] tagIds) =>
+        AddAsync(TransactionType.Expense, counterpartyId, categoryId, tagIds);
+
+    /// <summary>An income of 10 EUR on the first account.</summary>
+    public Task AddIncomeAsync(Guid? counterpartyId = null, Guid? categoryId = null) =>
+        AddAsync(TransactionType.Income, counterpartyId, categoryId, []);
+
+    private async Task AddAsync(TransactionType type, Guid? counterpartyId, Guid? categoryId, Guid[] tagIds)
     {
         var date = DateTimeOffset.UtcNow;
         var result = await Transactions.AddAsync(new Transaction
         {
             Id                  = Guid.CreateVersion7(),
             AccountId           = AccountId,
-            Type                = TransactionType.Expense,
+            Type                = type,
             Amount              = 10m,
             ConvertedAmount     = 10m,
             Currency            = new Currency { Code = "EUR", Name = "Euro" },
@@ -115,7 +122,7 @@ internal sealed class TestDatabase : IDisposable
             CategoryId          = categoryId,
             TagIds              = tagIds,
             TransactionDate     = date,
-            IsDebit             = true,
+            IsDebit             = type == TransactionType.Expense,
             CreatedAt           = date,
             UpdatedAt           = date,
         });

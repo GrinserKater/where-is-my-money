@@ -20,7 +20,13 @@ internal sealed class FakeReportAgent : IReportAgent
 
     public int CounterpartyCalls { get; private set; }
 
-    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(bool groupSubcategories) => throw new NotSupportedException();
+    public List<bool> GainCalls { get; } = [];
+
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(bool groupSubcategories)
+    {
+        GainCalls.Add(groupSubcategories);
+        return Next();
+    }
 
     public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync()
     {
@@ -203,6 +209,14 @@ public class ReportsViewModelTests
         Assert.Equal(2, vm.Currencies.Count);
         Assert.Equal(2, vm.Currencies[0].Rows.Count);
     }
+
+    [Fact]
+    public void AnEmptyReportOfSpending_SaysThereAreNoExpensesYet() =>
+        Assert.Equal("No expenses yet.", new DrainByCategoryViewModel(new FakeReportAgent()).EmptyText);
+
+    [Fact]
+    public void TheReportsByCategory_ShareTheBehaviourOfTheCheckbox() =>
+        Assert.IsAssignableFrom<CategoryReportViewModelBase>(new DrainByCategoryViewModel(new FakeReportAgent()));
 
     // ── Group subcategories ─────────────────────────────────────────────────────────────
 

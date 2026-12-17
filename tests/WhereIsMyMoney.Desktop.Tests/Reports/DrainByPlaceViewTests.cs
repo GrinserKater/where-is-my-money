@@ -56,9 +56,9 @@ public class DrainByPlaceViewTests
 
         Assert.Equal(["EUR", "CHF"], s.Texts("currencyCode"));
         Assert.Equal([Money(1500m), Money(40m)], s.Texts("currencyTotal"));
-        Assert.Equal(["Lidl", "No payee", "Migros"], s.Texts("spendingName"));
-        Assert.Equal([Money(1000m), Money(500m), Money(40m)], s.Texts("spendingAmount"));
-        Assert.Equal(3, s.All<ProgressBar>("spendingBar").Count);
+        Assert.Equal(["Lidl", "No payee", "Migros"], s.Texts("tileRowName"));
+        Assert.Equal([Money(1000m), Money(500m), Money(40m)], s.Texts("tileRowAmount"));
+        Assert.Equal(3, s.All<ProgressBar>("tileRowBar").Count);
     });
 
     [Fact]
