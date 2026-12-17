@@ -250,7 +250,7 @@ public partial class MainViewModel(
         }
 
         ActiveOverlay = new ImportTransactionsViewModel(
-            file.Name, row.Name, row.CurrencyCode, plan, _importAgent,
+            row.Name, row.CurrencyCode, plan, _importAgent,
             onClose: () => ActiveOverlay = null,
             onImported: ReloadAfterImportAsync);
     }

@@ -50,7 +50,7 @@ public class ImportTransactionsViewTests
     }
 
     private static ImportTransactionsViewModel Vm(ImportPlan plan, FakeImportAgent? agent = null) =>
-        new("orders.json", "Main", "EUR", plan, agent ?? new FakeImportAgent(), () => { }, () => Task.CompletedTask);
+        new("Main", "EUR", plan, agent ?? new FakeImportAgent(), () => { }, () => Task.CompletedTask);
 
     private static T Find<T>(Control root, string name) where T : Control =>
         root.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
@@ -151,12 +151,12 @@ public class ImportTransactionsViewTests
     // ── The preview ──────────────────────────────────────────────────────────────────────
 
     [Fact]
-    public Task ThePreview_ShowsTheFile_TheAccount_AndTheSummary() => UiTest.Run(() =>
+    public Task ThePreview_ShowsTheAccount_AndTheSummary_AndNoFileName() => UiTest.Run(() =>
     {
         var view = Show(Vm(PlanOf(R(), R(("Type", "\"Income\""), ("Timestamp", "\"2026-05-20 23:59\""))))) ;
 
         Assert.Equal("Import Transactions", Find<TextBlock>(view, "TitleText").Text);
-        Assert.Equal("File: orders.json", TextOf(Find<TextBlock>(view, "FileText")));
+        Assert.DoesNotContain(view.GetVisualDescendants().OfType<TextBlock>(), t => t.Name == "FileText");
         Assert.Equal("Into the account: Main (EUR)", TextOf(Find<TextBlock>(view, "AccountText")));
         Assert.True(Visible(view, "SummaryPanel"));
         Assert.Equal("2 transactions to import: 1 income, 1 expense", Find<TextBlock>(view, "SummaryText").Text);
@@ -313,7 +313,7 @@ public class ImportTransactionsViewTests
     public Task TheButtons_CloseThePreview() => UiTest.Run(async () =>
     {
         var closed = 0;
-        var vm = new ImportTransactionsViewModel("f.json", "Main", "EUR", PlanOf(R()), new FakeImportAgent(),
+        var vm = new ImportTransactionsViewModel("Main", "EUR", PlanOf(R()), new FakeImportAgent(),
             () => closed++, () => Task.CompletedTask);
         var view = Show(vm);
 

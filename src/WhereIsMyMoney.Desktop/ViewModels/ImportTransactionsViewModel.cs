@@ -22,15 +22,13 @@ public partial class ImportTransactionsViewModel : ViewModelBase
 
     public string Title => "Import Transactions";
 
-    public string FileName     { get; }
     public string AccountName  { get; }
     public string CurrencyCode { get; }
 
     public ImportTransactionsViewModel(
-        string fileName, string accountName, string currencyCode, ImportPlan plan,
+        string accountName, string currencyCode, ImportPlan plan,
         ITransactionImportAgent agent, Action onClose, Func<Task> onImported)
     {
-        FileName     = fileName;
         AccountName  = accountName;
         CurrencyCode = currencyCode;
         _plan        = plan;

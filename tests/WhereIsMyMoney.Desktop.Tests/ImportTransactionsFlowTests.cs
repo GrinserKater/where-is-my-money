@@ -139,7 +139,6 @@ public class ImportTransactionsFlowTests
         await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
 
         var preview = PreviewOf(vm);
-        Assert.Equal("broken.json", preview.FileName);
         Assert.Equal("The file could not be read: Access denied.", preview.FileError);
         Assert.False(preview.ImportCommand.CanExecute(null));
     });
@@ -181,7 +180,6 @@ public class ImportTransactionsFlowTests
         var page = Assert.IsType<TransactionListViewModel>(vm.CurrentPage);
         Assert.Equal("Savings", page.AccountName);
         var preview = PreviewOf(vm);
-        Assert.Equal("transactions.json", preview.FileName);
         Assert.Equal("Savings", preview.AccountName);
         Assert.Equal("EUR", preview.CurrencyCode);
         Assert.Equal(2, preview.TransactionCount);
