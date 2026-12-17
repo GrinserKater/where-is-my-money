@@ -1,12 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using WhereIsMyMoney.Core.Agents;
-using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Core.Reports;
 using WhereIsMyMoney.Shared.Results;
 
-namespace WhereIsMyMoney.Desktop.ViewModels;
+namespace WhereIsMyMoney.Desktop.ViewModels.Reports;
 
 /// <summary>The report "Drain · By category": the spending by category.</summary>
-public partial class DrainByCategoryViewModel(IReportAgent reportAgent) : SpendingReportViewModel
+public partial class DrainByCategoryViewModel(IReportAgent reportAgent) : ReportViewModelBase
 {
     public override string Title => "Drain · By category";
 
@@ -19,6 +18,6 @@ public partial class DrainByCategoryViewModel(IReportAgent reportAgent) : Spendi
 
     partial void OnGroupSubcategoriesChanged(bool value) => ReloadTask = LoadAsync();
 
-    protected override Task<Result<IReadOnlyList<CurrencySpending>>> FetchAsync() =>
-        reportAgent.FetchSpendingByCategoryAsync(GroupSubcategories);
+    protected override Task<Result<IReadOnlyList<CurrencyFacet>>> FetchAsync() =>
+        reportAgent.FetchDrainByCategoryAsync(GroupSubcategories);
 }

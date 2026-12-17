@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using WhereIsMyMoney.Core.Agents;
 using WhereIsMyMoney.Core.Import.DebitAndCredit;
 using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Core.Reports;
 using WhereIsMyMoney.Desktop.Services;
 using WhereIsMyMoney.Persistence.Importers.DebitAndCredit;
 using WhereIsMyMoney.Desktop.ViewModels;

@@ -1,11 +1,11 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels.Reports"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
-             x:Class="WhereIsMyMoney.Desktop.Views.SpendingCardsView"
-             x:DataType="vm:SpendingReportViewModel">
+             x:Class="WhereIsMyMoney.Desktop.Views.Reports.ReportTilesView"
+             x:DataType="vm:ReportViewModelBase">
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="28,20,28,28" Spacing="16">
@@ -25,7 +25,7 @@
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type vm:CurrencySpendingViewModel}">
+                    <DataTemplate DataType="{x:Type vm:CurrencyTileViewModel}">
                         <Border Classes="currencyCard" Background="#1C1C28" CornerRadius="12"
                                 BorderBrush="#252530" BorderThickness="1" Padding="20,16,20,18">
                             <StackPanel Spacing="14">
@@ -44,7 +44,7 @@
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
-                                        <DataTemplate DataType="{x:Type vm:SpendingRowViewModel}">
+                                        <DataTemplate DataType="{x:Type vm:ReportTileRowViewModel}">
                                             <StackPanel Classes="spendingRow" Spacing="5">
                                                 <Grid ColumnDefinitions="*,Auto,64">
                                                     <TextBlock Classes="spendingName" Text="{Binding Name}"

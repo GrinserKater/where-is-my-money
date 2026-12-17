@@ -1,12 +1,11 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using WhereIsMyMoney.Core.Agents;
-using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Core.Reports;
 using WhereIsMyMoney.Persistence;
 using WhereIsMyMoney.Persistence.Entities;
 using WhereIsMyMoney.Persistence.Repositories;
 
-namespace WhereIsMyMoney.Core.Tests;
+namespace WhereIsMyMoney.Core.Tests.Reports;
 
 /// <summary>The reports of spending by category (#84) and by counterparty (#85): rows per currency of the account, never converted, largest first.</summary>
 public class ReportAgentTests : IDisposable
@@ -100,16 +99,16 @@ public class ReportAgentTests : IDisposable
         _context.ChangeTracker.Clear();
     }
 
-    private async Task<IReadOnlyList<CurrencySpending>> Report(bool group = false)
+    private async Task<IReadOnlyList<CurrencyFacet>> Report(bool group = false)
     {
-        var result = await _agent.FetchSpendingByCategoryAsync(group);
+        var result = await _agent.FetchDrainByCategoryAsync(group);
         Assert.True(result.IsSuccess, result.Error?.Message);
         return result.Value!;
     }
 
-    private async Task<CurrencySpending> Eur(bool group = false) => (await Report(group)).Single(c => c.CurrencyCode == "EUR");
+    private async Task<CurrencyFacet> Eur(bool group = false) => (await Report(group)).Single(c => c.CurrencyCode == "EUR");
 
-    private static string[] Names(CurrencySpending spending) => spending.Rows.Select(r => r.Name).ToArray();
+    private static string[] Names(CurrencyFacet spending) => spending.Rows.Select(r => r.Name).ToArray();
 
     // ── what the report holds ────────────────────────────────────────────────────────────
 
@@ -334,7 +333,7 @@ public class ReportAgentTests : IDisposable
     {
         _connection.Dispose();
 
-        var result = await _agent.FetchSpendingByCategoryAsync(false);
+        var result = await _agent.FetchDrainByCategoryAsync(false);
 
         Assert.False(result.IsSuccess);
     }
@@ -364,21 +363,21 @@ public class ReportAgentTests : IDisposable
         Spend(_eur, "EUR", 10m, _food);
 
         var result = await AgentWithABrokenRepository(brokenTransactions: transactionsFail, brokenCategories: !transactionsFail)
-            .FetchSpendingByCategoryAsync(false);
+            .FetchDrainByCategoryAsync(false);
 
         Assert.False(result.IsSuccess);
     }
 
     // ── by counterparty (#85) ────────────────────────────────────────────────────────────
 
-    private async Task<IReadOnlyList<CurrencySpending>> PlaceReport()
+    private async Task<IReadOnlyList<CurrencyFacet>> PlaceReport()
     {
-        var result = await _agent.FetchSpendingByCounterpartyAsync();
+        var result = await _agent.FetchDrainByCounterpartyAsync();
         Assert.True(result.IsSuccess, result.Error?.Message);
         return result.Value!;
     }
 
-    private async Task<CurrencySpending> PlaceEur() => (await PlaceReport()).Single(c => c.CurrencyCode == "EUR");
+    private async Task<CurrencyFacet> PlaceEur() => (await PlaceReport()).Single(c => c.CurrencyCode == "EUR");
 
     [Fact]
     public async Task ByPlace_ThereIsNothingToReport_WithoutExpenses()
@@ -545,7 +544,7 @@ public class ReportAgentTests : IDisposable
         Spend(_eur, "EUR", 10m, counterparty: _lidl);
 
         var result = await AgentWithABrokenRepository(brokenTransactions: transactionsFail, brokenCounterparties: !transactionsFail)
-            .FetchSpendingByCounterpartyAsync();
+            .FetchDrainByCounterpartyAsync();
 
         Assert.False(result.IsSuccess);
     }
@@ -555,7 +554,7 @@ public class ReportAgentTests : IDisposable
     {
         _connection.Dispose();
 
-        var result = await _agent.FetchSpendingByCounterpartyAsync();
+        var result = await _agent.FetchDrainByCounterpartyAsync();
 
         Assert.False(result.IsSuccess);
     }
@@ -565,7 +564,7 @@ public class ReportAgentTests : IDisposable
     {
         Spend(_eur, "EUR", 10m, _food);
 
-        var result = await AgentWithABrokenRepository(brokenCounterparties: true).FetchSpendingByCategoryAsync(false);
+        var result = await AgentWithABrokenRepository(brokenCounterparties: true).FetchDrainByCategoryAsync(false);
 
         Assert.True(result.IsSuccess);
     }

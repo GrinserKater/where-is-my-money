@@ -3,64 +3,64 @@ using WhereIsMyMoney.Core.Models;
 using WhereIsMyMoney.Persistence.Repositories;
 using WhereIsMyMoney.Shared.Results;
 
-namespace WhereIsMyMoney.Core.Agents;
+namespace WhereIsMyMoney.Core.Reports;
 
 public class ReportAgent(
     TransactionRepository transactions, CategoryRepository categories, CounterpartyRepository counterparties) : IReportAgent
 {
     private const string PathSeparator = " → ";
 
-    public async Task<Result<IReadOnlyList<CurrencySpending>>> FetchSpendingByCategoryAsync(bool groupSubcategories)
+    public async Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(bool groupSubcategories)
     {
         var sums = await transactions.FetchExpenseSumsByCategoryAsync();
         if (!sums.IsSuccess)
-            return Result<IReadOnlyList<CurrencySpending>>.Failure(sums.Error!);
+            return Result<IReadOnlyList<CurrencyFacet>>.Failure(sums.Error!);
 
         var all = await categories.FetchAllAsync();
         if (!all.IsSuccess)
-            return Result<IReadOnlyList<CurrencySpending>>.Failure(all.Error!);
+            return Result<IReadOnlyList<CurrencyFacet>>.Failure(all.Error!);
 
         var byId = all.Value!.Select(c => c.ToModel()).ToDictionary(c => c.Id);
 
-        return Result<IReadOnlyList<CurrencySpending>>.Success(Rank(sums.Value!
+        return Result<IReadOnlyList<CurrencyFacet>>.Success(Rank(sums.Value!
             .GroupBy(s => s.CurrencyCode)
             .Select(currency => BuildCurrency(
                 currency.Key,
                 currency.Select(s => (RowKey(s.CategoryId, byId, groupSubcategories), s.Total)),
                 id => groupSubcategories ? byId[id].Name : PathOf(id, byId),
-                SpendingRow.NoCategoryName))));
+                FacetRow.NoCategoryName))));
     }
 
-    public async Task<Result<IReadOnlyList<CurrencySpending>>> FetchSpendingByCounterpartyAsync()
+    public async Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync()
     {
         var sums = await transactions.FetchExpenseSumsByCounterpartyAsync();
         if (!sums.IsSuccess)
-            return Result<IReadOnlyList<CurrencySpending>>.Failure(sums.Error!);
+            return Result<IReadOnlyList<CurrencyFacet>>.Failure(sums.Error!);
 
         var all = await counterparties.FetchAllAsync();
         if (!all.IsSuccess)
-            return Result<IReadOnlyList<CurrencySpending>>.Failure(all.Error!);
+            return Result<IReadOnlyList<CurrencyFacet>>.Failure(all.Error!);
 
         var names = all.Value!.ToDictionary(c => c.Id, c => c.Name);
 
-        return Result<IReadOnlyList<CurrencySpending>>.Success(Rank(sums.Value!
+        return Result<IReadOnlyList<CurrencyFacet>>.Success(Rank(sums.Value!
             .GroupBy(s => s.CurrencyCode)
             .Select(currency => BuildCurrency(
                 currency.Key,
                 currency.Select(s => (s.CounterpartyId is { } id && names.ContainsKey(id) ? id : (Guid?)null, s.Total)),
                 id => names[id],
-                SpendingRow.NoPayeeName))));
+                FacetRow.NoPayeeName))));
     }
 
     /// <summary>The currencies that have something to report, the one with the largest total first.</summary>
-    private static IReadOnlyList<CurrencySpending> Rank(IEnumerable<CurrencySpending> currencies) => currencies
+    private static IReadOnlyList<CurrencyFacet> Rank(IEnumerable<CurrencyFacet> currencies) => currencies
         .Where(c => c.Total > 0)
         .OrderByDescending(c => c.Total)
         .ThenBy(c => c.CurrencyCode, StringComparer.Ordinal)
         .ToList();
 
-    /// <summary>One currency: the amounts of the same row (null: the spending without a category or counterparty) added up, the rows largest first.</summary>
-    private static CurrencySpending BuildCurrency(
+    /// <summary>One currency: the amounts of the same row (null: the amounts without a category or counterparty) added up, the rows largest first.</summary>
+    private static CurrencyFacet BuildCurrency(
         string currencyCode, IEnumerable<(Guid? Key, decimal Amount)> parts, Func<Guid, string> nameOf, string noName)
     {
         var amounts = parts
@@ -71,7 +71,7 @@ public class ReportAgent(
         var total = amounts.Sum(r => r.Amount);
 
         var rows = amounts
-            .Select(r => new SpendingRow
+            .Select(r => new FacetRow
             {
                 Id     = r.Key,
                 Name   = r.Key is { } id ? nameOf(id) : noName,
@@ -81,7 +81,7 @@ public class ReportAgent(
             .OrderByDescending(r => r.Amount)
             .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        return new CurrencySpending { CurrencyCode = currencyCode, Total = total, Rows = rows };
+        return new CurrencyFacet { CurrencyCode = currencyCode, Total = total, Rows = rows };
     }
 
     /// <summary>The category that a row stands for: the category itself, or its top-level one when subcategories are grouped. A category that is gone is no category.</summary>

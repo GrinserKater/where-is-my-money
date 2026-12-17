@@ -2,11 +2,12 @@ using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using WhereIsMyMoney.Core.Agents;
+using WhereIsMyMoney.Core.Reports;
 using WhereIsMyMoney.Desktop.ViewModels;
-using WhereIsMyMoney.Desktop.Views;
+using WhereIsMyMoney.Desktop.ViewModels.Reports;
+using WhereIsMyMoney.Desktop.Views.Reports;
 
-namespace WhereIsMyMoney.Desktop.Tests;
+namespace WhereIsMyMoney.Desktop.Tests.Reports;
 
 /// <summary>The report "Drain · By place" as the user sees it (#85).</summary>
 public class DrainByPlaceViewTests

@@ -2,11 +2,12 @@ using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Core.Reports;
 using WhereIsMyMoney.Desktop.ViewModels;
-using WhereIsMyMoney.Desktop.Views;
+using WhereIsMyMoney.Desktop.ViewModels.Reports;
+using WhereIsMyMoney.Desktop.Views.Reports;
 
-namespace WhereIsMyMoney.Desktop.Tests;
+namespace WhereIsMyMoney.Desktop.Tests.Reports;
 
 /// <summary>The report of spending by category as the user sees it (#84).</summary>
 public class ReportsViewTests
@@ -24,7 +25,7 @@ public class ReportsViewTests
         public string[] Texts(string cssClass) => All<TextBlock>(cssClass).Select(t => t.Text ?? "").ToArray();
     }
 
-    private static async Task<Shown> ShowAsync(WhereIsMyMoney.Core.Agents.IReportAgent? agent = null, bool load = true)
+    private static async Task<Shown> ShowAsync(IReportAgent? agent = null, bool load = true)
     {
         agent ??= new FakeReportAgent { Spending = [ReportsViewModelTests.Eur(), ReportsViewModelTests.Chf()] };
         var vm   = new DrainByCategoryViewModel(agent);
@@ -135,8 +136,8 @@ public class ReportsViewTests
     [Fact]
     public Task TheCheckbox_ChangesTheRowsOfTheReport() => UiTest.Run(async () =>
     {
-        var plain   = new CurrencySpending { CurrencyCode = "EUR", Total = 10m, Rows = [new SpendingRow { Name = "Cars → Fuel", Amount = 10m, Share = 1m }] };
-        var grouped = new CurrencySpending { CurrencyCode = "EUR", Total = 10m, Rows = [new SpendingRow { Name = "Cars", Amount = 10m, Share = 1m }] };
+        var plain   = new CurrencyFacet { CurrencyCode = "EUR", Total = 10m, Rows = [new FacetRow { Name = "Cars → Fuel", Amount = 10m, Share = 1m }] };
+        var grouped = new CurrencyFacet { CurrencyCode = "EUR", Total = 10m, Rows = [new FacetRow { Name = "Cars", Amount = 10m, Share = 1m }] };
         var agent = new GroupingAgent(plain, grouped);
         var s = await ShowAsync(agent);
         Assert.Equal(["Cars → Fuel"], s.Texts("spendingName"));
@@ -149,17 +150,17 @@ public class ReportsViewTests
         Assert.Equal([false, true], agent.Calls);
     });
 
-    private sealed class GroupingAgent(CurrencySpending plain, CurrencySpending grouped) : WhereIsMyMoney.Core.Agents.IReportAgent
+    private sealed class GroupingAgent(CurrencyFacet plain, CurrencyFacet grouped) : IReportAgent
     {
         public List<bool> Calls { get; } = [];
 
-        public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<CurrencySpending>>> FetchSpendingByCategoryAsync(bool groupSubcategories)
+        public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(bool groupSubcategories)
         {
             Calls.Add(groupSubcategories);
             return Task.FromResult(FakeReportAgent.Answer(groupSubcategories ? grouped : plain));
         }
 
-        public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<CurrencySpending>>> FetchSpendingByCounterpartyAsync() =>
+        public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync() =>
             throw new NotSupportedException();
     }
 }

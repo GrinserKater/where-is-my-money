@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 
-namespace WhereIsMyMoney.Desktop.Views;
+namespace WhereIsMyMoney.Desktop.Views.Reports;
 
 public partial class DrainByPlaceView : UserControl
 {

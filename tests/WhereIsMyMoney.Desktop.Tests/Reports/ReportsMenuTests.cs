@@ -2,9 +2,10 @@ using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using WhereIsMyMoney.Desktop.ViewModels;
+using WhereIsMyMoney.Desktop.ViewModels.Reports;
 using WhereIsMyMoney.Desktop.Views;
 
-namespace WhereIsMyMoney.Desktop.Tests;
+namespace WhereIsMyMoney.Desktop.Tests.Reports;
 
 /// <summary>The "Reports" item of the application menu, and what opening a report does to the rest of the window (#84, #85).</summary>
 public class ReportsMenuTests
