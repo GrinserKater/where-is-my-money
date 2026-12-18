@@ -32,13 +32,10 @@
             Padding="28,24,28,22">
         <StackPanel Spacing="18">
 
-            <!-- Title and where the file goes -->
+            <!-- Title and where the transactions go -->
             <StackPanel Spacing="6">
                 <TextBlock x:Name="TitleText" Text="{Binding Title}"
                            FontSize="16" FontWeight="Bold" Foreground="#F0F0F5"/>
-                <TextBlock x:Name="FileText" FontSize="12.5" Foreground="#B0B0C8" TextWrapping="Wrap">
-                    <Run Text="File: "/><Run Text="{Binding FileName}" FontWeight="SemiBold"/>
-                </TextBlock>
                 <TextBlock x:Name="AccountText" FontSize="12.5" Foreground="#B0B0C8" TextWrapping="Wrap">
                     <Run Text="Into the account: "/><Run Text="{Binding AccountName}" FontWeight="SemiBold"/><Run Text=" ("/><Run Text="{Binding CurrencyCode}"/><Run Text=")"/>
                 </TextBlock>

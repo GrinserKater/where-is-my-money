@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             x:Class="WhereIsMyMoney.Desktop.Views.ImportInputView"
+             x:DataType="vm:ImportInputViewModel">
+
+    <Border Background="#252530" CornerRadius="14"
+            Width="580"
+            BoxShadow="0 8 40 0 #50000000"
+            Padding="28,24,28,22">
+        <StackPanel Spacing="18">
+
+            <!-- Title and what to do -->
+            <StackPanel Spacing="6">
+                <TextBlock x:Name="TitleText" Text="{Binding Title}"
+                           FontSize="16" FontWeight="Bold" Foreground="#F0F0F5"/>
+                <TextBlock Text="Paste the JSON with the transactions, or load it from a file."
+                           FontSize="12.5" Foreground="#B0B0C8" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <!-- The JSON -->
+            <TextBox x:Name="InputBox" Text="{Binding Text, Mode=TwoWay}"
+                     AcceptsReturn="True" AcceptsTab="False" TextWrapping="NoWrap"
+                     PlaceholderText="[ { &quot;Type&quot;: &quot;Expense&quot;, &quot;Timestamp&quot;: &quot;2026-03-14 09:30&quot;, … } ]"
+                     Height="280" Padding="12,10"
+                     FontFamily="Menlo, Consolas, monospace" FontSize="12.5"
+                     VerticalContentAlignment="Top"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                     CornerRadius="8" Foreground="#F0F0F5"/>
+
+            <!-- What did not work -->
+            <TextBlock x:Name="MessageText" Text="{Binding Message}"
+                       IsVisible="{Binding HasMessage}"
+                       FontSize="12.5" Foreground="#EF5350" TextWrapping="Wrap"/>
+
+            <!-- Buttons -->
+            <Grid ColumnDefinitions="Auto,*,Auto,10,Auto">
+                <Button x:Name="FromFileButton" Grid.Column="0"
+                        Command="{Binding FromFileCommand}"
+                        Content="From file"
+                        Height="38" Padding="18,0"
+                        Background="Transparent" BorderBrush="#30303E" BorderThickness="1"
+                        CornerRadius="8" Foreground="#B0B0C8" Cursor="Hand"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                <Button x:Name="CancelButton" Grid.Column="2"
+                        Command="{Binding CancelCommand}"
+                        Content="Cancel"
+                        Height="38" Width="110"
+                        Background="Transparent" BorderBrush="#30303E" BorderThickness="1"
+                        CornerRadius="8" Foreground="#B0B0C8" Cursor="Hand"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                <Button x:Name="InspectButton" Grid.Column="4"
+                        Command="{Binding InspectCommand}"
+                        Content="Inspect"
+                        Height="38" Width="110"
+                        Background="#7C6AF7" BorderThickness="0"
+                        CornerRadius="8" Foreground="White" FontWeight="SemiBold"
+                        Cursor="Hand"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            </Grid>
+
+        </StackPanel>
+    </Border>
+
+</UserControl>

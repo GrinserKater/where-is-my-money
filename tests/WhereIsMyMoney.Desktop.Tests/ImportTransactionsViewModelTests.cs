@@ -37,18 +37,17 @@ public class ImportTransactionsViewModelTests
 
     private static ImportTransactionsViewModel Vm(
         ImportPlan plan, ITransactionImportAgent? agent = null, Action? onClose = null, Func<Task>? onImported = null) =>
-        new("transactions.json", "Main", "EUR", plan, agent ?? new FakeImportAgent(), onClose ?? (() => { }),
+        new("Main", "EUR", plan, agent ?? new FakeImportAgent(), onClose ?? (() => { }),
             onImported ?? (() => Task.CompletedTask));
 
     // ── What the preview says ────────────────────────────────────────────────────────────
 
     [Fact]
-    public void TheFileAndTheAccount_AreShown()
+    public void TheAccount_IsShown()
     {
         var vm = Vm(PlanOf(R()));
 
         Assert.Equal("Import Transactions", vm.Title);
-        Assert.Equal("transactions.json", vm.FileName);
         Assert.Equal("Main", vm.AccountName);
         Assert.Equal("EUR", vm.CurrencyCode);
     }

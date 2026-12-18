@@ -47,7 +47,7 @@ public class TransactionImportParserTests
     {
         var result = TransactionImportParser.Parse(json);
 
-        Assert.Equal("The file is empty.", result.FileError);
+        Assert.Equal("The text is empty.", result.FileError);
         Assert.Empty(result.Rows);
         Assert.True(result.HasErrors);
     }
@@ -57,7 +57,7 @@ public class TransactionImportParserTests
     {
         var result = TransactionImportParser.Parse("[\n  {\"Type\": }\n]");
 
-        Assert.Equal("The file is not valid JSON (line 2, position 12).", result.FileError);
+        Assert.Equal("The text is not valid JSON (line 2, position 12).", result.FileError);
         Assert.True(result.HasErrors);
     }
 
@@ -71,7 +71,7 @@ public class TransactionImportParserTests
     {
         var result = TransactionImportParser.Parse(json);
 
-        Assert.Equal("The file must contain an array of transactions.", result.FileError);
+        Assert.Equal("The JSON must contain an array of transactions.", result.FileError);
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public class TransactionImportParserTests
     {
         var result = TransactionImportParser.Parse("[]");
 
-        Assert.Equal("The file contains no transactions.", result.FileError);
+        Assert.Equal("The JSON contains no transactions.", result.FileError);
     }
 
     [Theory]
@@ -88,7 +88,7 @@ public class TransactionImportParserTests
     [InlineData("[/* note */ {\"Type\":\"Expense\"}]")]
     public void CommentsAndTrailingCommas_AreSyntaxErrors(string json)
     {
-        Assert.StartsWith("The file is not valid JSON", TransactionImportParser.Parse(json).FileError);
+        Assert.StartsWith("The text is not valid JSON", TransactionImportParser.Parse(json).FileError);
     }
 
     [Fact]
