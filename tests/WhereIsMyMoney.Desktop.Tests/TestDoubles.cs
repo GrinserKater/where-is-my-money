@@ -187,8 +187,12 @@ internal sealed class FakeImportAgent : ITransactionImportAgent
     public Func<ImportPlan, Task<Result<int>>>? OnImport  { get; set; }
     public Func<Guid, string, Result<ImportPlan>>? OnPrepare { get; set; }
 
+    /// <summary>Like <see cref="OnPrepare"/>, but the answer can wait until the test gives it.</summary>
+    public Func<Guid, string, Task<Result<ImportPlan>>>? OnPrepareAsync { get; set; }
+
     public Task<Result<ImportPlan>> PrepareAsync(Guid accountId, string json) =>
-        Task.FromResult(OnPrepare?.Invoke(accountId, json) ?? throw new NotImplementedException());
+        OnPrepareAsync?.Invoke(accountId, json)
+        ?? Task.FromResult(OnPrepare?.Invoke(accountId, json) ?? throw new NotImplementedException());
 
     public Task<Result<int>> ImportAsync(ImportPlan plan)
     {

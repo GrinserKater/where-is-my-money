@@ -340,6 +340,9 @@ public class ImportTransactionsViewTests
         var row = vm.Groups.SelectMany(g => g.Accounts).Single(a => a.Id == db.AccountId);
 
         await vm.ImportTransactionsToAccountCommand.ExecuteAsync(row);
+        var input = Assert.IsType<ImportInputViewModel>(vm.ActiveOverlay);
+        await input.FromFileCommand.ExecuteAsync(null);
+        await input.InspectCommand.ExecuteAsync(null);
         Dispatcher.UIThread.RunJobs();
 
         var view = window.GetVisualDescendants().OfType<ImportTransactionsView>().Single();

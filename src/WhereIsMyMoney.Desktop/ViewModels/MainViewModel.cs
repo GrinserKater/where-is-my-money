@@ -221,38 +221,39 @@ public partial class MainViewModel(
     }
 
     /// <summary>
-    /// The "Import transactions from JSON…" item of the account menu: asks for a file, opens the account, and shows what
-    /// importing the file would do. Nothing is stored before the user confirms in the preview.
+    /// The "Import transactions from JSON…" item of the account menu: opens the dialog in which the JSON is pasted or loaded
+    /// from a file. Nothing happens to the account before the user presses "Inspect", and nothing is stored before the user
+    /// confirms in the preview.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
-    private async Task ImportTransactionsToAccount(AccountRowViewModel row)
+    private Task ImportTransactionsToAccount(AccountRowViewModel row)
     {
         Error = null;
-        var file = await _filePicker.PickJsonFileAsync();
-        if (file is null) return;
+        ImportInputViewModel? input = null;
+        input = new ImportInputViewModel(_filePicker, text => InspectImportAsync(input!, row, text), () => ActiveOverlay = null);
+        ActiveOverlay = input;
+        return Task.CompletedTask;
+    }
 
+    /// <summary>Opens the account and shows what importing the text would do; returns the message to show in the dialog when that fails.</summary>
+    private async Task<string?> InspectImportAsync(ImportInputViewModel input, AccountRowViewModel row, string text)
+    {
+        var prepared = await _importAgent.PrepareAsync(row.Id, text);
+
+        // The user may have closed the dialog meanwhile.
+        if (!ReferenceEquals(ActiveOverlay, input))
+            return null;
+
+        if (!prepared.IsSuccess)
+            return "Failed to read the data for the import. Please try again.";
+
+        // Opening the account closes the dialog; the preview follows it.
         await SelectAccount(row);
-
-        ImportPlan plan;
-        if (file.Text is null)
-        {
-            plan = new ImportPlan { FileError = $"The file could not be read: {file.ReadError}" };
-        }
-        else
-        {
-            var prepared = await _importAgent.PrepareAsync(row.Id, file.Text);
-            if (!prepared.IsSuccess)
-            {
-                Error = "Failed to read the data for the import. Please try again.";
-                return;
-            }
-            plan = prepared.Value!;
-        }
-
         ActiveOverlay = new ImportTransactionsViewModel(
-            row.Name, row.CurrencyCode, plan, _importAgent,
+            row.Name, row.CurrencyCode, prepared.Value!, _importAgent,
             onClose: () => ActiveOverlay = null,
             onImported: ReloadAfterImportAsync);
+        return null;
     }
 
     private async Task ReloadAfterImportAsync()

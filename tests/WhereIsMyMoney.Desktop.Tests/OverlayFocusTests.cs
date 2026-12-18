@@ -192,6 +192,24 @@ public class OverlayFocusTests
     });
 
     [Fact]
+    public Task TheDialogOfTheImport_FocusesItsBox_AndEscapeClosesIt() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        var (window, vm, _) = await ShowAsync(db);
+        var row = vm.Groups.SelectMany(g => g.Accounts).First(a => a.Id == db.AccountId);
+
+        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(row);
+        Dispatcher.UIThread.RunJobs();
+        Assert.IsType<ImportInputViewModel>(vm.ActiveOverlay);
+        var box = Host(window).GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "InputBox");
+        Assert.Same(box, Focused(window));
+
+        PressEscape(window);
+
+        Assert.Null(vm.ActiveOverlay);
+    });
+
+    [Fact]
     public Task TheImportPreview_FocusesTheDialogItself_AndEscapeClosesIt() => UiTest.Run(async () =>
     {
         using var db = new TestDatabase();
@@ -199,8 +217,11 @@ public class OverlayFocusTests
         picker.File = new Services.PickedFile("orders.json",
             """[{"Type":"Expense","Timestamp":"2026-03-14 09:30","Total":25,"TransactionCurrency":"EUR","AccountCurrency":"EUR"}]""", null);
         var row = vm.Groups.SelectMany(g => g.Accounts).First(a => a.Id == db.AccountId);
-
         await vm.ImportTransactionsToAccountCommand.ExecuteAsync(row);
+        var input = Assert.IsType<ImportInputViewModel>(vm.ActiveOverlay);
+        await input.FromFileCommand.ExecuteAsync(null);
+
+        await input.InspectCommand.ExecuteAsync(null);
         Dispatcher.UIThread.RunJobs();
         Assert.IsType<ImportTransactionsViewModel>(vm.ActiveOverlay);
         Assert.Same(Host(window), Focused(window));

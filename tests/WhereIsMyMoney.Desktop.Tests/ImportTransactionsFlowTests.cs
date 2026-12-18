@@ -41,6 +41,18 @@ public class ImportTransactionsFlowTests
     private static ImportTransactionsViewModel PreviewOf(MainViewModel vm) =>
         Assert.IsType<ImportTransactionsViewModel>(vm.ActiveOverlay);
 
+    private static ImportInputViewModel InputOf(MainViewModel vm) =>
+        Assert.IsType<ImportInputViewModel>(vm.ActiveOverlay);
+
+    /// <summary>The user opens the dialog of the import, loads the file that the picker gives and presses "Inspect".</summary>
+    private static async Task InspectAsync(MainViewModel vm, FakeFilePicker picker, AccountRowViewModel row)
+    {
+        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(row);
+        var input = InputOf(vm);
+        await input.FromFileCommand.ExecuteAsync(null);
+        await input.InspectCommand.ExecuteAsync(null);
+    }
+
     // ── The command of the menu ──────────────────────────────────────────────────────────
 
     /// <summary>Builds a row the way the sidebar does (with its commands), without loading the accounts from the database.</summary>
@@ -97,32 +109,32 @@ public class ImportTransactionsFlowTests
     });
 
     [Fact]
-    public Task TheCommandOfTheRow_StartsTheImport() => UiTest.Run(async () =>
+    public Task TheCommandOfTheRow_OpensTheDialogOfTheImport() => UiTest.Run(async () =>
     {
         using var db = new TestDatabase();
         var (vm, picker, main, _) = await OpenAsync(db);
-        picker.File = Picked(Row());
 
         main.ImportTransactionsCommand!.Execute(null);
         for (var i = 0; i < 100 && vm.ActiveOverlay is null; i++) await Task.Delay(20);
 
-        Assert.Equal(1, picker.Calls);
-        Assert.IsType<ImportTransactionsViewModel>(vm.ActiveOverlay);
+        Assert.IsType<ImportInputViewModel>(vm.ActiveOverlay);
+        Assert.Equal(0, picker.Calls);
     });
 
-    // ── Choosing the file ────────────────────────────────────────────────────────────────
+    // ── The dialog ───────────────────────────────────────────────────────────────────────
 
     [Fact]
-    public Task CancellingTheChoice_ChangesNothing() => UiTest.Run(async () =>
+    public Task TheCommand_OpensTheDialog_WithNoFileAskedForAndNoAccountOpened() => UiTest.Run(async () =>
     {
         using var db = new TestDatabase();
         var (vm, picker, main, _) = await OpenAsync(db);
-        picker.File = null;
 
         await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
 
-        Assert.Equal(1, picker.Calls);
-        Assert.Null(vm.ActiveOverlay);
+        var input = InputOf(vm);
+        Assert.Equal("", input.Text);
+        Assert.False(input.InspectCommand.CanExecute(null));
+        Assert.Equal(0, picker.Calls);
         Assert.Null(vm.SelectedAccount);
         Assert.Null(vm.CurrentPage);
         Assert.Null(vm.Error);
@@ -130,31 +142,145 @@ public class ImportTransactionsFlowTests
     });
 
     [Fact]
-    public Task AFileThatCouldNotBeRead_IsShownInThePreview() => UiTest.Run(async () =>
+    public Task OpeningTheDialog_ClearsTheErrorOfAnEarlierAction() => UiTest.Run(async () =>
     {
         using var db = new TestDatabase();
-        var (vm, picker, main, _) = await OpenAsync(db);
-        picker.File = new PickedFile("broken.json", null, "Access denied.");
+        var (vm, _, main, _) = await OpenAsync(db);
+        vm.Error = "An earlier error.";
 
         await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
 
+        Assert.Null(vm.Error);
+    });
+
+    [Fact]
+    public Task CancellingTheDialog_ChangesNothing() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        var (vm, _, main, _) = await OpenAsync(db);
+        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        InputOf(vm).Text = "[" + Row() + "]";
+
+        InputOf(vm).CancelCommand.Execute(null);
+
+        Assert.Null(vm.ActiveOverlay);
+        Assert.Null(vm.SelectedAccount);
+        Assert.Null(vm.CurrentPage);
+        Assert.Equal((0, 0, 0, 0), Counts(db));
+    });
+
+    [Fact]
+    public Task Escape_ClosesTheDialog_ChangingNothing() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        var (vm, _, main, _) = await OpenAsync(db);
+        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+
+        vm.CloseOverlayCommand.Execute(null);
+
+        Assert.Null(vm.ActiveOverlay);
+        Assert.Null(vm.SelectedAccount);
+        Assert.Equal((0, 0, 0, 0), Counts(db));
+    });
+
+    [Fact]
+    public Task APastedText_IsInspectedLikeAFile_AndNoFileIsAskedFor() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        var (vm, picker, _, savings) = await OpenAsync(db);
+        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(savings);
+        InputOf(vm).Text = "[" + Row() + "," + Row("2026-03-15 10:00") + "]";
+
+        await InputOf(vm).InspectCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, picker.Calls);
+        Assert.Same(savings, vm.SelectedAccount);
         var preview = PreviewOf(vm);
-        Assert.Equal("The file could not be read: Access denied.", preview.FileError);
-        Assert.False(preview.ImportCommand.CanExecute(null));
+        Assert.Equal("Savings", preview.AccountName);
+        Assert.Equal(2, preview.TransactionCount);
+        Assert.Equal((0, 0, 0, 0), Counts(db));
+    });
+
+    [Fact]
+    public Task TheAgent_GetsTheTextExactlyAsItWasPasted() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        string? got = null;
+        var agent = new FakeImportAgent
+        {
+            OnPrepare = (_, json) => { got = json; return Result<ImportPlan>.Success(new ImportPlan { FileError = "x" }); },
+        };
+        var (vm, _, main, _) = await OpenAsync(db, agent);
+        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        InputOf(vm).Text = "  [ " + Row() + " ]\n\n";
+
+        await InputOf(vm).InspectCommand.ExecuteAsync(null);
+
+        Assert.Equal("  [ " + Row() + " ]\n\n", got);
+    });
+
+    [Fact]
+    public Task APastedText_IsImportedLikeAFile() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        var (vm, _, main, _) = await OpenAsync(db);
+        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        InputOf(vm).Text = "[" + Row(extra: ",\"Category\":\"Fun > Games\"") + "]";
+        await InputOf(vm).InspectCommand.ExecuteAsync(null);
+
+        await PreviewOf(vm).ImportCommand.ExecuteAsync(null);
+
+        Assert.Equal("Imported 1 transaction.", PreviewOf(vm).ResultText);
+        Assert.Equal((1, 2, 0, 0), Counts(db));
+        var page = Assert.IsType<TransactionListViewModel>(vm.CurrentPage);
+        Assert.True(Assert.Single(page.Transactions).OriginalTransaction.IsImported);
+    });
+
+    [Fact]
+    public Task TheTextOfAFile_CanBeEditedBeforeItIsInspected() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        var (vm, picker, main, _) = await OpenAsync(db);
+        picker.File = Picked(Row(), Row("2026-03-15 10:00"));
+        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        await InputOf(vm).FromFileCommand.ExecuteAsync(null);
+
+        InputOf(vm).Text = "[" + Row("2026-04-01 12:00") + "]";
+        await InputOf(vm).InspectCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, PreviewOf(vm).TransactionCount);
+    });
+
+    [Fact]
+    public Task WhileTheDataAreRead_TheDialogCanBeClosed_AndThenNoPreviewAppears() => UiTest.Run(async () =>
+    {
+        using var db = new TestDatabase();
+        var gate  = new TaskCompletionSource<Result<ImportPlan>>();
+        var agent = new FakeImportAgent();
+        var (vm, _, main, _) = await OpenAsync(db, agent);
+        agent.OnPrepareAsync = (_, _) => gate.Task;
+        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        InputOf(vm).Text = "[" + Row() + "]";
+
+        var inspecting = InputOf(vm).InspectCommand.ExecuteAsync(null);
+        vm.CloseOverlayCommand.Execute(null);
+        gate.SetResult(Result<ImportPlan>.Success(new ImportPlan()));
+        await inspecting;
+
+        Assert.Null(vm.ActiveOverlay);
     });
 
     [Theory]
-    [InlineData("")]
     [InlineData("not json")]
     [InlineData("{}")]
     [InlineData("[]")]
-    public Task AFileThatIsNotAListOfTransactions_IsShownInThePreview_AsAnErrorOfTheFile(string text) => UiTest.Run(async () =>
+    public Task ATextThatIsNotAListOfTransactions_IsShownInThePreview_AsAnErrorOfTheText(string text) => UiTest.Run(async () =>
     {
         using var db = new TestDatabase();
         var (vm, picker, main, _) = await OpenAsync(db);
         picker.File = new PickedFile("file.json", text, null);
 
-        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        await InspectAsync(vm, picker, main);
 
         var preview = PreviewOf(vm);
         Assert.True(preview.HasFileError);
@@ -174,7 +300,7 @@ public class ImportTransactionsFlowTests
             Row(extra: ",\"Category\":\"Fun > Games\",\"Counterparty\":\"Arcade\",\"Tags\":[\"new\"]"),
             Row("2026-03-15 10:00"));
 
-        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(savings);
+        await InspectAsync(vm, picker, savings);
 
         Assert.Same(savings, vm.SelectedAccount);
         var page = Assert.IsType<TransactionListViewModel>(vm.CurrentPage);
@@ -198,7 +324,7 @@ public class ImportTransactionsFlowTests
         var (vm, picker, main, _) = await OpenAsync(db);
         picker.File = Picked(Row(total: "0"), Row(), Row(extra: ",\"Color\":\"red\""));
 
-        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        await InspectAsync(vm, picker, main);
 
         var preview = PreviewOf(vm);
         Assert.Equal(2, preview.Errors.Count);
@@ -215,7 +341,7 @@ public class ImportTransactionsFlowTests
         var (vm, picker, main, _) = await OpenAsync(db);
         picker.File = new PickedFile("f.json", "[" + Row().Replace("\"AccountCurrency\":\"EUR\"", "\"AccountCurrency\":\"CHF\"") + "]", null);
 
-        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        await InspectAsync(vm, picker, main);
 
         var error = Assert.Single(PreviewOf(vm).Errors);
         Assert.StartsWith("Row 1 · AccountCurrency", error);
@@ -227,7 +353,7 @@ public class ImportTransactionsFlowTests
         using var db = new TestDatabase();
         var (vm, picker, main, _) = await OpenAsync(db);
         picker.File = Picked(Row());
-        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        await InspectAsync(vm, picker, main);
 
         PreviewOf(vm).CloseCommand.Execute(null);
 
@@ -242,7 +368,7 @@ public class ImportTransactionsFlowTests
         using var db = new TestDatabase();
         var (vm, picker, main, _) = await OpenAsync(db);
         picker.File = Picked(Row());
-        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        await InspectAsync(vm, picker, main);
 
         vm.CloseOverlayCommand.Execute(null);
 
@@ -251,7 +377,7 @@ public class ImportTransactionsFlowTests
     });
 
     [Fact]
-    public Task WhenTheDataCannotBeRead_AnErrorIsShown_AndNoPreview() => UiTest.Run(async () =>
+    public Task WhenTheDataCannotBeRead_TheMessageIsShownInTheDialog_AndTheDialogStaysOpen() => UiTest.Run(async () =>
     {
         using var db = new TestDatabase();
         var agent = new FakeImportAgent
@@ -261,14 +387,16 @@ public class ImportTransactionsFlowTests
         var (vm, picker, main, _) = await OpenAsync(db, agent);
         picker.File = Picked(Row());
 
-        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        await InspectAsync(vm, picker, main);
 
-        Assert.Null(vm.ActiveOverlay);
-        Assert.Equal("Failed to read the data for the import. Please try again.", vm.Error);
+        var input = InputOf(vm);
+        Assert.Equal("Failed to read the data for the import. Please try again.", input.Message);
+        Assert.Equal("[" + Row() + "]", input.Text);
+        Assert.Null(vm.Error);
     });
 
     [Fact]
-    public Task TheErrorOfAnEarlierTry_IsClearedByTheNextImport() => UiTest.Run(async () =>
+    public Task TheMessageOfAnEarlierTry_IsClearedByTheNextInspect() => UiTest.Run(async () =>
     {
         using var db = new TestDatabase();
         var fail  = true;
@@ -279,13 +407,15 @@ public class ImportTransactionsFlowTests
         };
         var (vm, picker, main, _) = await OpenAsync(db, agent);
         picker.File = Picked(Row());
-        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
-        Assert.NotNull(vm.Error);
+        await InspectAsync(vm, picker, main);
+        var input = InputOf(vm);
+        Assert.NotNull(input.Message);
 
         fail = false;
-        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        await input.InspectCommand.ExecuteAsync(null);
 
-        Assert.Null(vm.Error);
+        Assert.Null(input.Message);
+        Assert.IsType<ImportTransactionsViewModel>(vm.ActiveOverlay);
     });
 
     // ── The import ───────────────────────────────────────────────────────────────────────
@@ -298,7 +428,7 @@ public class ImportTransactionsFlowTests
         picker.File = Picked(
             Row(extra: ",\"Category\":\"Fun > Games\",\"Counterparty\":\"Arcade\",\"Tags\":[\"new\"],\"Description\":\"Tokens\""),
             Row("2026-03-15 10:00", "10").Replace("\"Expense\"", "\"Income\""));
-        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        await InspectAsync(vm, picker, main);
 
         await PreviewOf(vm).ImportCommand.ExecuteAsync(null);
 
@@ -324,7 +454,7 @@ public class ImportTransactionsFlowTests
         using var db = new TestDatabase();
         var (vm, picker, main, savings) = await OpenAsync(db);
         picker.File = Picked(Row(total: "25.50"), Row("2026-03-15 10:00", "1000").Replace("\"Expense\"", "\"Income\""));
-        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        await InspectAsync(vm, picker, main);
 
         await PreviewOf(vm).ImportCommand.ExecuteAsync(null);
 
@@ -342,7 +472,7 @@ public class ImportTransactionsFlowTests
         var (vm, picker, main, savings) = await OpenAsync(db);
         await vm.SelectAccountCommand.ExecuteAsync(main);
         picker.File = Picked(Row(total: "40"));
-        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(savings);
+        await InspectAsync(vm, picker, savings);
 
         await PreviewOf(vm).ImportCommand.ExecuteAsync(null);
 
@@ -368,7 +498,7 @@ public class ImportTransactionsFlowTests
         before.FilterIncome = true;
         before.IsFilterPanelOpen = true;
         picker.File = Picked(Row(), Row("2026-03-15 10:00"));
-        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        await InspectAsync(vm, picker, main);
         var page = Assert.IsType<TransactionListViewModel>(vm.CurrentPage);
         Assert.Equal("nothing like this", page.SearchText);   // the search stays while the preview is open
         Assert.Empty(page.Transactions);
@@ -386,7 +516,7 @@ public class ImportTransactionsFlowTests
         using var db = new TestDatabase();
         var (vm, picker, main, _) = await OpenAsync(db);
         picker.File = Picked(Row());
-        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        await InspectAsync(vm, picker, main);
         var preview = PreviewOf(vm);
         await preview.ImportCommand.ExecuteAsync(null);
         Assert.Same(preview, vm.ActiveOverlay);
@@ -410,7 +540,7 @@ public class ImportTransactionsFlowTests
         };
         var (vm, picker, main, _) = await OpenAsync(db, agent);
         picker.File = Picked(Row());
-        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        await InspectAsync(vm, picker, main);
 
         await PreviewOf(vm).ImportCommand.ExecuteAsync(null);
 
@@ -427,7 +557,7 @@ public class ImportTransactionsFlowTests
         using var db = new TestDatabase();
         var (vm, picker, main, _) = await OpenAsync(db);
         picker.File = Picked(Row());
-        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        await InspectAsync(vm, picker, main);
         await PreviewOf(vm).ImportCommand.ExecuteAsync(null);
         PreviewOf(vm).CloseCommand.Execute(null);
         var page = Assert.IsType<TransactionListViewModel>(vm.CurrentPage);
@@ -446,7 +576,7 @@ public class ImportTransactionsFlowTests
         using var db = new TestDatabase();
         var (vm, picker, main, _) = await OpenAsync(db);
         picker.File = Picked(Row());
-        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        await InspectAsync(vm, picker, main);
         await PreviewOf(vm).ImportCommand.ExecuteAsync(null);
         PreviewOf(vm).CloseCommand.Execute(null);
         var page = Assert.IsType<TransactionListViewModel>(vm.CurrentPage);
@@ -476,7 +606,7 @@ public class ImportTransactionsFlowTests
         var (vm, picker, main, _) = await OpenAsync(db);
         picker.File = Picked(
             """{"Type":"Expense","Timestamp":"2026-03-14 09:30","Total":40,"TransactionCurrency":"CHF","AccountCurrency":"EUR","Ratio":1.05}""");
-        await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+        await InspectAsync(vm, picker, main);
         await PreviewOf(vm).ImportCommand.ExecuteAsync(null);
         PreviewOf(vm).CloseCommand.Execute(null);
         var page = Assert.IsType<TransactionListViewModel>(vm.CurrentPage);
@@ -509,7 +639,7 @@ public class ImportTransactionsFlowTests
         picker.File = Picked(Row());
         for (var i = 0; i < 2; i++)
         {
-            await vm.ImportTransactionsToAccountCommand.ExecuteAsync(main);
+            await InspectAsync(vm, picker, main);
             await PreviewOf(vm).ImportCommand.ExecuteAsync(null);
             PreviewOf(vm).CloseCommand.Execute(null);
         }
