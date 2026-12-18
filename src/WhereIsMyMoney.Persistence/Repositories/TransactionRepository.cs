@@ -208,8 +208,6 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
         }
     }
 
-    private const string ExpenseType = "Expense";
-
     /// <summary>
     /// The sums of the transactions of one type (such as "Expense" or "Income"), one per category (null: no category) and per currency
     /// of the account: the reports by category. Only that type counts (not the others, such as transfers or balance adjustments),
@@ -234,24 +232,25 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
     }
 
     /// <summary>
-    /// The sums of the expenses, one per counterparty (null: no counterparty) and per currency of the account: the report of spending by place.
-    /// Only expenses count (not income, transfers or balance adjustments), in the currency of the account, whatever the account or the counterparty is.
+    /// The sums of the transactions of one type (such as "Expense" or "Income"), one per counterparty (null: no counterparty) and per currency
+    /// of the account: the reports by counterparty. Only that type counts (not the others, such as transfers or balance adjustments),
+    /// in the currency of the account, whatever the account or the counterparty is.
     /// </summary>
-    public async Task<Result<IReadOnlyList<CounterpartyExpenseSum>>> FetchExpenseSumsByCounterpartyAsync()
+    public async Task<Result<IReadOnlyList<CounterpartySum>>> FetchSumsByCounterpartyAsync(string type)
     {
         try
         {
             var sums = await Set.AsNoTracking()
-                .Where(t => t.Type == ExpenseType)
+                .Where(t => t.Type == type)
                 .GroupBy(t => new { t.CounterpartyId, t.AccountCurrencyCode })
-                .Select(g => new CounterpartyExpenseSum(g.Key.CounterpartyId, g.Key.AccountCurrencyCode, g.Sum(t => t.ConvertedAmount)))
+                .Select(g => new CounterpartySum(g.Key.CounterpartyId, g.Key.AccountCurrencyCode, g.Sum(t => t.ConvertedAmount)))
                 .ToListAsync();
-            return Result<IReadOnlyList<CounterpartyExpenseSum>>.Success(sums);
+            return Result<IReadOnlyList<CounterpartySum>>.Success(sums);
         }
         catch (Exception ex)
         {
-            return Result<IReadOnlyList<CounterpartyExpenseSum>>.Failure(
-                new PersistenceException("Failed to fetch the sums of the expenses.", ex));
+            return Result<IReadOnlyList<CounterpartySum>>.Failure(
+                new PersistenceException("Failed to fetch the sums of the transactions.", ex));
         }
     }
 }

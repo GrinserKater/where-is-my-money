@@ -125,5 +125,7 @@ public class GainByCategoryViewTests
         public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(bool groupSubcategories) => throw new NotSupportedException();
 
         public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync() => throw new NotSupportedException();
+
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync() => throw new NotSupportedException();
     }
 }

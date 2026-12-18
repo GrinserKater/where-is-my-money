@@ -5,6 +5,7 @@ public record FacetRow
 {
     public const string NoCategoryName = "No category";
     public const string NoPayeeName    = "No payee";
+    public const string NoPayerName    = "No payer";
 
     /// <summary>The category (or the counterparty) of the row; null for the amounts without one.</summary>
     public Guid?   Id     { get; init; }

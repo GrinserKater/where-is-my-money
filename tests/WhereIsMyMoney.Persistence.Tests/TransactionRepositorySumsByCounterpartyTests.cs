@@ -7,10 +7,10 @@ using WhereIsMyMoney.Persistence.Repositories;
 namespace WhereIsMyMoney.Persistence.Tests;
 
 /// <summary>
-/// The sums of the expenses per counterparty and per currency of the account (the report of spending by place, #85): only expenses
-/// count, in the currency of the account, whatever the counterparty or the account is, and every sum is made in the database.
+/// The sums of the transactions of one type per counterparty and per currency of the account (the reports by counterparty, #85 and #94):
+/// only that type counts, in the currency of the account, whatever the counterparty or the account is, and every sum is made in the database.
 /// </summary>
-public class TransactionRepositoryExpenseSumsByCounterpartyTests : IDisposable
+public class TransactionRepositorySumsByCounterpartyTests : IDisposable
 {
     private readonly SqliteConnection      _connection;
     private readonly AppDbContext          _context;
@@ -23,7 +23,7 @@ public class TransactionRepositoryExpenseSumsByCounterpartyTests : IDisposable
     private readonly Guid _shell = Guid.CreateVersion7();
     private readonly Guid _acme  = Guid.CreateVersion7();
 
-    public TransactionRepositoryExpenseSumsByCounterpartyTests()
+    public TransactionRepositorySumsByCounterpartyTests()
     {
         _connection = new SqliteConnection("Data Source=:memory:");
         _connection.Open();
@@ -80,9 +80,9 @@ public class TransactionRepositoryExpenseSumsByCounterpartyTests : IDisposable
         _context.ChangeTracker.Clear();
     }
 
-    private async Task<IReadOnlyList<CounterpartyExpenseSum>> Fetch()
+    private async Task<IReadOnlyList<CounterpartySum>> Fetch(string type = "Expense")
     {
-        var result = await _repository.FetchExpenseSumsByCounterpartyAsync();
+        var result = await _repository.FetchSumsByCounterpartyAsync(type);
         Assert.True(result.IsSuccess, result.Error?.Message);
         return result.Value!;
     }
@@ -190,8 +190,106 @@ public class TransactionRepositoryExpenseSumsByCounterpartyTests : IDisposable
     {
         _connection.Dispose();
 
-        var result = await _repository.FetchExpenseSumsByCounterpartyAsync();
+        var result = await _repository.FetchSumsByCounterpartyAsync("Expense");
 
         Assert.False(result.IsSuccess);
+    }
+
+    // ── Income (#94) ─────────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task ForIncome_OnlyIncomeCounts_NotExpensesTransfersOrBalanceAdjustments()
+    {
+        await Add(_eur1, "Income",            10m, _acme);
+        await Add(_eur1, "Expense",          500m, _acme);
+        await Add(_eur1, "Transfer",         200m, _acme);
+        await Add(_eur2, "Transfer",         200m, _acme);
+        await Add(_eur1, "BalanceAdjustment", 77m, _acme);
+
+        var only = Assert.Single(await Fetch("Income"));
+
+        Assert.Equal(10m, only.Total);
+    }
+
+    [Fact]
+    public async Task ForIncome_TheAmountInTheCurrencyOfTheAccountCounts_NotTheAmountInTheCurrencyOfTheTransaction()
+    {
+        // 40 EUR received on the Swiss account, which got 38 CHF for it
+        await Add(_chf, "Income", converted: 38m, _acme, accountCurrency: "CHF", amount: 40m, currency: "EUR");
+
+        var only = Assert.Single(await Fetch("Income"));
+
+        Assert.Equal("CHF", only.CurrencyCode);
+        Assert.Equal(38m, only.Total);
+    }
+
+    [Fact]
+    public async Task ForIncome_EachCounterpartyAndEachCurrencyOfTheAccountHasItsOwnSum()
+    {
+        await Add(_eur1, "Income", 10m, _acme);
+        await Add(_eur1, "Income", 20m, _lidl);
+        await Add(_chf,  "Income", 5m,  _acme, accountCurrency: "CHF");
+
+        var sums = await Fetch("Income");
+
+        Assert.Equal(3, sums.Count);
+        Assert.Equal(10m, sums.Single(s => s.CounterpartyId == _acme && s.CurrencyCode == "EUR").Total);
+        Assert.Equal(20m, sums.Single(s => s.CounterpartyId == _lidl && s.CurrencyCode == "EUR").Total);
+        Assert.Equal(5m,  sums.Single(s => s.CounterpartyId == _acme && s.CurrencyCode == "CHF").Total);
+    }
+
+    [Fact]
+    public async Task ForIncome_SeveralAccountsInOneCurrencyAreAddedUp_HiddenAndArchivedAccountsToo()
+    {
+        await Add(_eur1, "Income", 10m, _acme);
+        await Add(_eur2, "Income", 15m, _acme);                              // a hidden account
+        await Add(_chf,  "Income", 4m,  _acme, accountCurrency: "CHF");      // an archived account
+        await Add(_chf,  "Income", 6m,  _acme, accountCurrency: "CHF");
+
+        var sums = await Fetch("Income");
+
+        Assert.Equal(25m, sums.Single(s => s.CurrencyCode == "EUR").Total);
+        Assert.Equal(10m, sums.Single(s => s.CurrencyCode == "CHF").Total);
+    }
+
+    [Fact]
+    public async Task ForIncome_IncomeWithoutACounterpartyIsOneRowWithNoCounterpartyId()
+    {
+        await Add(_eur1, "Income", 3m);
+        await Add(_eur2, "Income", 4m);
+        await Add(_eur1, "Income", 100m, _acme);
+
+        var none = Assert.Single(await Fetch("Income"), s => s.CounterpartyId is null);
+
+        Assert.Equal(7m, none.Total);
+    }
+
+    [Fact]
+    public async Task ForIncome_AnArchivedCounterpartyCounts()
+    {
+        await Add(_eur1, "Income", 8m, _shell);   // archived
+
+        var only = Assert.Single(await Fetch("Income"));
+
+        Assert.Equal(_shell, only.CounterpartyId);
+        Assert.Equal(8m, only.Total);
+    }
+
+    [Fact]
+    public async Task EachTypeHasItsOwnSums_TheExpensesAndTheIncomeOfOneCounterpartyAreNotMixed()
+    {
+        await Add(_eur1, "Expense", 10m, _lidl);
+        await Add(_eur1, "Income",  70m, _lidl);
+
+        Assert.Equal(10m, Assert.Single(await Fetch("Expense")).Total);
+        Assert.Equal(70m, Assert.Single(await Fetch("Income")).Total);
+    }
+
+    [Fact]
+    public async Task ForIncome_ReturnsNothing_WhenThereIsOnlySpending()
+    {
+        await Add(_eur1, "Expense", 10m, _lidl);
+
+        Assert.Empty(await Fetch("Income"));
     }
 }

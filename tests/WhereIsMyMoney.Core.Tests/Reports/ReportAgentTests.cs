@@ -716,4 +716,215 @@ public class ReportAgentTests : IDisposable
 
         Assert.True(result.IsSuccess);
     }
+
+    // ── Gain by counterparty (#94) ───────────────────────────────────────────────────────
+
+    private async Task<IReadOnlyList<CurrencyFacet>> PayerReport()
+    {
+        var result = await _agent.FetchGainByCounterpartyAsync();
+        Assert.True(result.IsSuccess, result.Error?.Message);
+        return result.Value!;
+    }
+
+    private async Task<CurrencyFacet> PayerEur() => (await PayerReport()).Single(c => c.CurrencyCode == "EUR");
+
+    [Fact]
+    public async Task ByPayer_ThereIsNothingToReport_WithoutIncome()
+    {
+        Spend(_eur, "EUR", 500m, counterparty: _lidl);
+
+        Assert.Empty(await PayerReport());
+    }
+
+    [Fact]
+    public async Task ByPayer_TheRowsAreTheCounterpartiesWithTheirTotals_LargestFirst()
+    {
+        Spend(_eur, "EUR", 10m, counterparty: _lidl, type: "Income");
+        Spend(_eur, "EUR", 50m, counterparty: _acme, type: "Income");
+        Spend(_eur, "EUR", 20m, counterparty: _lidl, type: "Income");
+
+        var eur = await PayerEur();
+
+        Assert.Equal(["Acme", "Lidl"], Names(eur));
+        Assert.Equal([50m, 30m], eur.Rows.Select(r => r.Amount).ToArray());
+        Assert.Equal(80m, eur.Total);
+        Assert.Equal(_acme, eur.Rows[0].Id);
+        Assert.Equal(_lidl, eur.Rows[1].Id);
+    }
+
+    [Fact]
+    public async Task ByPayer_RowsWithTheSameAmountAreOrderedByName()
+    {
+        Spend(_eur, "EUR", 10m, counterparty: _shell, type: "Income");
+        Spend(_eur, "EUR", 10m, counterparty: _lidl, type: "Income");
+        Spend(_eur, "EUR", 10m, counterparty: _acme, type: "Income");
+
+        Assert.Equal(["Acme", "Lidl", "Shell"], Names(await PayerEur()));
+    }
+
+    [Fact]
+    public async Task ByPayer_EachRowHasItsExactShareOfTheTotal()
+    {
+        Spend(_eur, "EUR", 1m, counterparty: _lidl, type: "Income");
+        Spend(_eur, "EUR", 2m, counterparty: _acme, type: "Income");
+
+        var eur = await PayerEur();
+
+        Assert.Equal([2m / 3m, 1m / 3m], eur.Rows.Select(r => r.Share).ToArray());
+    }
+
+    [Fact]
+    public async Task ByPayer_OnlyIncomeCounts()
+    {
+        Spend(_eur, "EUR", 10m, counterparty: _acme, type: "Income");
+        Spend(_eur, "EUR", 999m, counterparty: _acme);
+        Spend(_eur, "EUR", 888m, counterparty: _acme, type: "Transfer");
+        Spend(_eur, "EUR", 777m, counterparty: _acme, type: "BalanceAdjustment");
+
+        var eur = await PayerEur();
+
+        Assert.Equal(10m, eur.Total);
+        Assert.Equal(10m, Assert.Single(eur.Rows).Amount);
+    }
+
+    [Fact]
+    public async Task ByPayer_IncomeWithoutACounterpartyIsOneRowCalledNoPayer()
+    {
+        Spend(_eur, "EUR", 5m, type: "Income");
+        Spend(_eur, "EUR", 7m, type: "Income");
+        Spend(_eur, "EUR", 1m, counterparty: _acme, type: "Income");
+
+        var eur = await PayerEur();
+
+        var none = Assert.Single(eur.Rows, r => r.Id is null);
+        Assert.Equal("No payer", none.Name);
+        Assert.Equal(12m, none.Amount);
+        Assert.Equal(["No payer", "Acme"], Names(eur));
+    }
+
+    [Fact]
+    public async Task ByPayer_ACategoryDoesNotMatter_OnlyTheCounterpartyDoes()
+    {
+        Spend(_eur, "EUR", 5m, _food, counterparty: _acme, type: "Income");
+        Spend(_eur, "EUR", 7m, _cars, counterparty: _acme, type: "Income");
+        Spend(_eur, "EUR", 1m, _food, type: "Income");
+
+        var eur = await PayerEur();
+
+        Assert.Equal(["Acme", "No payer"], Names(eur));
+        Assert.Equal(12m, eur.Rows[0].Amount);
+    }
+
+    [Fact]
+    public async Task ByPayer_ACounterpartyThatIsGoneIsNoPayer()
+    {
+        var gone = Guid.CreateVersion7();
+        _context.Database.ExecuteSqlRaw("PRAGMA foreign_keys = OFF");
+        Spend(_eur, "EUR", 5m, counterparty: gone, type: "Income");
+        Spend(_eur, "EUR", 2m, type: "Income");
+
+        var eur = await PayerEur();
+
+        var only = Assert.Single(eur.Rows);
+        Assert.Null(only.Id);
+        Assert.Equal("No payer", only.Name);
+        Assert.Equal(7m, only.Amount);
+    }
+
+    [Fact]
+    public async Task ByPayer_AnArchivedCounterpartyAndAPayeeStayInTheReport()
+    {
+        Spend(_eur, "EUR", 5m, counterparty: _shell, type: "Income");   // archived, and a payee
+        Spend(_eur, "EUR", 4m, counterparty: _acme, type: "Income");
+
+        Assert.Equal(["Shell", "Acme"], Names(await PayerEur()));
+    }
+
+    [Fact]
+    public async Task ByPayer_CounterpartiesWithTheSameNameAreSeparateRows()
+    {
+        Spend(_eur, "EUR", 5m, counterparty: _kauf1, type: "Income");
+        Spend(_eur, "EUR", 4m, counterparty: _kauf2, type: "Income");
+
+        var eur = await PayerEur();
+
+        Assert.Equal(["Kaufland", "Kaufland"], Names(eur));
+        Assert.Equal([5m, 4m], eur.Rows.Select(r => r.Amount).ToArray());
+        Assert.Equal([_kauf1, _kauf2], eur.Rows.Select(r => r.Id!.Value).ToArray());
+    }
+
+    [Fact]
+    public async Task ByPayer_IncomeOfNothingIsNoRow_AndACurrencyWithoutRealIncomeIsNotListed()
+    {
+        Spend(_eur, "EUR", 0m, counterparty: _lidl, type: "Income");
+        Spend(_eur, "EUR", 10m, counterparty: _acme, type: "Income");
+        Spend(_chf, "CHF", 0m, counterparty: _lidl, type: "Income");
+
+        var report = await PayerReport();
+
+        var eur = Assert.Single(report);
+        Assert.Equal("EUR", eur.CurrencyCode);
+        Assert.Equal(["Acme"], Names(eur));
+    }
+
+    [Fact]
+    public async Task ByPayer_EachCurrencyHasItsOwnListAndTotal_LargestTotalFirst_WithoutConversion()
+    {
+        Spend(_eur, "EUR", 100m, counterparty: _acme, type: "Income");
+        Spend(_chf, "CHF", 400m, counterparty: _acme, type: "Income");
+        Spend(_chf, "CHF", 100m, counterparty: _lidl, type: "Income");
+        Spend(_pln, "PLN", 100m, counterparty: _acme, type: "Income");
+
+        var report = await PayerReport();
+
+        Assert.Equal(["CHF", "EUR", "PLN"], report.Select(c => c.CurrencyCode).ToArray());
+        var chf = report[0];
+        Assert.Equal(500m, chf.Total);
+        Assert.Equal(["Acme", "Lidl"], Names(chf));
+        Assert.Equal(0.8m, chf.Rows[0].Share);
+        Assert.Equal(100m, report[1].Total);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ByPayer_ReturnsAFailure_WhenEitherReadFails(bool transactionsFail)
+    {
+        Spend(_eur, "EUR", 10m, counterparty: _acme, type: "Income");
+
+        var result = await AgentWithABrokenRepository(brokenTransactions: transactionsFail, brokenCounterparties: !transactionsFail)
+            .FetchGainByCounterpartyAsync();
+
+        Assert.False(result.IsSuccess);
+    }
+
+    [Fact]
+    public async Task ByPayer_ReturnsAFailure_WhenTheDatabaseFails()
+    {
+        _connection.Dispose();
+
+        var result = await _agent.FetchGainByCounterpartyAsync();
+
+        Assert.False(result.IsSuccess);
+    }
+
+    [Fact]
+    public async Task ByPayer_DoesNotReadTheCategories()
+    {
+        Spend(_eur, "EUR", 10m, _food, counterparty: _acme, type: "Income");
+
+        var result = await AgentWithABrokenRepository(brokenCategories: true).FetchGainByCounterpartyAsync();
+
+        Assert.True(result.IsSuccess);
+    }
+
+    [Fact]
+    public async Task ByPlace_AndByPayer_AreSeparateReports_TheSpendingIsNotInTheIncomeAndTheOtherWayRound()
+    {
+        Spend(_eur, "EUR", 10m, counterparty: _lidl);
+        Spend(_eur, "EUR", 70m, counterparty: _lidl, type: "Income");
+
+        Assert.Equal(10m, (await PlaceEur()).Total);
+        Assert.Equal(70m, (await PayerEur()).Total);
+    }
 }
