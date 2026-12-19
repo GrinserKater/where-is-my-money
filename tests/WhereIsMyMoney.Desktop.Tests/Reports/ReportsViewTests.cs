@@ -176,5 +176,8 @@ public class ReportsViewTests
 
         public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync() =>
             throw new NotSupportedException();
+
+        public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync() =>
+            throw new NotSupportedException();
     }
 }

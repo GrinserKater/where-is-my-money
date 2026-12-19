@@ -22,4 +22,10 @@ public interface IReportAgent
     /// The spending without a counterparty is one row, "No payee".
     /// </summary>
     Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync();
+
+    /// <summary>
+    /// The income by counterparty: one entry per currency of the accounts, the currency with the largest total first.
+    /// The income without a counterparty is one row, "No payer".
+    /// </summary>
+    Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync();
 }

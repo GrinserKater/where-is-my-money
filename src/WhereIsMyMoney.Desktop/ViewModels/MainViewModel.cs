@@ -53,6 +53,7 @@ public partial class MainViewModel(
     [NotifyCanExecuteChangedFor(nameof(OpenDrainByCategoryCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenDrainByPlaceCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenGainByCategoryCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenGainByPayerCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddTransactionToAccountCommand))]
     [NotifyCanExecuteChangedFor(nameof(ImportTransactionsToAccountCommand))]
     [NotifyCanExecuteChangedFor(nameof(ShowAboutCommand))]
@@ -169,6 +170,10 @@ public partial class MainViewModel(
     /// <summary>The "Reports | Gain | By category" item of the application menu.</summary>
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
     private Task OpenGainByCategory() => OpenReport(new GainByCategoryViewModel(_reportAgent));
+
+    /// <summary>The "Reports | Gain | By payer" item of the application menu.</summary>
+    [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
+    private Task OpenGainByPayer() => OpenReport(new GainByPayerViewModel(_reportAgent));
 
     /// <summary>A report takes the main area; no account is open then.</summary>
     private async Task OpenReport(ReportViewModelBase report)

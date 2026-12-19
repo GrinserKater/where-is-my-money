@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using WhereIsMyMoney.Core.Models;
 using WhereIsMyMoney.Desktop.ViewModels;
 using WhereIsMyMoney.Desktop.ViewModels.Reports;
 using WhereIsMyMoney.Desktop.Views;
@@ -44,9 +45,10 @@ public class ReportsMenuTests
         Assert.Equal(["By category", "By place"], drain.Select(i => i.Header ?? "").ToArray());
         Assert.Same(vm.OpenDrainByCategoryCommand, drain[0].Command);
         Assert.Same(vm.OpenDrainByPlaceCommand,    drain[1].Command);
-        var gain = Assert.Single(groups[1].Menu!.Items.OfType<NativeMenuItem>());
-        Assert.Equal("By category", gain.Header);
-        Assert.Same(vm.OpenGainByCategoryCommand, gain.Command);
+        var gain = groups[1].Menu!.Items.OfType<NativeMenuItem>().ToList();
+        Assert.Equal(["By category", "By payer"], gain.Select(i => i.Header ?? "").ToArray());
+        Assert.Same(vm.OpenGainByCategoryCommand, gain[0].Command);
+        Assert.Same(vm.OpenGainByPayerCommand,    gain[1].Command);
     });
 
     // ── Opening the report ──────────────────────────────────────────────────────────────
@@ -400,5 +402,108 @@ public class GainMenuTests
         Assert.IsType<DrainByPlaceViewModel>(vm.CurrentPage);
         await vm.OpenGainByCategoryCommand.ExecuteAsync(null);
         Assert.IsType<GainByCategoryViewModel>(vm.CurrentPage);
+    }
+
+    // ── The report by payer (#94) ───────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task OpeningTheReportByPayer_ShowsTheIncomeFromEachCounterpartyStoredInTheDatabase_NotTheSpending()
+    {
+        var (vm, db) = await CreateAsync();
+        using var _ = db;
+        var acme = await db.AddCounterpartyAsync("Acme", CounterpartyKind.Payer);
+        var lidl = await db.AddCounterpartyAsync("Lidl");
+        await db.AddIncomeAsync(counterpartyId: acme.Id);
+        await db.AddIncomeAsync();
+        await db.AddTransactionAsync(counterpartyId: lidl.Id);
+
+        await vm.OpenGainByPayerCommand.ExecuteAsync(null);
+
+        var report = Assert.IsType<GainByPayerViewModel>(vm.CurrentPage);
+        var eur    = Assert.Single(report.Currencies);
+        Assert.Equal(Money(20m), eur.TotalDisplay);
+        Assert.Equal(["Acme", "No payer"], eur.Rows.Select(r => r.Name).ToArray());
+    }
+
+    [Fact]
+    public async Task TheReportOfDrainByPlace_DoesNotShowTheIncome()
+    {
+        var (vm, db) = await CreateAsync();
+        using var _ = db;
+        var acme = await db.AddCounterpartyAsync("Acme", CounterpartyKind.Payer);
+        await db.AddIncomeAsync(counterpartyId: acme.Id);
+
+        await vm.OpenDrainByPlaceCommand.ExecuteAsync(null);
+
+        Assert.True(((DrainByPlaceViewModel)vm.CurrentPage!).IsEmpty);
+    }
+
+    [Fact]
+    public async Task OpeningTheReportByPayer_OpensNoAccount_AndTheSearchOfTheListSurvives()
+    {
+        var (vm, db) = await CreateAsync();
+        using var _ = db;
+        var row = vm.Groups.SelectMany(g => g.Accounts).Single(r => r.Id == db.AccountId);
+        await vm.SelectAccountCommand.ExecuteAsync(row);
+        ((TransactionListViewModel)vm.CurrentPage!).SearchText = "dinner";
+
+        await vm.OpenGainByPayerCommand.ExecuteAsync(null);
+
+        Assert.Null(vm.SelectedAccount);
+        Assert.False(row.IsSelected);
+        var second = vm.Groups.SelectMany(g => g.Accounts).Single(r => r.Id == db.SecondAccountId);
+        await vm.SelectAccountCommand.ExecuteAsync(second);
+        Assert.Equal("dinner", ((TransactionListViewModel)vm.CurrentPage!).SearchText);
+    }
+
+    [Fact]
+    public async Task TheReportByPayerCannotBeOpened_WhileADialogIsOpen_AndTheMenuItemIsToldWhenItChanges()
+    {
+        var (vm, db) = await CreateAsync();
+        using var _ = db;
+        var told = 0;
+        vm.OpenGainByPayerCommand.CanExecuteChanged += (_, _) => told++;
+        Assert.True(vm.OpenGainByPayerCommand.CanExecute(null));
+
+        vm.ActiveOverlay = new AboutViewModel(() => { });
+        Assert.False(vm.OpenGainByPayerCommand.CanExecute(null));
+        var afterOpening = told;
+        Assert.True(afterOpening > 0);
+
+        vm.ActiveOverlay = null;
+        Assert.True(vm.OpenGainByPayerCommand.CanExecute(null));
+        Assert.True(told > afterOpening);
+    }
+
+    [Fact]
+    public async Task TheOpenReportByPayer_IsReloaded_WhenTheAccountsAreReloaded()
+    {
+        var (vm, db) = await CreateAsync();
+        using var _ = db;
+        await vm.OpenGainByPayerCommand.ExecuteAsync(null);
+        var report = (GainByPayerViewModel)vm.CurrentPage!;
+        Assert.True(report.IsEmpty);
+
+        await db.AddIncomeAsync();
+        await vm.LoadAsync();
+
+        Assert.Same(report, vm.CurrentPage);
+        Assert.Equal(Money(10m), report.Currencies[0].TotalDisplay);
+    }
+
+    [Fact]
+    public async Task EveryReportReplacesTheOneThatWasOpen()
+    {
+        var (vm, db) = await CreateAsync();
+        using var _ = db;
+
+        await vm.OpenGainByPayerCommand.ExecuteAsync(null);
+        Assert.IsType<GainByPayerViewModel>(vm.CurrentPage);
+        await vm.OpenGainByCategoryCommand.ExecuteAsync(null);
+        Assert.IsType<GainByCategoryViewModel>(vm.CurrentPage);
+        await vm.OpenDrainByPlaceCommand.ExecuteAsync(null);
+        Assert.IsType<DrainByPlaceViewModel>(vm.CurrentPage);
+        await vm.OpenGainByPayerCommand.ExecuteAsync(null);
+        Assert.IsType<GainByPayerViewModel>(vm.CurrentPage);
     }
 }

@@ -38,9 +38,16 @@ public class ReportAgent(
                 FacetRow.NoCategoryName))));
     }
 
-    public async Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync()
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync()
+        => FetchByCounterpartyAsync(TransactionType.Expense, FacetRow.NoPayeeName);
+
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync()
+        => FetchByCounterpartyAsync(TransactionType.Income, FacetRow.NoPayerName);
+
+    /// <summary>The report by counterparty of the transactions of one type; <paramref name="noName"/> is the name of the row without a counterparty.</summary>
+    private async Task<Result<IReadOnlyList<CurrencyFacet>>> FetchByCounterpartyAsync(TransactionType type, string noName)
     {
-        var sums = await transactions.FetchExpenseSumsByCounterpartyAsync();
+        var sums = await transactions.FetchSumsByCounterpartyAsync(type.ToString());
         if (!sums.IsSuccess)
             return Result<IReadOnlyList<CurrencyFacet>>.Failure(sums.Error!);
 
@@ -56,7 +63,7 @@ public class ReportAgent(
                 currency.Key,
                 currency.Select(s => (s.CounterpartyId is { } id && names.ContainsKey(id) ? id : (Guid?)null, s.Total)),
                 id => names[id],
-                FacetRow.NoPayeeName))));
+                noName))));
     }
 
     /// <summary>The currencies that have something to report, the one with the largest total first.</summary>
