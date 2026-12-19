@@ -34,7 +34,13 @@ internal sealed class FakeReportAgent : IReportAgent
         return Next();
     }
 
-    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync() => throw new NotSupportedException();
+    public int GainCounterpartyCalls { get; private set; }
+
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync()
+    {
+        GainCounterpartyCalls++;
+        return Next();
+    }
 
     public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(bool groupSubcategories)
     {

@@ -63,6 +63,8 @@
                                 <NativeMenu>
                                     <NativeMenuItem Header="By category"
                                                     Command="{Binding OpenGainByCategoryCommand}"/>
+                                    <NativeMenuItem Header="By payer"
+                                                    Command="{Binding OpenGainByPayerCommand}"/>
                                 </NativeMenu>
                             </NativeMenuItem.Menu>
                         </NativeMenuItem>
