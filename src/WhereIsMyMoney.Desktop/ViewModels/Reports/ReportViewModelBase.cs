@@ -42,10 +42,13 @@ public abstract partial class ReportViewModelBase : ViewModelBase, IDisposable
     private DaySpan? _days;
 
     /// <param name="period">The period that the reports count, shared by all of them; a report without one has its own, the current month.</param>
-    protected ReportViewModelBase(ReportPeriodSelection? period)
+    /// <param name="filters">The filters of the reports, shared by all of them; a report without them has its own, with nothing chosen.</param>
+    protected ReportViewModelBase(ReportPeriodSelection? period, ReportFilters? filters)
     {
-        Period = period ?? new ReportPeriodSelection();
-        Period.PeriodChanged += OnPeriodChanged;
+        Period  = period ?? new ReportPeriodSelection();
+        Filters = filters ?? new ReportFilters();
+        Period.PeriodChanged   += OnPeriodChanged;
+        Filters.FiltersChanged += OnFiltersChanged;
     }
 
     public abstract string Title { get; }
@@ -53,11 +56,23 @@ public abstract partial class ReportViewModelBase : ViewModelBase, IDisposable
     /// <summary>What the report counts, as the empty report names it ("expenses", "income").</summary>
     protected abstract string Counted { get; }
 
-    /// <summary>What the report says when there is nothing to report ("No expenses in this period.", with no period "No expenses yet.").</summary>
-    public string EmptyText => Period.IsAllTime ? $"No {Counted} yet." : $"No {Counted} in this period.";
+    /// <summary>How the empty report says that the filters match nothing: "No expenses match the filters." or "No income matches the filters.".</summary>
+    protected virtual string Matching => "match";
+
+    /// <summary>
+    /// What the report says when there is nothing to report ("No expenses in this period.", with no period "No expenses yet.", with a filter
+    /// "No expenses match the filters.").
+    /// </summary>
+    public string EmptyText =>
+        Filters.IsActive ? $"No {Counted} {Matching} the filters."
+        : Period.IsAllTime ? $"No {Counted} yet."
+        : $"No {Counted} in this period.";
 
     /// <summary>The period that the report counts.</summary>
     public ReportPeriodSelection Period { get; }
+
+    /// <summary>The filters that narrow what the report counts.</summary>
+    public ReportFilters Filters { get; }
 
     /// <summary>
     /// What the report says about the days that it counts: the period, and when it has no limit also the days of the first and the last
@@ -72,7 +87,7 @@ public abstract partial class ReportViewModelBase : ViewModelBase, IDisposable
         : $"{ReportPeriodSelection.FormatDay(days.First)} – {ReportPeriodSelection.FormatDay(days.Last)}";
 
     /// <summary>What the report asks the agent for.</summary>
-    protected ReportFilter Filter => new(Period.Period);
+    protected ReportFilter Filter => new(Period.Period, Filters.ChosenCategories);
 
     /// <summary>The last reload that a change started (to wait for it).</summary>
     public Task ReloadTask { get; protected set; } = Task.CompletedTask;
@@ -95,16 +110,25 @@ public abstract partial class ReportViewModelBase : ViewModelBase, IDisposable
     /// <summary>Asks the agent for the days of the first and the last transaction of the type that this report counts.</summary>
     protected abstract Task<Result<DaySpan?>> FetchDaysAsync();
 
-    private void OnPeriodChanged(object? sender, EventArgs e)
+    private void OnPeriodChanged(object? sender, EventArgs e) => Reload();
+
+    private void OnFiltersChanged(object? sender, EventArgs e) => Reload();
+
+    /// <summary>What the report counts has changed: it counts again.</summary>
+    private void Reload()
     {
-        _days = null;   // they belong to the period that was counted
+        _days = null;   // they belong to what was counted
         OnPropertyChanged(nameof(EmptyText));
         OnPropertyChanged(nameof(PeriodText));
         ReloadTask = LoadAsync();
     }
 
-    /// <summary>The report is closed: it no longer follows the period.</summary>
-    public void Dispose() => Period.PeriodChanged -= OnPeriodChanged;
+    /// <summary>The report is closed: it no longer follows the period and the filters.</summary>
+    public void Dispose()
+    {
+        Period.PeriodChanged   -= OnPeriodChanged;
+        Filters.FiltersChanged -= OnFiltersChanged;
+    }
 
     public async Task LoadAsync()
     {

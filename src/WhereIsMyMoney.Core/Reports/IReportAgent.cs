@@ -5,7 +5,7 @@ namespace WhereIsMyMoney.Core.Reports;
 
 /// <summary>
 /// The reports. Each counts only what the <see cref="ReportFilter"/> lets through: the transactions of its period, that is whole days
-/// of the local time zone, both ends included.
+/// of the local time zone, both ends included, and of the categories that it lets through.
 /// </summary>
 public interface IReportAgent
 {
@@ -35,8 +35,8 @@ public interface IReportAgent
     Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync(ReportFilter filter);
 
     /// <summary>
-    /// The days of the first and the last transaction of one type (in the local time zone), which is what a report counts when its period has
-    /// no limit; null when there is no transaction of that type.
+    /// The days of the first and the last transaction of one type (in the local time zone) among those that the categories of the
+    /// <paramref name="filter"/> let through, whatever its period is: what a report with no period says about itself; null when there is none.
     /// </summary>
-    Task<Result<DaySpan?>> FetchTransactionDaysAsync(TransactionType type);
+    Task<Result<DaySpan?>> FetchTransactionDaysAsync(TransactionType type, ReportFilter filter);
 }

@@ -5,15 +5,17 @@ using WhereIsMyMoney.Shared.Results;
 namespace WhereIsMyMoney.Desktop.ViewModels.Reports;
 
 /// <summary>The report "Gain · By category": the income by category.</summary>
-public class GainByCategoryViewModel(IReportAgent reportAgent, ReportPeriodSelection? period = null) : CategoryReportViewModelBase(period)
+public class GainByCategoryViewModel(IReportAgent reportAgent, ReportPeriodSelection? period = null, ReportFilters? filters = null) : CategoryReportViewModelBase(period, filters)
 {
     public override string Title => "Gain · By category";
 
     protected override string Counted => "income";
 
+    protected override string Matching => "matches";
+
     protected override Task<Result<IReadOnlyList<CurrencyFacet>>> FetchAsync() =>
         reportAgent.FetchGainByCategoryAsync(Filter, GroupSubcategories);
 
     protected override Task<Result<DaySpan?>> FetchDaysAsync() =>
-        reportAgent.FetchTransactionDaysAsync(TransactionType.Income);
+        reportAgent.FetchTransactionDaysAsync(TransactionType.Income, Filter);
 }

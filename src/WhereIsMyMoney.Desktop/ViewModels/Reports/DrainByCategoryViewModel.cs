@@ -5,7 +5,7 @@ using WhereIsMyMoney.Shared.Results;
 namespace WhereIsMyMoney.Desktop.ViewModels.Reports;
 
 /// <summary>The report "Drain · By category": the spending by category.</summary>
-public class DrainByCategoryViewModel(IReportAgent reportAgent, ReportPeriodSelection? period = null) : CategoryReportViewModelBase(period)
+public class DrainByCategoryViewModel(IReportAgent reportAgent, ReportPeriodSelection? period = null, ReportFilters? filters = null) : CategoryReportViewModelBase(period, filters)
 {
     public override string Title => "Drain · By category";
 
@@ -15,5 +15,5 @@ public class DrainByCategoryViewModel(IReportAgent reportAgent, ReportPeriodSele
         reportAgent.FetchDrainByCategoryAsync(Filter, GroupSubcategories);
 
     protected override Task<Result<DaySpan?>> FetchDaysAsync() =>
-        reportAgent.FetchTransactionDaysAsync(TransactionType.Expense);
+        reportAgent.FetchTransactionDaysAsync(TransactionType.Expense, Filter);
 }

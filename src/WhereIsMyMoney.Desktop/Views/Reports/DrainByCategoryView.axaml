@@ -26,6 +26,7 @@
                               Foreground="#F0F0F5" VerticalAlignment="Bottom"/>
                 </Grid>
                 <views:ReportPeriodView/>
+                <views:ReportFiltersView/>
             </StackPanel>
         </Border>
 

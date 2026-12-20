@@ -20,6 +20,7 @@
                                FontSize="26" FontWeight="Bold" Foreground="#F0F0F5" LetterSpacing="-0.5"/>
                 </StackPanel>
                 <views:ReportPeriodView/>
+                <views:ReportFiltersView/>
             </StackPanel>
         </Border>
 

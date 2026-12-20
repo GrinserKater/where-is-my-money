@@ -5,7 +5,7 @@ using WhereIsMyMoney.Shared.Results;
 namespace WhereIsMyMoney.Desktop.ViewModels.Reports;
 
 /// <summary>The report "Drain · By place": the spending at each counterparty.</summary>
-public class DrainByPlaceViewModel(IReportAgent reportAgent, ReportPeriodSelection? period = null) : ReportViewModelBase(period)
+public class DrainByPlaceViewModel(IReportAgent reportAgent, ReportPeriodSelection? period = null, ReportFilters? filters = null) : ReportViewModelBase(period, filters)
 {
     public override string Title => "Drain · By place";
 
@@ -15,5 +15,5 @@ public class DrainByPlaceViewModel(IReportAgent reportAgent, ReportPeriodSelecti
         reportAgent.FetchDrainByCounterpartyAsync(Filter);
 
     protected override Task<Result<DaySpan?>> FetchDaysAsync() =>
-        reportAgent.FetchTransactionDaysAsync(TransactionType.Expense);
+        reportAgent.FetchTransactionDaysAsync(TransactionType.Expense, Filter);
 }

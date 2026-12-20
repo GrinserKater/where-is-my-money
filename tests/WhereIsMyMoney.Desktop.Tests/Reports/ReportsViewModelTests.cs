@@ -32,11 +32,15 @@ internal sealed class FakeReportAgent : IReportAgent
     /// <summary>The types that the days were asked for.</summary>
     public List<TransactionType> DaysCalls { get; } = [];
 
+    /// <summary>The filter of every call for the days.</summary>
+    public List<ReportFilter> DaysFilters { get; } = [];
+
     public bool FailDays { get; set; }
 
-    public Task<Result<DaySpan?>> FetchTransactionDaysAsync(TransactionType type)
+    public Task<Result<DaySpan?>> FetchTransactionDaysAsync(TransactionType type, ReportFilter filter)
     {
         DaysCalls.Add(type);
+        DaysFilters.Add(filter);
         return Task.FromResult(FailDays
             ? Result<DaySpan?>.Failure(new InvalidOperationException("no"))
             : Result<DaySpan?>.Success(Days));
@@ -321,7 +325,7 @@ public class ReportsViewModelTests
         public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync(ReportFilter filter) => throw new NotSupportedException();
 
 
-        public Task<Result<DaySpan?>> FetchTransactionDaysAsync(TransactionType type) => throw new NotSupportedException();
+        public Task<Result<DaySpan?>> FetchTransactionDaysAsync(TransactionType type, ReportFilter filter) => throw new NotSupportedException();
     }
 
     [Fact]
