@@ -20,7 +20,7 @@ public class ReportAgent(
     private async Task<Result<IReadOnlyList<CurrencyFacet>>> FetchByCategoryAsync(ReportFilter filter, TransactionType type, bool groupSubcategories)
     {
         var (from, to) = UtcTicksOf(filter.Period);
-        var sums = await transactions.FetchSumsByCategoryAsync(type.ToString(), from, to);
+        var sums = await transactions.FetchSumsByCategoryAsync(type.ToString(), from, to, CategoriesOf(filter));
         if (!sums.IsSuccess)
             return Result<IReadOnlyList<CurrencyFacet>>.Failure(sums.Error!);
 
@@ -49,7 +49,7 @@ public class ReportAgent(
     private async Task<Result<IReadOnlyList<CurrencyFacet>>> FetchByCounterpartyAsync(ReportFilter filter, TransactionType type, string noName)
     {
         var (from, to) = UtcTicksOf(filter.Period);
-        var sums = await transactions.FetchSumsByCounterpartyAsync(type.ToString(), from, to);
+        var sums = await transactions.FetchSumsByCounterpartyAsync(type.ToString(), from, to, CategoriesOf(filter));
         if (!sums.IsSuccess)
             return Result<IReadOnlyList<CurrencyFacet>>.Failure(sums.Error!);
 
@@ -68,9 +68,9 @@ public class ReportAgent(
                 noName))));
     }
 
-    public async Task<Result<DaySpan?>> FetchTransactionDaysAsync(TransactionType type)
+    public async Task<Result<DaySpan?>> FetchTransactionDaysAsync(TransactionType type, ReportFilter filter)
     {
-        var range = await transactions.FetchDateRangeAsync(type.ToString());
+        var range = await transactions.FetchDateRangeAsync(type.ToString(), CategoriesOf(filter));
         if (!range.IsSuccess)
             return Result<DaySpan?>.Failure(range.Error!);
 
@@ -80,6 +80,10 @@ public class ReportAgent(
         var zone = time.LocalTimeZone;
         return Result<DaySpan?>.Success(new DaySpan(LocalDayOf(dates.FirstTicks, zone), LocalDayOf(dates.LastTicks, zone)));
     }
+
+    /// <summary>The categories of the filter as the repository takes them; nothing chosen is no filter.</summary>
+    private static TransactionCategoryFilter? CategoriesOf(ReportFilter filter) =>
+        filter.Categories.IsEmpty ? null : new TransactionCategoryFilter(filter.Categories.Ids, filter.Categories.IncludeNone);
 
     private static DateOnly LocalDayOf(long utcTicks, TimeZoneInfo zone) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(new DateTimeOffset(utcTicks, TimeSpan.Zero), zone).DateTime);

@@ -15,5 +15,5 @@ public class DrainByPlaceViewModel(IReportAgent reportAgent, ReportPeriodSelecti
         reportAgent.FetchDrainByCounterpartyAsync(Filter);
 
     protected override Task<Result<DaySpan?>> FetchDaysAsync() =>
-        reportAgent.FetchTransactionDaysAsync(TransactionType.Expense);
+        reportAgent.FetchTransactionDaysAsync(TransactionType.Expense, Filter);
 }

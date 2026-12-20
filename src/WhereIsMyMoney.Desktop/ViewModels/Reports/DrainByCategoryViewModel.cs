@@ -15,5 +15,5 @@ public class DrainByCategoryViewModel(IReportAgent reportAgent, ReportPeriodSele
         reportAgent.FetchDrainByCategoryAsync(Filter, GroupSubcategories);
 
     protected override Task<Result<DaySpan?>> FetchDaysAsync() =>
-        reportAgent.FetchTransactionDaysAsync(TransactionType.Expense);
+        reportAgent.FetchTransactionDaysAsync(TransactionType.Expense, Filter);
 }

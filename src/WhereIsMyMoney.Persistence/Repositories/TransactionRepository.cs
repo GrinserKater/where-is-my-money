@@ -213,12 +213,14 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
     /// of the account: the reports by category. Only that type counts (not the others, such as transfers or balance adjustments),
     /// in the currency of the account, whatever the account is. Only the transactions of the period count: from
     /// <paramref name="fromTicks"/> (included) to <paramref name="toTicks"/> (not included), both in UTC ticks, an end that is null being no limit.
+    /// Only the transactions of the chosen <paramref name="categories"/> count (see <see cref="TransactionCategoryFilter"/>).
     /// </summary>
-    public async Task<Result<IReadOnlyList<CategorySum>>> FetchSumsByCategoryAsync(string type, long? fromTicks = null, long? toTicks = null)
+    public async Task<Result<IReadOnlyList<CategorySum>>> FetchSumsByCategoryAsync(
+        string type, long? fromTicks = null, long? toTicks = null, TransactionCategoryFilter? categories = null)
     {
         try
         {
-            var sums = await InPeriod(Set.AsNoTracking().Where(t => t.Type == type), fromTicks, toTicks)
+            var sums = await InCategories(InPeriod(Set.AsNoTracking().Where(t => t.Type == type), fromTicks, toTicks), categories)
                 .GroupBy(t => new { t.CategoryId, t.AccountCurrencyCode })
                 .Select(g => new CategorySum(g.Key.CategoryId, g.Key.AccountCurrencyCode, g.Sum(t => t.ConvertedAmount)))
                 .ToListAsync();
@@ -236,12 +238,14 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
     /// of the account: the reports by counterparty. Only that type counts (not the others, such as transfers or balance adjustments),
     /// in the currency of the account, whatever the account or the counterparty is. Only the transactions of the period count: from
     /// <paramref name="fromTicks"/> (included) to <paramref name="toTicks"/> (not included), both in UTC ticks, an end that is null being no limit.
+    /// Only the transactions of the chosen <paramref name="categories"/> count (see <see cref="TransactionCategoryFilter"/>).
     /// </summary>
-    public async Task<Result<IReadOnlyList<CounterpartySum>>> FetchSumsByCounterpartyAsync(string type, long? fromTicks = null, long? toTicks = null)
+    public async Task<Result<IReadOnlyList<CounterpartySum>>> FetchSumsByCounterpartyAsync(
+        string type, long? fromTicks = null, long? toTicks = null, TransactionCategoryFilter? categories = null)
     {
         try
         {
-            var sums = await InPeriod(Set.AsNoTracking().Where(t => t.Type == type), fromTicks, toTicks)
+            var sums = await InCategories(InPeriod(Set.AsNoTracking().Where(t => t.Type == type), fromTicks, toTicks), categories)
                 .GroupBy(t => new { t.CounterpartyId, t.AccountCurrencyCode })
                 .Select(g => new CounterpartySum(g.Key.CounterpartyId, g.Key.AccountCurrencyCode, g.Sum(t => t.ConvertedAmount)))
                 .ToListAsync();
@@ -256,14 +260,13 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
 
     /// <summary>
     /// The moments of the first and the last transaction of one type (such as "Expense" or "Income"), whatever the account is, in UTC ticks;
-    /// null when there is no transaction of that type.
+    /// null when there is no transaction of that type. Only the transactions of the chosen <paramref name="categories"/> count.
     /// </summary>
-    public async Task<Result<TransactionDateRange?>> FetchDateRangeAsync(string type)
+    public async Task<Result<TransactionDateRange?>> FetchDateRangeAsync(string type, TransactionCategoryFilter? categories = null)
     {
         try
         {
-            var range = await Set.AsNoTracking()
-                .Where(t => t.Type == type)
+            var range = await InCategories(Set.AsNoTracking().Where(t => t.Type == type), categories)
                 .GroupBy(_ => 1)
                 .Select(g => new TransactionDateRange(g.Min(t => t.TransactionDateTicks), g.Max(t => t.TransactionDateTicks)))
                 .FirstOrDefaultAsync();
@@ -274,6 +277,21 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
             return Result<TransactionDateRange?>.Failure(
                 new PersistenceException("Failed to fetch the dates of the transactions.", ex));
         }
+    }
+
+    /// <summary>
+    /// Only the transactions whose own category is one of the chosen ones, and with <c>IncludeNone</c> those without a category;
+    /// no filter (or nothing chosen) lets every transaction through.
+    /// </summary>
+    private static IQueryable<TransactionEntity> InCategories(IQueryable<TransactionEntity> transactions, TransactionCategoryFilter? categories)
+    {
+        if (categories is null || categories.IsEmpty)
+            return transactions;
+
+        var ids = categories.Ids.Select(id => (Guid?)id).ToList();
+        return categories.IncludeNone
+            ? transactions.Where(t => t.CategoryId == null || ids.Contains(t.CategoryId))
+            : transactions.Where(t => ids.Contains(t.CategoryId));
     }
 
     /// <summary>The transactions dated from <paramref name="fromTicks"/> (included) to <paramref name="toTicks"/> (not included), in UTC ticks; an end that is null is no limit.</summary>

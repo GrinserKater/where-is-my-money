@@ -68,7 +68,7 @@ public class ReportAgentDaysTests : IDisposable
 
     private async Task<DaySpan?> Days(TransactionType type, TimeZoneInfo? zone = null)
     {
-        var result = await Agent(zone).FetchTransactionDaysAsync(type);
+        var result = await Agent(zone).FetchTransactionDaysAsync(type, ReportFilter.AllTime);
         Assert.True(result.IsSuccess, result.Error?.Message);
         return result.Value;
     }
@@ -126,7 +126,7 @@ public class ReportAgentDaysTests : IDisposable
     {
         _connection.Dispose();
 
-        var result = await Agent().FetchTransactionDaysAsync(TransactionType.Expense);
+        var result = await Agent().FetchTransactionDaysAsync(TransactionType.Expense, ReportFilter.AllTime);
 
         Assert.False(result.IsSuccess);
     }

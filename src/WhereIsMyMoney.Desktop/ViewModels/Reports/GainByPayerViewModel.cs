@@ -15,5 +15,5 @@ public class GainByPayerViewModel(IReportAgent reportAgent, ReportPeriodSelectio
         reportAgent.FetchGainByCounterpartyAsync(Filter);
 
     protected override Task<Result<DaySpan?>> FetchDaysAsync() =>
-        reportAgent.FetchTransactionDaysAsync(TransactionType.Income);
+        reportAgent.FetchTransactionDaysAsync(TransactionType.Income, Filter);
 }

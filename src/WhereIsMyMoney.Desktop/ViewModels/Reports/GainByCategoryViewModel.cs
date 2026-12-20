@@ -15,5 +15,5 @@ public class GainByCategoryViewModel(IReportAgent reportAgent, ReportPeriodSelec
         reportAgent.FetchGainByCategoryAsync(Filter, GroupSubcategories);
 
     protected override Task<Result<DaySpan?>> FetchDaysAsync() =>
-        reportAgent.FetchTransactionDaysAsync(TransactionType.Income);
+        reportAgent.FetchTransactionDaysAsync(TransactionType.Income, Filter);
 }
