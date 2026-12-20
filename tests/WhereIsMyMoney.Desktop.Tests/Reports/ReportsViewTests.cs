@@ -85,7 +85,7 @@ public class ReportsViewTests
         var s = await ShowAsync(new FakeReportAgent());
 
         Assert.True(s.Visible("EmptyReportText"));
-        Assert.Equal("No expenses yet.", s.Find<TextBlock>("EmptyReportText").Text);
+        Assert.Equal("No expenses in this period.", s.Find<TextBlock>("EmptyReportText").Text);
         Assert.Empty(s.All<Border>("currencyTile"));
     });
 
@@ -165,19 +165,21 @@ public class ReportsViewTests
     {
         public List<bool> Calls { get; } = [];
 
-        public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(bool groupSubcategories)
+        public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(ReportFilter filter, bool groupSubcategories)
         {
             Calls.Add(groupSubcategories);
             return Task.FromResult(FakeReportAgent.Answer(groupSubcategories ? grouped : plain));
         }
 
-        public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(bool groupSubcategories) =>
+        public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(ReportFilter filter, bool groupSubcategories) =>
             throw new NotSupportedException();
 
-        public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync() =>
+        public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync(ReportFilter filter) =>
             throw new NotSupportedException();
 
-        public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync() =>
+        public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync(ReportFilter filter) =>
             throw new NotSupportedException();
+
+        public Task<WhereIsMyMoney.Shared.Results.Result<DaySpan?>> FetchTransactionDaysAsync(WhereIsMyMoney.Core.Models.TransactionType type) => throw new NotSupportedException();
     }
 }

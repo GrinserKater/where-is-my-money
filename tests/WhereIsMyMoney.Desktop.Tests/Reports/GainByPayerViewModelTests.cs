@@ -14,7 +14,7 @@ public class GainByPayerViewModelTests
 
     [Fact]
     public void AnEmptyReportOfIncome_SaysThereIsNoIncomeYet() =>
-        Assert.Equal("No income yet.", new GainByPayerViewModel(new FakeReportAgent()).EmptyText);
+        Assert.Equal("No income in this period.", new GainByPayerViewModel(new FakeReportAgent()).EmptyText);
 
     [Fact]
     public void TheReportHasNoCheckboxOfSubcategories() =>

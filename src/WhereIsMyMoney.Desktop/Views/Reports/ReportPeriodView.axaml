@@ -1,0 +1,105 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels.Reports"
+             xmlns:core="using:WhereIsMyMoney.Core.Reports"
+             xmlns:controls="using:WhereIsMyMoney.Desktop.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="140"
+             x:Class="WhereIsMyMoney.Desktop.Views.Reports.ReportPeriodView"
+             x:DataType="vm:ReportViewModelBase">
+
+    <UserControl.Styles>
+        <Style Selector="Button.periodChip">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="#3A3A4E"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#B8B8CC"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.periodChip.selected">
+            <Setter Property="Background" Value="#247C6AF7"/>
+            <Setter Property="BorderBrush" Value="#7C6AF7"/>
+            <Setter Property="Foreground" Value="#7C6AF7"/>
+        </Style>
+        <!-- The theme paints its own hover and pressed colors on the content of the button; the chip keeps its look and only lights up a little. -->
+        <Style Selector="Button.periodChip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#14FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#5A5A6E"/>
+            <Setter Property="Foreground" Value="#F0F0F5"/>
+        </Style>
+        <Style Selector="Button.periodChip:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#14FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#5A5A6E"/>
+            <Setter Property="Foreground" Value="#F0F0F5"/>
+        </Style>
+        <Style Selector="Button.periodChip.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2E7C6AF7"/>
+            <Setter Property="BorderBrush" Value="#7C6AF7"/>
+            <Setter Property="Foreground" Value="#7C6AF7"/>
+        </Style>
+        <Style Selector="Button.periodChip.selected:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2E7C6AF7"/>
+            <Setter Property="BorderBrush" Value="#7C6AF7"/>
+            <Setter Property="Foreground" Value="#7C6AF7"/>
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="12">
+
+        <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Button x:Name="ThisMonthChip" Classes="periodChip" Content="This month"
+                    Command="{Binding Period.SelectCommand}" CommandParameter="{x:Static core:ReportPeriodKind.ThisMonth}"
+                    Classes.selected="{Binding Period.Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:ReportPeriodKind.ThisMonth}}"/>
+            <Button x:Name="LastMonthChip" Classes="periodChip" Content="Last month"
+                    Command="{Binding Period.SelectCommand}" CommandParameter="{x:Static core:ReportPeriodKind.LastMonth}"
+                    Classes.selected="{Binding Period.Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:ReportPeriodKind.LastMonth}}"/>
+            <Button x:Name="Last3MonthsChip" Classes="periodChip" Content="Last 3 months"
+                    Command="{Binding Period.SelectCommand}" CommandParameter="{x:Static core:ReportPeriodKind.Last3Months}"
+                    Classes.selected="{Binding Period.Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:ReportPeriodKind.Last3Months}}"/>
+            <Button x:Name="ThisYearChip" Classes="periodChip" Content="This year"
+                    Command="{Binding Period.SelectCommand}" CommandParameter="{x:Static core:ReportPeriodKind.ThisYear}"
+                    Classes.selected="{Binding Period.Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:ReportPeriodKind.ThisYear}}"/>
+            <Button x:Name="AllTimeChip" Classes="periodChip" Content="All time"
+                    Command="{Binding Period.SelectCommand}" CommandParameter="{x:Static core:ReportPeriodKind.AllTime}"
+                    Classes.selected="{Binding Period.Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:ReportPeriodKind.AllTime}}"/>
+            <Button x:Name="CustomChip" Classes="periodChip" Content="Custom"
+                    Command="{Binding Period.SelectCommand}" CommandParameter="{x:Static core:ReportPeriodKind.Custom}"
+                    Classes.selected="{Binding Period.Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:ReportPeriodKind.Custom}}"/>
+        </WrapPanel>
+
+        <!-- The range: an empty date is no limit on that side. -->
+        <StackPanel x:Name="CustomRange" Orientation="Horizontal" Spacing="8" IsVisible="{Binding Period.IsCustom}">
+            <TextBlock Text="From" VerticalAlignment="Center" FontSize="12.5" Foreground="#B0B0C8"/>
+            <controls:NoWheelCalendarDatePicker x:Name="RangeFromPicker" Width="170"
+                    SelectedDate="{Binding Period.From, Mode=TwoWay}"
+                    SelectedDateFormat="Custom" CustomDateFormatString="dd.MM.yyyy" FirstDayOfWeek="Monday"
+                    Height="36" Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1" CornerRadius="8" Foreground="#F0F0F5"/>
+            <TextBlock Text="to" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="12.5" Foreground="#B0B0C8"/>
+            <controls:NoWheelCalendarDatePicker x:Name="RangeToPicker" Width="170"
+                    SelectedDate="{Binding Period.To, Mode=TwoWay}"
+                    SelectedDateFormat="Custom" CustomDateFormatString="dd.MM.yyyy" FirstDayOfWeek="Monday"
+                    Height="36" Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1" CornerRadius="8" Foreground="#F0F0F5"/>
+        </StackPanel>
+
+        <TextBlock x:Name="PeriodError" Text="{Binding Period.Error}"
+                   IsVisible="{Binding Period.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                   FontSize="12.5" Foreground="#EF5350"/>
+
+        <!-- The days that the report counts. -->
+        <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBlock Text="Counting" FontSize="12.5" Foreground="#5A5A6E" VerticalAlignment="Center"/>
+            <TextBlock x:Name="PeriodDescription" Text="{Binding PeriodText}"
+                       FontSize="12.5" FontWeight="Medium" Foreground="#B0B0C8" VerticalAlignment="Center"/>
+        </StackPanel>
+
+    </StackPanel>
+
+</UserControl>

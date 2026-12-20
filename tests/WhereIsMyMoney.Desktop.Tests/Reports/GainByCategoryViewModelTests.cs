@@ -16,7 +16,7 @@ public class GainByCategoryViewModelTests
 
     [Fact]
     public void AnEmptyReportOfIncome_SaysThereIsNoIncomeYet() =>
-        Assert.Equal("No income yet.", new GainByCategoryViewModel(new FakeReportAgent()).EmptyText);
+        Assert.Equal("No income in this period.", new GainByCategoryViewModel(new FakeReportAgent()).EmptyText);
 
     [Fact]
     public void TheReportSharesTheBehaviourOfTheCheckboxWithTheReportOfDrain() =>
@@ -150,13 +150,15 @@ public class GainByCategoryViewModelTests
 
     private sealed class GroupingAgent(CurrencyFacet plain, CurrencyFacet grouped) : IReportAgent
     {
-        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(bool groupSubcategories) =>
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(ReportFilter filter, bool groupSubcategories) =>
             Task.FromResult(FakeReportAgent.Answer(groupSubcategories ? grouped : plain));
 
-        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(bool groupSubcategories) => throw new NotSupportedException();
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(ReportFilter filter, bool groupSubcategories) => throw new NotSupportedException();
 
-        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync() => throw new NotSupportedException();
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync(ReportFilter filter) => throw new NotSupportedException();
 
-        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync() => throw new NotSupportedException();
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync(ReportFilter filter) => throw new NotSupportedException();
+
+        public Task<WhereIsMyMoney.Shared.Results.Result<DaySpan?>> FetchTransactionDaysAsync(WhereIsMyMoney.Core.Models.TransactionType type) => throw new NotSupportedException();
     }
 }

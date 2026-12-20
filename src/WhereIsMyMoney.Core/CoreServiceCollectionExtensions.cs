@@ -15,6 +15,7 @@ public static class CoreServiceCollectionExtensions
         public IServiceCollection AddCoreServices(string dbPath)
         {
             services.AddPersistenceServices(dbPath);
+            services.TryAddSingleton(TimeProvider.System);
 
             services.AddScoped<IAccountAgent, AccountAgent>();
             services.AddScoped<IAccountGroupAgent, AccountGroupAgent>();
@@ -32,7 +33,6 @@ public static class CoreServiceCollectionExtensions
         /// <summary>The import from Debit&amp;Credit; needs <see cref="AddCoreServices"/>. The folders are given: the application decides where they are.</summary>
         public IServiceCollection AddDebitAndCreditImport(string homeFolder, string importLogFolder)
         {
-            services.TryAddSingleton(TimeProvider.System);
             services.AddSingleton(new DebitAndCreditLocator(homeFolder));
             services.AddSingleton<DebitAndCreditReader>();
             services.AddScoped(sp => new DebitAndCreditImportLog(importLogFolder, sp.GetRequiredService<TimeProvider>()));

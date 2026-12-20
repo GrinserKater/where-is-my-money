@@ -33,7 +33,7 @@ public class DrainByPlaceViewModelTests
 
     [Fact]
     public void AnEmptyReportOfSpending_SaysThereAreNoExpensesYet() =>
-        Assert.Equal("No expenses yet.", new DrainByPlaceViewModel(new FakeReportAgent()).EmptyText);
+        Assert.Equal("No expenses in this period.", new DrainByPlaceViewModel(new FakeReportAgent()).EmptyText);
 
     [Fact]
     public async Task LoadingAsksForTheSpendingByCounterparty_NotByCategory()

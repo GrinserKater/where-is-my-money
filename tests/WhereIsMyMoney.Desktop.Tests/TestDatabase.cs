@@ -41,7 +41,7 @@ internal sealed class TestDatabase : IDisposable
         Categories     = new CategoryAgent(new CategoryRepository(Context), Transactions);
         Counterparties = new CounterpartyAgent(new CounterpartyRepository(Context), Transactions);
         Tags           = new TagAgent(new TagRepository(Context), Transactions);
-        Reports        = new ReportAgent(new TransactionRepository(Context), new CategoryRepository(Context), new CounterpartyRepository(Context));
+        Reports        = new ReportAgent(new TransactionRepository(Context), new CategoryRepository(Context), new CounterpartyRepository(Context), TimeProvider.System);
         Import         = new TransactionImportAgent(
             new TransactionImportRepository(Context),
             new AccountAgent(new AccountRepository(Context)),
@@ -59,13 +59,14 @@ internal sealed class TestDatabase : IDisposable
     /// <summary>The main view model on this database; the file picker answers what the test says (nothing by default).</summary>
     public MainViewModel CreateMainViewModel(
         IFilePicker? picker = null, ITransactionImportAgent? import = null,
-        IDebitAndCreditImportAgent? debitAndCredit = null, IFileRevealer? revealer = null, IAccountAgent? accounts = null) => new(
+        IDebitAndCreditImportAgent? debitAndCredit = null, IFileRevealer? revealer = null, IAccountAgent? accounts = null,
+        IReportAgent? reports = null, TimeProvider? time = null) => new(
         accounts ?? new AccountAgent(new AccountRepository(Context)),
         new AccountGroupAgent(new AccountGroupRepository(Context)),
         new CurrencyAgent(new CurrencyRepository(Context)),
-        Transactions, Categories, Counterparties, Tags, Reports, import ?? Import,
+        Transactions, Categories, Counterparties, Tags, reports ?? Reports, import ?? Import,
         debitAndCredit ?? CreateDebitAndCreditAgent(Path.Combine(Path.GetTempPath(), "wimm-no-home"), Path.Combine(Path.GetTempPath(), "wimm-no-logs")),
-        picker ?? new FakeFilePicker(), revealer ?? new FakeFileRevealer());
+        picker ?? new FakeFilePicker(), revealer ?? new FakeFileRevealer(), time ?? TimeProvider.System);
 
     /// <summary>The agent of the import from Debit&amp;Credit on this database; the home folder is where it looks for the live database.</summary>
     public DebitAndCreditImportAgent CreateDebitAndCreditAgent(string homeFolder, string logFolder, TimeProvider? time = null) => new(

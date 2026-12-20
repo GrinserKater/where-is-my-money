@@ -67,7 +67,7 @@ public class DrainByPlaceViewTests
         var s = await ShowAsync(new FakeReportAgent());
 
         Assert.True(s.Visible("EmptyReportText"));
-        Assert.Equal("No expenses yet.", s.Find<TextBlock>("EmptyReportText").Text);
+        Assert.Equal("No expenses in this period.", s.Find<TextBlock>("EmptyReportText").Text);
         Assert.False(s.Visible("ReportErrorText"));
     });
 

@@ -23,7 +23,8 @@ public partial class MainViewModel(
     ITransactionImportAgent importAgent,
     IDebitAndCreditImportAgent debitAndCreditImportAgent,
     IFilePicker filePicker,
-    IFileRevealer fileRevealer) : ViewModelBase
+    IFileRevealer fileRevealer,
+    TimeProvider time) : ViewModelBase
 {
     private readonly IAccountAgent      _accountAgent      = accountAgent;
     private readonly IAccountGroupAgent _groupAgent        = groupAgent;
@@ -41,6 +42,9 @@ public partial class MainViewModel(
     private IReadOnlyList<Currency>     _availableCurrencies = [];
     private IReadOnlyList<AccountGroup> _availableGroups     = [];
     private TransactionFilterState?     _filterState;
+
+    /// <summary>The period that the reports count: one for all of them, so it stays when another report is opened.</summary>
+    private readonly ReportPeriodSelection _reportPeriod = new(time);
 
     private readonly UiPreferencesStore _uiPrefsStore = new();
 
@@ -67,6 +71,9 @@ public partial class MainViewModel(
 
     [ObservableProperty]
     public partial ViewModelBase? CurrentPage { get; set; }
+
+    /// <summary>A report that is closed no longer follows the period of the reports.</summary>
+    partial void OnCurrentPageChanged(ViewModelBase? oldValue, ViewModelBase? newValue) => (oldValue as ReportViewModelBase)?.Dispose();
 
     [ObservableProperty]
     public partial AccountRowViewModel? SelectedAccount { get; set; }
@@ -161,19 +168,19 @@ public partial class MainViewModel(
 
     /// <summary>The "Reports | Drain | By category" item of the application menu.</summary>
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
-    private Task OpenDrainByCategory() => OpenReport(new DrainByCategoryViewModel(_reportAgent));
+    private Task OpenDrainByCategory() => OpenReport(new DrainByCategoryViewModel(_reportAgent, _reportPeriod));
 
     /// <summary>The "Reports | Drain | By place" item of the application menu.</summary>
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
-    private Task OpenDrainByPlace() => OpenReport(new DrainByPlaceViewModel(_reportAgent));
+    private Task OpenDrainByPlace() => OpenReport(new DrainByPlaceViewModel(_reportAgent, _reportPeriod));
 
     /// <summary>The "Reports | Gain | By category" item of the application menu.</summary>
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
-    private Task OpenGainByCategory() => OpenReport(new GainByCategoryViewModel(_reportAgent));
+    private Task OpenGainByCategory() => OpenReport(new GainByCategoryViewModel(_reportAgent, _reportPeriod));
 
     /// <summary>The "Reports | Gain | By payer" item of the application menu.</summary>
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
-    private Task OpenGainByPayer() => OpenReport(new GainByPayerViewModel(_reportAgent));
+    private Task OpenGainByPayer() => OpenReport(new GainByPayerViewModel(_reportAgent, _reportPeriod));
 
     /// <summary>A report takes the main area; no account is open then.</summary>
     private async Task OpenReport(ReportViewModelBase report)

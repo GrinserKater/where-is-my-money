@@ -1,4 +1,5 @@
 using System.Globalization;
+using WhereIsMyMoney.Core.Models;
 using WhereIsMyMoney.Core.Reports;
 using WhereIsMyMoney.Desktop.ViewModels.Reports;
 using WhereIsMyMoney.Shared.Results;
@@ -9,6 +10,9 @@ namespace WhereIsMyMoney.Desktop.Tests.Reports;
 internal sealed class FakeReportAgent : IReportAgent
 {
     public List<bool> Calls { get; } = [];
+
+    /// <summary>The filter of every call, of every report, in the order of the calls.</summary>
+    public List<ReportFilter> Filters { get; } = [];
 
     public IReadOnlyList<CurrencyFacet> Spending { get; set; } = [];
 
@@ -22,28 +26,48 @@ internal sealed class FakeReportAgent : IReportAgent
 
     public List<bool> GainCalls { get; } = [];
 
-    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(bool groupSubcategories)
+    /// <summary>The days that the agent says the first and the last transaction fall on (null: there are no transactions).</summary>
+    public DaySpan? Days { get; set; }
+
+    /// <summary>The types that the days were asked for.</summary>
+    public List<TransactionType> DaysCalls { get; } = [];
+
+    public bool FailDays { get; set; }
+
+    public Task<Result<DaySpan?>> FetchTransactionDaysAsync(TransactionType type)
     {
+        DaysCalls.Add(type);
+        return Task.FromResult(FailDays
+            ? Result<DaySpan?>.Failure(new InvalidOperationException("no"))
+            : Result<DaySpan?>.Success(Days));
+    }
+
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(ReportFilter filter, bool groupSubcategories)
+    {
+        Filters.Add(filter);
         GainCalls.Add(groupSubcategories);
         return Next();
     }
 
-    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync()
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync(ReportFilter filter)
     {
+        Filters.Add(filter);
         CounterpartyCalls++;
         return Next();
     }
 
     public int GainCounterpartyCalls { get; private set; }
 
-    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync()
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync(ReportFilter filter)
     {
+        Filters.Add(filter);
         GainCounterpartyCalls++;
         return Next();
     }
 
-    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(bool groupSubcategories)
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(ReportFilter filter, bool groupSubcategories)
     {
+        Filters.Add(filter);
         Calls.Add(groupSubcategories);
         return Next();
     }
@@ -219,8 +243,8 @@ public class ReportsViewModelTests
     }
 
     [Fact]
-    public void AnEmptyReportOfSpending_SaysThereAreNoExpensesYet() =>
-        Assert.Equal("No expenses yet.", new DrainByCategoryViewModel(new FakeReportAgent()).EmptyText);
+    public void AnEmptyReportOfSpending_SaysThereAreNoExpensesInThisPeriod() =>
+        Assert.Equal("No expenses in this period.", new DrainByCategoryViewModel(new FakeReportAgent()).EmptyText);
 
     [Fact]
     public void TheReportsByCategory_ShareTheBehaviourOfTheCheckbox() =>
@@ -287,14 +311,17 @@ public class ReportsViewModelTests
 
     private sealed class GroupingFakeAgent(CurrencyFacet plain, CurrencyFacet grouped) : IReportAgent
     {
-        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(bool groupSubcategories) =>
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(ReportFilter filter, bool groupSubcategories) =>
             Task.FromResult(FakeReportAgent.Answer(groupSubcategories ? grouped : plain));
 
-        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(bool groupSubcategories) => throw new NotSupportedException();
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(ReportFilter filter, bool groupSubcategories) => throw new NotSupportedException();
 
-        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync() => throw new NotSupportedException();
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync(ReportFilter filter) => throw new NotSupportedException();
 
-        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync() => throw new NotSupportedException();
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync(ReportFilter filter) => throw new NotSupportedException();
+
+
+        public Task<Result<DaySpan?>> FetchTransactionDaysAsync(TransactionType type) => throw new NotSupportedException();
     }
 
     [Fact]
