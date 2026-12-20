@@ -3,14 +3,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace WhereIsMyMoney.Desktop.ViewModels.Reports;
 
 /// <summary>What the reports by category have in common: the checkbox that groups the subcategories.</summary>
-public abstract partial class CategoryReportViewModelBase : ReportViewModelBase
+public abstract partial class CategoryReportViewModelBase(ReportPeriodSelection? period) : ReportViewModelBase(period)
 {
     /// <summary>Counts the amounts of a subcategory in its category of the top level; the report is read again when it changes.</summary>
     [ObservableProperty]
     public partial bool GroupSubcategories { get; set; }
-
-    /// <summary>The reload that the checkbox started (to wait for it).</summary>
-    public Task ReloadTask { get; private set; } = Task.CompletedTask;
 
     partial void OnGroupSubcategoriesChanged(bool value) => ReloadTask = LoadAsync();
 }

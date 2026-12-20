@@ -10,6 +10,9 @@ internal sealed class FakeReportAgent : IReportAgent
 {
     public List<bool> Calls { get; } = [];
 
+    /// <summary>The filter of every call, of every report, in the order of the calls.</summary>
+    public List<ReportFilter> Filters { get; } = [];
+
     public IReadOnlyList<CurrencyFacet> Spending { get; set; } = [];
 
     public bool Fail { get; set; }
@@ -24,12 +27,14 @@ internal sealed class FakeReportAgent : IReportAgent
 
     public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(ReportFilter filter, bool groupSubcategories)
     {
+        Filters.Add(filter);
         GainCalls.Add(groupSubcategories);
         return Next();
     }
 
     public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync(ReportFilter filter)
     {
+        Filters.Add(filter);
         CounterpartyCalls++;
         return Next();
     }
@@ -38,12 +43,14 @@ internal sealed class FakeReportAgent : IReportAgent
 
     public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync(ReportFilter filter)
     {
+        Filters.Add(filter);
         GainCounterpartyCalls++;
         return Next();
     }
 
     public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(ReportFilter filter, bool groupSubcategories)
     {
+        Filters.Add(filter);
         Calls.Add(groupSubcategories);
         return Next();
     }
@@ -219,8 +226,8 @@ public class ReportsViewModelTests
     }
 
     [Fact]
-    public void AnEmptyReportOfSpending_SaysThereAreNoExpensesYet() =>
-        Assert.Equal("No expenses yet.", new DrainByCategoryViewModel(new FakeReportAgent()).EmptyText);
+    public void AnEmptyReportOfSpending_SaysThereAreNoExpensesInThisPeriod() =>
+        Assert.Equal("No expenses in this period.", new DrainByCategoryViewModel(new FakeReportAgent()).EmptyText);
 
     [Fact]
     public void TheReportsByCategory_ShareTheBehaviourOfTheCheckbox() =>

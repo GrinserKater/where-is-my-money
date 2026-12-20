@@ -31,17 +31,36 @@ public sealed class CurrencyTileViewModel(CurrencyFacet facet)
 }
 
 /// <summary>What the reports have in common: a tile per currency (the currencies are never converted), a load that can fail, an empty state.</summary>
-public abstract partial class ReportViewModelBase : ViewModelBase
+public abstract partial class ReportViewModelBase : ViewModelBase, IDisposable
 {
     private const string LoadFailedMessage = "Failed to load the report. Please try again.";
 
     /// <summary>The number of the newest request; the answer to an older one is dropped, so a slow answer never replaces a newer one.</summary>
     private int _request;
 
+    /// <param name="period">The period that the reports count, shared by all of them; a report without one has its own, the current month.</param>
+    protected ReportViewModelBase(ReportPeriodSelection? period)
+    {
+        Period = period ?? new ReportPeriodSelection();
+        Period.PeriodChanged += OnPeriodChanged;
+    }
+
     public abstract string Title { get; }
 
-    /// <summary>What the report says when there is nothing to report ("No expenses yet.").</summary>
-    public abstract string EmptyText { get; }
+    /// <summary>What the report counts, as the empty report names it ("expenses", "income").</summary>
+    protected abstract string Counted { get; }
+
+    /// <summary>What the report says when there is nothing to report ("No expenses in this period.", with no period "No expenses yet.").</summary>
+    public string EmptyText => Period.IsAllTime ? $"No {Counted} yet." : $"No {Counted} in this period.";
+
+    /// <summary>The period that the report counts.</summary>
+    public ReportPeriodSelection Period { get; }
+
+    /// <summary>What the report asks the agent for.</summary>
+    protected ReportFilter Filter => new(Period.Period);
+
+    /// <summary>The last reload that a change started (to wait for it).</summary>
+    public Task ReloadTask { get; protected set; } = Task.CompletedTask;
 
     public ObservableCollection<CurrencyTileViewModel> Currencies { get; } = [];
 
@@ -57,6 +76,15 @@ public abstract partial class ReportViewModelBase : ViewModelBase
 
     /// <summary>Asks the agent for the data of this report.</summary>
     protected abstract Task<Result<IReadOnlyList<CurrencyFacet>>> FetchAsync();
+
+    private void OnPeriodChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(EmptyText));
+        ReloadTask = LoadAsync();
+    }
+
+    /// <summary>The report is closed: it no longer follows the period.</summary>
+    public void Dispose() => Period.PeriodChanged -= OnPeriodChanged;
 
     public async Task LoadAsync()
     {

@@ -16,7 +16,7 @@ public class GainByCategoryViewModelTests
 
     [Fact]
     public void AnEmptyReportOfIncome_SaysThereIsNoIncomeYet() =>
-        Assert.Equal("No income yet.", new GainByCategoryViewModel(new FakeReportAgent()).EmptyText);
+        Assert.Equal("No income in this period.", new GainByCategoryViewModel(new FakeReportAgent()).EmptyText);
 
     [Fact]
     public void TheReportSharesTheBehaviourOfTheCheckboxWithTheReportOfDrain() =>
