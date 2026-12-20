@@ -11,5 +11,5 @@ public class DrainByCategoryViewModel(IReportAgent reportAgent) : CategoryReport
     public override string EmptyText => "No expenses yet.";
 
     protected override Task<Result<IReadOnlyList<CurrencyFacet>>> FetchAsync() =>
-        reportAgent.FetchDrainByCategoryAsync(GroupSubcategories);
+        reportAgent.FetchDrainByCategoryAsync(ReportFilter.AllTime, GroupSubcategories);
 }

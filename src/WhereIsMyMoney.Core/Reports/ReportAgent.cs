@@ -6,20 +6,21 @@ using WhereIsMyMoney.Shared.Results;
 namespace WhereIsMyMoney.Core.Reports;
 
 public class ReportAgent(
-    TransactionRepository transactions, CategoryRepository categories, CounterpartyRepository counterparties) : IReportAgent
+    TransactionRepository transactions, CategoryRepository categories, CounterpartyRepository counterparties, TimeProvider time) : IReportAgent
 {
     private const string PathSeparator = " → ";
 
-    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(bool groupSubcategories)
-        => FetchByCategoryAsync(TransactionType.Expense, groupSubcategories);
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(ReportFilter filter, bool groupSubcategories)
+        => FetchByCategoryAsync(filter, TransactionType.Expense, groupSubcategories);
 
-    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(bool groupSubcategories)
-        => FetchByCategoryAsync(TransactionType.Income, groupSubcategories);
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(ReportFilter filter, bool groupSubcategories)
+        => FetchByCategoryAsync(filter, TransactionType.Income, groupSubcategories);
 
     /// <summary>The report by category of the transactions of one type.</summary>
-    private async Task<Result<IReadOnlyList<CurrencyFacet>>> FetchByCategoryAsync(TransactionType type, bool groupSubcategories)
+    private async Task<Result<IReadOnlyList<CurrencyFacet>>> FetchByCategoryAsync(ReportFilter filter, TransactionType type, bool groupSubcategories)
     {
-        var sums = await transactions.FetchSumsByCategoryAsync(type.ToString());
+        var (from, to) = UtcTicksOf(filter.Period);
+        var sums = await transactions.FetchSumsByCategoryAsync(type.ToString(), from, to);
         if (!sums.IsSuccess)
             return Result<IReadOnlyList<CurrencyFacet>>.Failure(sums.Error!);
 
@@ -38,16 +39,17 @@ public class ReportAgent(
                 FacetRow.NoCategoryName))));
     }
 
-    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync()
-        => FetchByCounterpartyAsync(TransactionType.Expense, FacetRow.NoPayeeName);
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync(ReportFilter filter)
+        => FetchByCounterpartyAsync(filter, TransactionType.Expense, FacetRow.NoPayeeName);
 
-    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync()
-        => FetchByCounterpartyAsync(TransactionType.Income, FacetRow.NoPayerName);
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync(ReportFilter filter)
+        => FetchByCounterpartyAsync(filter, TransactionType.Income, FacetRow.NoPayerName);
 
     /// <summary>The report by counterparty of the transactions of one type; <paramref name="noName"/> is the name of the row without a counterparty.</summary>
-    private async Task<Result<IReadOnlyList<CurrencyFacet>>> FetchByCounterpartyAsync(TransactionType type, string noName)
+    private async Task<Result<IReadOnlyList<CurrencyFacet>>> FetchByCounterpartyAsync(ReportFilter filter, TransactionType type, string noName)
     {
-        var sums = await transactions.FetchSumsByCounterpartyAsync(type.ToString());
+        var (from, to) = UtcTicksOf(filter.Period);
+        var sums = await transactions.FetchSumsByCounterpartyAsync(type.ToString(), from, to);
         if (!sums.IsSuccess)
             return Result<IReadOnlyList<CurrencyFacet>>.Failure(sums.Error!);
 
@@ -64,6 +66,32 @@ public class ReportAgent(
                 currency.Select(s => (s.CounterpartyId is { } id && names.ContainsKey(id) ? id : (Guid?)null, s.Total)),
                 id => names[id],
                 noName))));
+    }
+
+    /// <summary>
+    /// The period as the range of UTC ticks that the repository takes: from the first moment of its first day (included) to the first moment of
+    /// the day after its last day (not included), both of the local time zone; an end of the period that is open is null.
+    /// </summary>
+    private (long? From, long? To) UtcTicksOf(ReportPeriod period)
+    {
+        var zone  = time.LocalTimeZone;
+        var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
+        var days  = period.Resolve(today);
+
+        long? from = days.From is { } first ? StartOfDay(first, zone) : null;
+        long? to   = days.To is { } last && last < DateOnly.MaxValue ? StartOfDay(last.AddDays(1), zone) : null;
+        return (from, to);
+    }
+
+    /// <summary>
+    /// The first moment of a day in UTC ticks. A day whose midnight the clock skips begins where the clock jumps, and a midnight that comes twice
+    /// (the clock goes back) counts the first time, so that every moment of the day belongs to it.
+    /// </summary>
+    private static long StartOfDay(DateOnly day, TimeZoneInfo zone)
+    {
+        var midnight = day.ToDateTime(TimeOnly.MinValue);
+        var offset   = zone.IsAmbiguousTime(midnight) ? zone.GetAmbiguousTimeOffsets(midnight).Max() : zone.GetUtcOffset(midnight);
+        return midnight.Ticks - offset.Ticks;
     }
 
     /// <summary>The currencies that have something to report, the one with the largest total first.</summary>

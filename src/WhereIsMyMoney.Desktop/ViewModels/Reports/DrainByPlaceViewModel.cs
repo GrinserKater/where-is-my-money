@@ -11,5 +11,5 @@ public class DrainByPlaceViewModel(IReportAgent reportAgent) : ReportViewModelBa
     public override string EmptyText => "No expenses yet.";
 
     protected override Task<Result<IReadOnlyList<CurrencyFacet>>> FetchAsync() =>
-        reportAgent.FetchDrainByCounterpartyAsync();
+        reportAgent.FetchDrainByCounterpartyAsync(ReportFilter.AllTime);
 }

@@ -11,5 +11,5 @@ public class GainByPayerViewModel(IReportAgent reportAgent) : ReportViewModelBas
     public override string EmptyText => "No income yet.";
 
     protected override Task<Result<IReadOnlyList<CurrencyFacet>>> FetchAsync() =>
-        reportAgent.FetchGainByCounterpartyAsync();
+        reportAgent.FetchGainByCounterpartyAsync(ReportFilter.AllTime);
 }

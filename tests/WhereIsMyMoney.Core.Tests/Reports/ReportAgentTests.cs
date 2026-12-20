@@ -43,7 +43,7 @@ public class ReportAgentTests : IDisposable
 
         _context = new AppDbContext(options);
         _context.Database.EnsureCreated();
-        _agent = new ReportAgent(new TransactionRepository(_context), new CategoryRepository(_context), new CounterpartyRepository(_context));
+        _agent = new ReportAgent(new TransactionRepository(_context), new CategoryRepository(_context), new CounterpartyRepository(_context), TimeProvider.System);
 
         _context.AddRange(
             new CurrencyEntity { Code = "EUR", Name = "Euro",   Symbol = "€" },
@@ -101,7 +101,7 @@ public class ReportAgentTests : IDisposable
 
     private async Task<IReadOnlyList<CurrencyFacet>> Report(bool group = false)
     {
-        var result = await _agent.FetchDrainByCategoryAsync(group);
+        var result = await _agent.FetchDrainByCategoryAsync(ReportFilter.AllTime, group);
         Assert.True(result.IsSuccess, result.Error?.Message);
         return result.Value!;
     }
@@ -333,7 +333,7 @@ public class ReportAgentTests : IDisposable
     {
         _connection.Dispose();
 
-        var result = await _agent.FetchDrainByCategoryAsync(false);
+        var result = await _agent.FetchDrainByCategoryAsync(ReportFilter.AllTime, false);
 
         Assert.False(result.IsSuccess);
     }
@@ -353,7 +353,8 @@ public class ReportAgentTests : IDisposable
         => new(
             new TransactionRepository(brokenTransactions ? BrokenContext() : _context),
             new CategoryRepository(brokenCategories ? BrokenContext() : _context),
-            new CounterpartyRepository(brokenCounterparties ? BrokenContext() : _context));
+            new CounterpartyRepository(brokenCounterparties ? BrokenContext() : _context),
+            TimeProvider.System);
 
     [Theory]
     [InlineData(true)]
@@ -363,7 +364,7 @@ public class ReportAgentTests : IDisposable
         Spend(_eur, "EUR", 10m, _food);
 
         var result = await AgentWithABrokenRepository(brokenTransactions: transactionsFail, brokenCategories: !transactionsFail)
-            .FetchDrainByCategoryAsync(false);
+            .FetchDrainByCategoryAsync(ReportFilter.AllTime, false);
 
         Assert.False(result.IsSuccess);
     }
@@ -372,7 +373,7 @@ public class ReportAgentTests : IDisposable
 
     private async Task<IReadOnlyList<CurrencyFacet>> PlaceReport()
     {
-        var result = await _agent.FetchDrainByCounterpartyAsync();
+        var result = await _agent.FetchDrainByCounterpartyAsync(ReportFilter.AllTime);
         Assert.True(result.IsSuccess, result.Error?.Message);
         return result.Value!;
     }
@@ -544,7 +545,7 @@ public class ReportAgentTests : IDisposable
         Spend(_eur, "EUR", 10m, counterparty: _lidl);
 
         var result = await AgentWithABrokenRepository(brokenTransactions: transactionsFail, brokenCounterparties: !transactionsFail)
-            .FetchDrainByCounterpartyAsync();
+            .FetchDrainByCounterpartyAsync(ReportFilter.AllTime);
 
         Assert.False(result.IsSuccess);
     }
@@ -554,7 +555,7 @@ public class ReportAgentTests : IDisposable
     {
         _connection.Dispose();
 
-        var result = await _agent.FetchDrainByCounterpartyAsync();
+        var result = await _agent.FetchDrainByCounterpartyAsync(ReportFilter.AllTime);
 
         Assert.False(result.IsSuccess);
     }
@@ -564,7 +565,7 @@ public class ReportAgentTests : IDisposable
     {
         Spend(_eur, "EUR", 10m, _food);
 
-        var result = await AgentWithABrokenRepository(brokenCounterparties: true).FetchDrainByCategoryAsync(false);
+        var result = await AgentWithABrokenRepository(brokenCounterparties: true).FetchDrainByCategoryAsync(ReportFilter.AllTime, false);
 
         Assert.True(result.IsSuccess);
     }
@@ -573,7 +574,7 @@ public class ReportAgentTests : IDisposable
 
     private async Task<IReadOnlyList<CurrencyFacet>> GainReport(bool group = false)
     {
-        var result = await _agent.FetchGainByCategoryAsync(group);
+        var result = await _agent.FetchGainByCategoryAsync(ReportFilter.AllTime, group);
         Assert.True(result.IsSuccess, result.Error?.Message);
         return result.Value!;
     }
@@ -689,7 +690,7 @@ public class ReportAgentTests : IDisposable
     {
         _connection.Dispose();
 
-        var result = await _agent.FetchGainByCategoryAsync(false);
+        var result = await _agent.FetchGainByCategoryAsync(ReportFilter.AllTime, false);
 
         Assert.False(result.IsSuccess);
     }
@@ -702,7 +703,7 @@ public class ReportAgentTests : IDisposable
         Spend(_eur, "EUR", 10m, _food, type: "Income");
 
         var result = await AgentWithABrokenRepository(brokenTransactions: transactionsFail, brokenCategories: !transactionsFail)
-            .FetchGainByCategoryAsync(false);
+            .FetchGainByCategoryAsync(ReportFilter.AllTime, false);
 
         Assert.False(result.IsSuccess);
     }
@@ -712,7 +713,7 @@ public class ReportAgentTests : IDisposable
     {
         Spend(_eur, "EUR", 10m, _food, type: "Income");
 
-        var result = await AgentWithABrokenRepository(brokenCounterparties: true).FetchGainByCategoryAsync(false);
+        var result = await AgentWithABrokenRepository(brokenCounterparties: true).FetchGainByCategoryAsync(ReportFilter.AllTime, false);
 
         Assert.True(result.IsSuccess);
     }
@@ -721,7 +722,7 @@ public class ReportAgentTests : IDisposable
 
     private async Task<IReadOnlyList<CurrencyFacet>> PayerReport()
     {
-        var result = await _agent.FetchGainByCounterpartyAsync();
+        var result = await _agent.FetchGainByCounterpartyAsync(ReportFilter.AllTime);
         Assert.True(result.IsSuccess, result.Error?.Message);
         return result.Value!;
     }
@@ -893,7 +894,7 @@ public class ReportAgentTests : IDisposable
         Spend(_eur, "EUR", 10m, counterparty: _acme, type: "Income");
 
         var result = await AgentWithABrokenRepository(brokenTransactions: transactionsFail, brokenCounterparties: !transactionsFail)
-            .FetchGainByCounterpartyAsync();
+            .FetchGainByCounterpartyAsync(ReportFilter.AllTime);
 
         Assert.False(result.IsSuccess);
     }
@@ -903,7 +904,7 @@ public class ReportAgentTests : IDisposable
     {
         _connection.Dispose();
 
-        var result = await _agent.FetchGainByCounterpartyAsync();
+        var result = await _agent.FetchGainByCounterpartyAsync(ReportFilter.AllTime);
 
         Assert.False(result.IsSuccess);
     }
@@ -913,7 +914,7 @@ public class ReportAgentTests : IDisposable
     {
         Spend(_eur, "EUR", 10m, _food, counterparty: _acme, type: "Income");
 
-        var result = await AgentWithABrokenRepository(brokenCategories: true).FetchGainByCounterpartyAsync();
+        var result = await AgentWithABrokenRepository(brokenCategories: true).FetchGainByCounterpartyAsync(ReportFilter.AllTime);
 
         Assert.True(result.IsSuccess);
     }

@@ -11,5 +11,5 @@ public class GainByCategoryViewModel(IReportAgent reportAgent) : CategoryReportV
     public override string EmptyText => "No income yet.";
 
     protected override Task<Result<IReadOnlyList<CurrencyFacet>>> FetchAsync() =>
-        reportAgent.FetchGainByCategoryAsync(GroupSubcategories);
+        reportAgent.FetchGainByCategoryAsync(ReportFilter.AllTime, GroupSubcategories);
 }

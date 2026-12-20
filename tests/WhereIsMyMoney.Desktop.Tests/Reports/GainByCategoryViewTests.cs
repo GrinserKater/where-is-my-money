@@ -116,16 +116,16 @@ public class GainByCategoryViewTests
     {
         public List<bool> Calls { get; } = [];
 
-        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(bool groupSubcategories)
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(ReportFilter filter, bool groupSubcategories)
         {
             Calls.Add(groupSubcategories);
             return Task.FromResult(FakeReportAgent.Answer(groupSubcategories ? grouped : plain));
         }
 
-        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(bool groupSubcategories) => throw new NotSupportedException();
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(ReportFilter filter, bool groupSubcategories) => throw new NotSupportedException();
 
-        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync() => throw new NotSupportedException();
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync(ReportFilter filter) => throw new NotSupportedException();
 
-        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync() => throw new NotSupportedException();
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync(ReportFilter filter) => throw new NotSupportedException();
     }
 }

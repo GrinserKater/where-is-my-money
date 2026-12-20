@@ -22,13 +22,13 @@ internal sealed class FakeReportAgent : IReportAgent
 
     public List<bool> GainCalls { get; } = [];
 
-    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(bool groupSubcategories)
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(ReportFilter filter, bool groupSubcategories)
     {
         GainCalls.Add(groupSubcategories);
         return Next();
     }
 
-    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync()
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync(ReportFilter filter)
     {
         CounterpartyCalls++;
         return Next();
@@ -36,13 +36,13 @@ internal sealed class FakeReportAgent : IReportAgent
 
     public int GainCounterpartyCalls { get; private set; }
 
-    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync()
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync(ReportFilter filter)
     {
         GainCounterpartyCalls++;
         return Next();
     }
 
-    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(bool groupSubcategories)
+    public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(ReportFilter filter, bool groupSubcategories)
     {
         Calls.Add(groupSubcategories);
         return Next();
@@ -287,14 +287,14 @@ public class ReportsViewModelTests
 
     private sealed class GroupingFakeAgent(CurrencyFacet plain, CurrencyFacet grouped) : IReportAgent
     {
-        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(bool groupSubcategories) =>
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCategoryAsync(ReportFilter filter, bool groupSubcategories) =>
             Task.FromResult(FakeReportAgent.Answer(groupSubcategories ? grouped : plain));
 
-        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(bool groupSubcategories) => throw new NotSupportedException();
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(ReportFilter filter, bool groupSubcategories) => throw new NotSupportedException();
 
-        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync() => throw new NotSupportedException();
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync(ReportFilter filter) => throw new NotSupportedException();
 
-        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync() => throw new NotSupportedException();
+        public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync(ReportFilter filter) => throw new NotSupportedException();
     }
 
     [Fact]

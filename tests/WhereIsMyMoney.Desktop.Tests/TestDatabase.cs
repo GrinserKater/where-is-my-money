@@ -41,7 +41,7 @@ internal sealed class TestDatabase : IDisposable
         Categories     = new CategoryAgent(new CategoryRepository(Context), Transactions);
         Counterparties = new CounterpartyAgent(new CounterpartyRepository(Context), Transactions);
         Tags           = new TagAgent(new TagRepository(Context), Transactions);
-        Reports        = new ReportAgent(new TransactionRepository(Context), new CategoryRepository(Context), new CounterpartyRepository(Context));
+        Reports        = new ReportAgent(new TransactionRepository(Context), new CategoryRepository(Context), new CounterpartyRepository(Context), TimeProvider.System);
         Import         = new TransactionImportAgent(
             new TransactionImportRepository(Context),
             new AccountAgent(new AccountRepository(Context)),

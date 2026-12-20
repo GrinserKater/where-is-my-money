@@ -56,9 +56,9 @@ public class TransactionRepositorySumsByCounterpartyTests : IDisposable
     }
 
     private async Task Add(Guid accountId, string type, decimal converted, Guid? counterpartyId = null, string accountCurrency = "EUR",
-        decimal? amount = null, string currency = "EUR")
+        decimal? amount = null, string currency = "EUR", DateTimeOffset? at = null)
     {
-        var date = DateTimeOffset.UtcNow;
+        var date = at ?? DateTimeOffset.UtcNow;
         _context.Add(new TransactionEntity
         {
             Id                   = Guid.CreateVersion7(),
@@ -80,9 +80,9 @@ public class TransactionRepositorySumsByCounterpartyTests : IDisposable
         _context.ChangeTracker.Clear();
     }
 
-    private async Task<IReadOnlyList<CounterpartySum>> Fetch(string type = "Expense")
+    private async Task<IReadOnlyList<CounterpartySum>> Fetch(string type = "Expense", long? fromTicks = null, long? toTicks = null)
     {
-        var result = await _repository.FetchSumsByCounterpartyAsync(type);
+        var result = await _repository.FetchSumsByCounterpartyAsync(type, fromTicks, toTicks);
         Assert.True(result.IsSuccess, result.Error?.Message);
         return result.Value!;
     }
@@ -291,5 +291,89 @@ public class TransactionRepositorySumsByCounterpartyTests : IDisposable
         await Add(_eur1, "Expense", 10m, _lidl);
 
         Assert.Empty(await Fetch("Income"));
+    }
+
+    // ── the period (#86) ─────────────────────────────────────────────────────────────────
+
+    private static readonly DateTimeOffset From = new(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset To   = new(2027, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task ThePeriodStartsAtItsFirstTick_AndTheTickBeforeItIsOutside()
+    {
+        await Add(_eur1, "Expense", 1m,  at: From.AddTicks(-1));
+        await Add(_eur1, "Expense", 10m, at: From);
+
+        var only = Assert.Single(await Fetch(fromTicks: From.UtcTicks));
+
+        Assert.Equal(10m, only.Total);
+    }
+
+    [Fact]
+    public async Task ThePeriodEndsBeforeItsEndTick_AndTheTickItselfIsOutside()
+    {
+        await Add(_eur1, "Expense", 10m, at: To.AddTicks(-1));
+        await Add(_eur1, "Expense", 1m,  at: To);
+
+        var only = Assert.Single(await Fetch(toTicks: To.UtcTicks));
+
+        Assert.Equal(10m, only.Total);
+    }
+
+    [Fact]
+    public async Task OnlyTheTransactionsInsideThePeriodAreAddedUp()
+    {
+        await Add(_eur1, "Expense", 1m,   at: From.AddDays(-1));
+        await Add(_eur1, "Expense", 10m,  at: From.AddDays(5));
+        await Add(_eur2, "Expense", 20m,  at: From.AddDays(20));
+        await Add(_eur1, "Expense", 100m, at: To.AddDays(1));
+
+        var only = Assert.Single(await Fetch(fromTicks: From.UtcTicks, toTicks: To.UtcTicks));
+
+        Assert.Equal(30m, only.Total);
+    }
+
+    [Fact]
+    public async Task WithoutAnEndTheFutureCounts_AndWithoutAStartThePastCounts()
+    {
+        await Add(_eur1, "Expense", 1m,   at: From.AddYears(-30));
+        await Add(_eur1, "Expense", 10m,  at: From.AddDays(3));
+        await Add(_eur1, "Expense", 100m, at: To.AddYears(30));
+
+        Assert.Equal(110m, Assert.Single(await Fetch(fromTicks: From.UtcTicks)).Total);
+        Assert.Equal(11m,  Assert.Single(await Fetch(toTicks: To.UtcTicks)).Total);
+        Assert.Equal(111m, Assert.Single(await Fetch()).Total);
+    }
+
+    [Fact]
+    public async Task ThePeriodAppliesToTheTypeAndToEachCurrencyToo()
+    {
+        await Add(_eur1, "Expense", 10m, at: From.AddDays(1));
+        await Add(_eur1, "Income",  50m, at: From.AddDays(1));
+        await Add(_chf,  "Expense", 7m,  accountCurrency: "CHF", at: From.AddDays(2));
+        await Add(_chf,  "Expense", 9m,  accountCurrency: "CHF", at: From.AddDays(-2));
+
+        var sums = await Fetch(fromTicks: From.UtcTicks, toTicks: To.UtcTicks);
+
+        Assert.Equal(2, sums.Count);
+        Assert.Equal(10m, sums.Single(s => s.CurrencyCode == "EUR").Total);
+        Assert.Equal(7m,  sums.Single(s => s.CurrencyCode == "CHF").Total);
+    }
+
+    [Fact]
+    public async Task ThePeriodIsComparedInUtc_WhateverTheOffsetOfTheTransactionIs()
+    {
+        // 01:30 at +02:00 on 1 December is 23:30 of 30 November in UTC: before the period
+        await Add(_eur1, "Expense", 10m, at: new DateTimeOffset(2026, 12, 1, 1, 30, 0, TimeSpan.FromHours(2)));
+        // 23:30 at -02:00 on 31 December is 01:30 of 1 January in UTC: after the period
+        await Add(_eur1, "Expense", 20m, at: new DateTimeOffset(2026, 12, 31, 23, 30, 0, TimeSpan.FromHours(-2)));
+        // 00:30 at +02:00 on 1 January is 22:30 of 31 December in UTC: in the period
+        await Add(_eur1, "Expense", 30m, at: new DateTimeOffset(2027, 1, 1, 0, 30, 0, TimeSpan.FromHours(2)));
+        // 22:00 at -02:00 on 30 November is exactly 00:00 of 1 December in UTC: in the period
+        await Add(_eur1, "Expense", 40m, at: new DateTimeOffset(2026, 11, 30, 22, 0, 0, TimeSpan.FromHours(-2)));
+
+        var only = Assert.Single(await Fetch(fromTicks: From.UtcTicks, toTicks: To.UtcTicks));
+
+        Assert.Equal(70m, only.Total);
     }
 }
