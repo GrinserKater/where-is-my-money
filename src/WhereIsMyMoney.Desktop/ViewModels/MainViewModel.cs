@@ -46,6 +46,12 @@ public partial class MainViewModel(
     /// <summary>The period that the reports count: one for all of them, so it stays when another report is opened.</summary>
     private readonly ReportPeriodSelection _reportPeriod = new(time);
 
+    /// <summary>The filters of the reports: one for all of them, so they stay when another report is opened.</summary>
+    private readonly ReportFilters _reportFilters = new();
+
+    /// <summary>The last reading of the categories for the filters of the reports (to wait for it).</summary>
+    public Task ReportFiltersTask { get; private set; } = Task.CompletedTask;
+
     private readonly UiPreferencesStore _uiPrefsStore = new();
 
     [ObservableProperty]
@@ -161,26 +167,31 @@ public partial class MainViewModel(
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
     private async Task OpenCategories()
     {
-        var vm = new CategoryManagementViewModel(_categoryAgent, () => ActiveOverlay = null);
+        var vm = new CategoryManagementViewModel(_categoryAgent, () =>
+        {
+            ActiveOverlay = null;
+            // the categories may have been added, renamed, archived or deleted: the filters of the reports offer what is there now
+            ReportFiltersTask = LoadReportFiltersAsync();
+        });
         ActiveOverlay = vm;
         await vm.LoadAsync();
     }
 
     /// <summary>The "Reports | Drain | By category" item of the application menu.</summary>
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
-    private Task OpenDrainByCategory() => OpenReport(new DrainByCategoryViewModel(_reportAgent, _reportPeriod));
+    private Task OpenDrainByCategory() => OpenReport(new DrainByCategoryViewModel(_reportAgent, _reportPeriod, _reportFilters));
 
     /// <summary>The "Reports | Drain | By place" item of the application menu.</summary>
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
-    private Task OpenDrainByPlace() => OpenReport(new DrainByPlaceViewModel(_reportAgent, _reportPeriod));
+    private Task OpenDrainByPlace() => OpenReport(new DrainByPlaceViewModel(_reportAgent, _reportPeriod, _reportFilters));
 
     /// <summary>The "Reports | Gain | By category" item of the application menu.</summary>
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
-    private Task OpenGainByCategory() => OpenReport(new GainByCategoryViewModel(_reportAgent, _reportPeriod));
+    private Task OpenGainByCategory() => OpenReport(new GainByCategoryViewModel(_reportAgent, _reportPeriod, _reportFilters));
 
     /// <summary>The "Reports | Gain | By payer" item of the application menu.</summary>
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
-    private Task OpenGainByPayer() => OpenReport(new GainByPayerViewModel(_reportAgent, _reportPeriod));
+    private Task OpenGainByPayer() => OpenReport(new GainByPayerViewModel(_reportAgent, _reportPeriod, _reportFilters));
 
     /// <summary>A report takes the main area; no account is open then.</summary>
     private async Task OpenReport(ReportViewModelBase report)
@@ -190,7 +201,16 @@ public partial class MainViewModel(
             _filterState = previous.CaptureFilterState();
         SelectedAccount = null;
         CurrentPage = report;
+        await LoadReportFiltersAsync();
         await report.LoadAsync();
+    }
+
+    /// <summary>Reads the categories that the filters of the reports offer; when they cannot be read, the filters keep what they have.</summary>
+    private async Task LoadReportFiltersAsync()
+    {
+        var categories = await _categoryAgent.FetchAllAsync();
+        if (categories.IsSuccess)
+            _reportFilters.Load(categories.Value!);
     }
 
     /// <summary>The "About" item of the application menu.</summary>

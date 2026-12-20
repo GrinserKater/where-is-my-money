@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace WhereIsMyMoney.Desktop.ViewModels.Reports;
 
 /// <summary>What the reports by category have in common: the checkbox that groups the subcategories.</summary>
-public abstract partial class CategoryReportViewModelBase(ReportPeriodSelection? period) : ReportViewModelBase(period)
+public abstract partial class CategoryReportViewModelBase(ReportPeriodSelection? period, ReportFilters? filters) : ReportViewModelBase(period, filters)
 {
     /// <summary>Counts the amounts of a subcategory in its category of the top level; the report is read again when it changes.</summary>
     [ObservableProperty]
