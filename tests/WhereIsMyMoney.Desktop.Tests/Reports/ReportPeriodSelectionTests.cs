@@ -46,13 +46,13 @@ public class ReportPeriodSelectionTests
     [Fact]
     public void TodayIsTheDayOfTheLocalClock_NotOfUtc()
     {
-        // 23:30 on 20 December in UTC is 01:30 on 21 December at UTC+2
+        // 23:30 on 31 December in UTC is 01:30 on 1 January at UTC+2
         var zone      = TimeZoneInfo.CreateCustomTimeZone("plus2", TimeSpan.FromHours(2), "plus2", "plus2");
-        var selection = new ReportPeriodSelection(new StillClock(new DateTimeOffset(2026, 12, 20, 23, 30, 0, TimeSpan.Zero), zone));
+        var selection = new ReportPeriodSelection(new StillClock(new DateTimeOffset(2026, 12, 31, 23, 30, 0, TimeSpan.Zero), zone));
 
         selection.Kind = ReportPeriodKind.Last3Months;
 
-        Assert.Equal($"{Day(2026, 9, 21)} – {Day(2026, 12, 21)}", selection.Description);
+        Assert.Equal($"{Day(2026, 11, 1)} – {Day(2027, 1, 31)}", selection.Description);
     }
 
     [Theory]
@@ -100,7 +100,7 @@ public class ReportPeriodSelectionTests
     [Theory]
     [InlineData(ReportPeriodKind.ThisMonth,   "1 Dec 2026", "31 Dec 2026")]
     [InlineData(ReportPeriodKind.LastMonth,   "1 Nov 2026", "30 Nov 2026")]
-    [InlineData(ReportPeriodKind.Last3Months, "20 Sep 2026", "20 Dec 2026")]
+    [InlineData(ReportPeriodKind.Last3Months, "1 Oct 2026",  "31 Dec 2026")]
     [InlineData(ReportPeriodKind.ThisYear,    "1 Jan 2026", "31 Dec 2026")]
     public void ThePresetsAreDescribedByTheDaysThatTodayMakesOfThem(ReportPeriodKind kind, string from, string to)
     {

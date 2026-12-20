@@ -1,3 +1,4 @@
+using WhereIsMyMoney.Core.Models;
 using WhereIsMyMoney.Shared.Results;
 
 namespace WhereIsMyMoney.Core.Reports;
@@ -32,4 +33,10 @@ public interface IReportAgent
     /// The income without a counterparty is one row, "No payer".
     /// </summary>
     Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync(ReportFilter filter);
+
+    /// <summary>
+    /// The days of the first and the last transaction of one type (in the local time zone), which is what a report counts when its period has
+    /// no limit; null when there is no transaction of that type.
+    /// </summary>
+    Task<Result<DaySpan?>> FetchTransactionDaysAsync(TransactionType type);
 }

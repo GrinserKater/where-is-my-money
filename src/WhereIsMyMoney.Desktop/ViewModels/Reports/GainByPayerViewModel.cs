@@ -1,3 +1,4 @@
+using WhereIsMyMoney.Core.Models;
 using WhereIsMyMoney.Core.Reports;
 using WhereIsMyMoney.Shared.Results;
 
@@ -12,4 +13,7 @@ public class GainByPayerViewModel(IReportAgent reportAgent, ReportPeriodSelectio
 
     protected override Task<Result<IReadOnlyList<CurrencyFacet>>> FetchAsync() =>
         reportAgent.FetchGainByCounterpartyAsync(Filter);
+
+    protected override Task<Result<DaySpan?>> FetchDaysAsync() =>
+        reportAgent.FetchTransactionDaysAsync(TransactionType.Income);
 }

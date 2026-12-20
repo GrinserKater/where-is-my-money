@@ -292,7 +292,7 @@ public class ReportPeriodReportsTests
 
         report.Period.Kind = ReportPeriodKind.Last3Months;
 
-        var from = new DateTime(2026, 12, 15).ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture);
+        var from = new DateTime(2027, 1, 1).ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture);
         Assert.StartsWith(from, report.Period.Description);
     }
 }

@@ -254,6 +254,28 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
         }
     }
 
+    /// <summary>
+    /// The moments of the first and the last transaction of one type (such as "Expense" or "Income"), whatever the account is, in UTC ticks;
+    /// null when there is no transaction of that type.
+    /// </summary>
+    public async Task<Result<TransactionDateRange?>> FetchDateRangeAsync(string type)
+    {
+        try
+        {
+            var range = await Set.AsNoTracking()
+                .Where(t => t.Type == type)
+                .GroupBy(_ => 1)
+                .Select(g => new TransactionDateRange(g.Min(t => t.TransactionDateTicks), g.Max(t => t.TransactionDateTicks)))
+                .FirstOrDefaultAsync();
+            return Result<TransactionDateRange?>.Success(range);
+        }
+        catch (Exception ex)
+        {
+            return Result<TransactionDateRange?>.Failure(
+                new PersistenceException("Failed to fetch the dates of the transactions.", ex));
+        }
+    }
+
     /// <summary>The transactions dated from <paramref name="fromTicks"/> (included) to <paramref name="toTicks"/> (not included), in UTC ticks; an end that is null is no limit.</summary>
     private static IQueryable<TransactionEntity> InPeriod(IQueryable<TransactionEntity> transactions, long? fromTicks, long? toTicks)
     {

@@ -117,12 +117,13 @@ public sealed partial class ReportPeriodSelection : ObservableObject
         Description = days switch
         {
             { From: null, To: null }                   => "All time",
-            { From: { } from, To: null }               => $"From {Show(from)}",
-            { From: null, To: { } to }                 => $"Until {Show(to)}",
-            { From: { } from, To: { } to } when from == to => Show(from),
-            _                                          => $"{Show(days.From!.Value)} – {Show(days.To!.Value)}",
+            { From: { } from, To: null }               => $"From {FormatDay(from)}",
+            { From: null, To: { } to }                 => $"Until {FormatDay(to)}",
+            { From: { } from, To: { } to } when from == to => FormatDay(from),
+            _                                          => $"{FormatDay(days.From!.Value)} – {FormatDay(days.To!.Value)}",
         };
     }
 
-    private static string Show(DateOnly day) => day.ToString("d MMM yyyy", CultureInfo.CurrentCulture);
+    /// <summary>A day as the reports show it ("5 Mar 2026").</summary>
+    public static string FormatDay(DateOnly day) => day.ToString("d MMM yyyy", CultureInfo.CurrentCulture);
 }

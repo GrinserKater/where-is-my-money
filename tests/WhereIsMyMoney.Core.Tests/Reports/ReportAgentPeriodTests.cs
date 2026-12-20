@@ -130,12 +130,12 @@ public class ReportAgentPeriodTests : IDisposable
     }
 
     [Fact]
-    public async Task Last3Months_RunsFromTheSameDayThreeMonthsAgoToTheEndOfToday()
+    public async Task Last3Months_IsTheCurrentMonthAndTheTwoBeforeIt_AllWhole()
     {
-        Add(Local(2026, 9, 19, 23, 59, 59), 1m);
-        Add(Local(2026, 9, 20),             10m);
-        Add(Local(2026, 12, 20, 23, 59, 59), 20m);   // later today than now: today counts whole
-        Add(Local(2026, 12, 21),            100m);
+        Add(Local(2026, 9, 30, 23, 59, 59), 1m);
+        Add(Local(2026, 10, 1),             10m);
+        Add(Local(2026, 12, 31, 23, 59, 59), 20m);   // later in the month than now: the month counts whole
+        Add(Local(2027, 1, 1),              100m);
 
         Assert.Equal(30m, await Drain(Agent(), ReportPeriod.Last3Months));
     }
@@ -260,11 +260,12 @@ public class ReportAgentPeriodTests : IDisposable
     [Fact]
     public async Task Today_IsTheDayOfTheLocalClock_NotOfUtc()
     {
-        // 23:30 on 20 December in UTC is 00:30 on 21 December at UTC+1: today is the 21st
-        var now = new DateTimeOffset(2026, 12, 20, 23, 30, 0, TimeSpan.Zero);
-        Add(Local(2026, 9, 20, 12), 1m);    // before 21 September
-        Add(Local(2026, 9, 21),     10m);
-        Add(Local(2026, 12, 21, 0, 10), 20m);
+        // 23:30 on 31 December in UTC is 00:30 on 1 January at UTC+1: today is in January, so the period is November to January
+        var now = new DateTimeOffset(2026, 12, 31, 23, 30, 0, TimeSpan.Zero);
+        Add(Local(2026, 10, 31, 23, 59, 59), 1m);
+        Add(Local(2026, 11, 1),              10m);
+        Add(Local(2027, 1, 31, 23, 59, 59),  20m);
+        Add(Local(2027, 2, 1),               100m);
 
         Assert.Equal(30m, await Drain(AgentAt(now), ReportPeriod.Last3Months));
     }

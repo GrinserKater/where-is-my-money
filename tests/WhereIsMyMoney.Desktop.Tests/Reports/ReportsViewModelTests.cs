@@ -1,4 +1,5 @@
 using System.Globalization;
+using WhereIsMyMoney.Core.Models;
 using WhereIsMyMoney.Core.Reports;
 using WhereIsMyMoney.Desktop.ViewModels.Reports;
 using WhereIsMyMoney.Shared.Results;
@@ -24,6 +25,22 @@ internal sealed class FakeReportAgent : IReportAgent
     public int CounterpartyCalls { get; private set; }
 
     public List<bool> GainCalls { get; } = [];
+
+    /// <summary>The days that the agent says the first and the last transaction fall on (null: there are no transactions).</summary>
+    public DaySpan? Days { get; set; }
+
+    /// <summary>The types that the days were asked for.</summary>
+    public List<TransactionType> DaysCalls { get; } = [];
+
+    public bool FailDays { get; set; }
+
+    public Task<Result<DaySpan?>> FetchTransactionDaysAsync(TransactionType type)
+    {
+        DaysCalls.Add(type);
+        return Task.FromResult(FailDays
+            ? Result<DaySpan?>.Failure(new InvalidOperationException("no"))
+            : Result<DaySpan?>.Success(Days));
+    }
 
     public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(ReportFilter filter, bool groupSubcategories)
     {
@@ -302,6 +319,9 @@ public class ReportsViewModelTests
         public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync(ReportFilter filter) => throw new NotSupportedException();
 
         public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync(ReportFilter filter) => throw new NotSupportedException();
+
+
+        public Task<Result<DaySpan?>> FetchTransactionDaysAsync(TransactionType type) => throw new NotSupportedException();
     }
 
     [Fact]

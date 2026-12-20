@@ -38,7 +38,7 @@ public sealed record ReportPeriod
     /// <summary>The whole previous month.</summary>
     public static ReportPeriod LastMonth { get; } = new(ReportPeriodKind.LastMonth);
 
-    /// <summary>From the same day three months ago to today (the last day of the month when that day does not exist in it).</summary>
+    /// <summary>The current month and the two months before it, all of them whole.</summary>
     public static ReportPeriod Last3Months { get; } = new(ReportPeriodKind.Last3Months);
 
     /// <summary>The whole current year.</summary>
@@ -57,11 +57,12 @@ public sealed record ReportPeriod
     public DateRange Resolve(DateOnly today)
     {
         var firstOfMonth = new DateOnly(today.Year, today.Month, 1);
+        var lastOfMonth  = firstOfMonth.AddMonths(1).AddDays(-1);
         return Kind switch
         {
-            ReportPeriodKind.ThisMonth   => new DateRange(firstOfMonth, firstOfMonth.AddMonths(1).AddDays(-1)),
+            ReportPeriodKind.ThisMonth   => new DateRange(firstOfMonth, lastOfMonth),
             ReportPeriodKind.LastMonth   => new DateRange(firstOfMonth.AddMonths(-1), firstOfMonth.AddDays(-1)),
-            ReportPeriodKind.Last3Months => new DateRange(today.AddMonths(-3), today),
+            ReportPeriodKind.Last3Months => new DateRange(firstOfMonth.AddMonths(-2), lastOfMonth),
             ReportPeriodKind.ThisYear    => new DateRange(new DateOnly(today.Year, 1, 1), new DateOnly(today.Year, 12, 31)),
             ReportPeriodKind.AllTime     => new DateRange(null, null),
             _                            => new DateRange(From, To),

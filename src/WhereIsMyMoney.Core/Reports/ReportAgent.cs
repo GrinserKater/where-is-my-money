@@ -68,6 +68,22 @@ public class ReportAgent(
                 noName))));
     }
 
+    public async Task<Result<DaySpan?>> FetchTransactionDaysAsync(TransactionType type)
+    {
+        var range = await transactions.FetchDateRangeAsync(type.ToString());
+        if (!range.IsSuccess)
+            return Result<DaySpan?>.Failure(range.Error!);
+
+        if (range.Value is not { } dates)
+            return Result<DaySpan?>.Success(null);
+
+        var zone = time.LocalTimeZone;
+        return Result<DaySpan?>.Success(new DaySpan(LocalDayOf(dates.FirstTicks, zone), LocalDayOf(dates.LastTicks, zone)));
+    }
+
+    private static DateOnly LocalDayOf(long utcTicks, TimeZoneInfo zone) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(new DateTimeOffset(utcTicks, TimeSpan.Zero), zone).DateTime);
+
     /// <summary>
     /// The period as the range of UTC ticks that the repository takes: from the first moment of its first day (included) to the first moment of
     /// the day after its last day (not included), both of the local time zone; an end of the period that is open is null.

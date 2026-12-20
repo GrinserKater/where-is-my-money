@@ -35,17 +35,18 @@ public class ReportPeriodTests
     }
 
     [Theory]
-    [InlineData(2026, 12, 20, 2026, 9,  20)]
-    [InlineData(2026, 12, 31, 2026, 9,  30)]   // there is no 31 September: the last day of the month
-    [InlineData(2026, 5,  30, 2026, 2,  28)]
-    [InlineData(2028, 5,  29, 2028, 2,  29)]   // a leap year
-    [InlineData(2026, 2,  15, 2025, 11, 15)]   // the year before
-    public void Last3Months_RunsFromTheSameDayThreeMonthsAgoToToday(int y, int m, int d, int fy, int fm, int fd)
+    [InlineData(2026, 12, 20, 2026, 10, 1,  2026, 12, 31)]
+    [InlineData(2026, 12, 1,  2026, 10, 1,  2026, 12, 31)]
+    [InlineData(2026, 12, 31, 2026, 10, 1,  2026, 12, 31)]
+    [InlineData(2026, 5,  30, 2026, 3,  1,  2026, 5,  31)]
+    [InlineData(2026, 2,  15, 2025, 12, 1,  2026, 2,  28)]   // the year before
+    [InlineData(2028, 2,  10, 2027, 12, 1,  2028, 2,  29)]   // a leap year
+    public void Last3Months_IsTheCurrentMonthAndTheTwoBeforeIt_AllWhole(int y, int m, int d, int fy, int fm, int fd, int ty, int tm, int td)
     {
         var range = ReportPeriod.Last3Months.Resolve(D(y, m, d));
 
         Assert.Equal(D(fy, fm, fd), range.From);
-        Assert.Equal(D(y, m, d), range.To);
+        Assert.Equal(D(ty, tm, td), range.To);
     }
 
     [Theory]

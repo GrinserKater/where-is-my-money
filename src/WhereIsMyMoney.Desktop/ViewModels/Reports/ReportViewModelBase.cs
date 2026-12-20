@@ -38,6 +38,9 @@ public abstract partial class ReportViewModelBase : ViewModelBase, IDisposable
     /// <summary>The number of the newest request; the answer to an older one is dropped, so a slow answer never replaces a newer one.</summary>
     private int _request;
 
+    /// <summary>The days of the first and the last transaction that the report counts, read with the last load when the period has no limit.</summary>
+    private DaySpan? _days;
+
     /// <param name="period">The period that the reports count, shared by all of them; a report without one has its own, the current month.</param>
     protected ReportViewModelBase(ReportPeriodSelection? period)
     {
@@ -55,6 +58,18 @@ public abstract partial class ReportViewModelBase : ViewModelBase, IDisposable
 
     /// <summary>The period that the report counts.</summary>
     public ReportPeriodSelection Period { get; }
+
+    /// <summary>
+    /// What the report says about the days that it counts: the period, and when it has no limit also the days of the first and the last
+    /// transaction ("All time (25 Jan 2015 – 31 Dec 2029)").
+    /// </summary>
+    public string PeriodText => _days is { } days
+        ? $"{Period.Description} ({DescribeDays(days)})"
+        : Period.Description;
+
+    private static string DescribeDays(DaySpan days) => days.First == days.Last
+        ? ReportPeriodSelection.FormatDay(days.First)
+        : $"{ReportPeriodSelection.FormatDay(days.First)} – {ReportPeriodSelection.FormatDay(days.Last)}";
 
     /// <summary>What the report asks the agent for.</summary>
     protected ReportFilter Filter => new(Period.Period);
@@ -77,9 +92,14 @@ public abstract partial class ReportViewModelBase : ViewModelBase, IDisposable
     /// <summary>Asks the agent for the data of this report.</summary>
     protected abstract Task<Result<IReadOnlyList<CurrencyFacet>>> FetchAsync();
 
+    /// <summary>Asks the agent for the days of the first and the last transaction of the type that this report counts.</summary>
+    protected abstract Task<Result<DaySpan?>> FetchDaysAsync();
+
     private void OnPeriodChanged(object? sender, EventArgs e)
     {
+        _days = null;   // they belong to the period that was counted
         OnPropertyChanged(nameof(EmptyText));
+        OnPropertyChanged(nameof(PeriodText));
         ReloadTask = LoadAsync();
     }
 
@@ -90,6 +110,15 @@ public abstract partial class ReportViewModelBase : ViewModelBase, IDisposable
     {
         var request = ++_request;
         var result  = await FetchAsync();
+
+        // the days are a note on the report, not the report: when they cannot be read, the report goes without them
+        DaySpan? days = null;
+        if (request == _request && result.IsSuccess && Period.IsAllTime)
+        {
+            var span = await FetchDaysAsync();
+            days = span.IsSuccess ? span.Value : null;
+        }
+
         if (request != _request)
             return;
 
@@ -104,7 +133,9 @@ public abstract partial class ReportViewModelBase : ViewModelBase, IDisposable
         {
             Error = LoadFailedMessage;
         }
+        _days    = days;
         IsLoaded = true;
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(PeriodText));
     }
 }
