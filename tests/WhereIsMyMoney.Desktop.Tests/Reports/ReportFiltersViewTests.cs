@@ -274,6 +274,143 @@ public class ReportFiltersViewTests
         return Task.CompletedTask;
     });
 
+    // ── the search ──────────────────────────────────────────────────────────────────────
+
+    private static string[] VisibleNames(Shown s) =>
+        s.Boxes().Where(b => b.IsEffectivelyVisible).Select(b => (string)b.Content!).ToArray();
+
+    private static Shown ShowOpen()
+    {
+        var s = Show();
+        s.Filters.IsPanelOpen = true;
+        Dispatcher.UIThread.RunJobs();
+        return s;
+    }
+
+    private static void Type(Shown s, string text)
+    {
+        s.Find<TextBox>("CategorySearchBox").Text = text;
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    [Fact]
+    public Task ThePanelHasASearchFieldAboveTheList_WithoutAHintText() => UiTest.Run(() =>
+    {
+        var s   = ShowOpen();
+        var box = s.Find<TextBox>("CategorySearchBox");
+
+        Assert.True(box.IsEffectivelyVisible);
+        Assert.True(string.IsNullOrEmpty(box.PlaceholderText));
+        Assert.True(string.IsNullOrEmpty(box.Text));
+        Assert.True(BoundsIn(box, s.Root).Bottom <= BoundsIn(s.Boxes().First(), s.Root).Top, "above the first entry");
+        Assert.True(BoundsIn(box, s.Root).Top >= BoundsIn(s.Find<Border>("FilterPanel").GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "CATEGORIES"), s.Root).Bottom,
+            "under the title of the section");
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheSearchField_IsHiddenWithThePanel() => UiTest.Run(() =>
+    {
+        var s = Show();
+
+        Assert.False(s.Visible("CategorySearchBox"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheTypedText_NarrowsTheList() => UiTest.Run(() =>
+    {
+        var s = ShowOpen();
+
+        Type(s, "oo");
+
+        Assert.Equal(["Food"], VisibleNames(s));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ACategoryThatMatches_IsShownWithItsSubcategories_AndASubcategoryWithItsCategory() => UiTest.Run(() =>
+    {
+        var s = ShowOpen();
+
+        Type(s, "cars");
+        Assert.Equal(["Cars", "Fuel"], VisibleNames(s));
+
+        Type(s, "fuel");
+        Assert.Equal(["Cars", "Fuel"], VisibleNames(s));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task NoCategory_TakesPartInTheSearch() => UiTest.Run(() =>
+    {
+        var s = ShowOpen();
+
+        Type(s, "no cat");
+
+        Assert.Equal(["No category"], VisibleNames(s));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task AnEmptyField_ShowsEverythingAgain() => UiTest.Run(() =>
+    {
+        var s = ShowOpen();
+        Type(s, "oo");
+
+        Type(s, "");
+
+        Assert.Equal(["No category", "Cars", "Fuel", "Food", "Old"], VisibleNames(s));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task WhenNothingMatches_TheListSaysSo_AndOtherwiseDoesNot() => UiTest.Run(() =>
+    {
+        var s = ShowOpen();
+        Assert.False(s.Visible("NoCategoriesText"));
+
+        Type(s, "zzz");
+        Assert.True(s.Visible("NoCategoriesText"));
+        Assert.Equal("No categories match.", s.Find<TextBlock>("NoCategoriesText").Text);
+        Assert.Empty(VisibleNames(s));
+
+        Type(s, "food");
+        Assert.False(s.Visible("NoCategoriesText"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task AHiddenChosenCategory_StaysChosen_AndCounted() => UiTest.Run(() =>
+    {
+        var s = ShowOpen();
+        s.Box("Food").IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Type(s, "cars");
+        Assert.DoesNotContain("Food", VisibleNames(s));
+        Assert.Equal("1", s.Find<Border>("FilterBadge").GetVisualDescendants().OfType<TextBlock>().Single().Text);
+        Assert.True(s.Visible("ClearFiltersButton"));
+
+        Type(s, "");
+        Assert.True(s.Box("Food").IsChecked);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ClosingThePanel_ClearsTheField_AndTheListIsWholeWhenItOpensAgain() => UiTest.Run(() =>
+    {
+        var s = ShowOpen();
+        Type(s, "fuel");
+
+        s.Click(s.Find<Button>("FilterToggleButton"));   // closes
+        s.Click(s.Find<Button>("FilterToggleButton"));   // opens
+
+        Assert.Equal("", s.Find<TextBox>("CategorySearchBox").Text ?? "");
+        Assert.Equal(["No category", "Cars", "Fuel", "Food", "Old"], VisibleNames(s));
+        return Task.CompletedTask;
+    });
+
     // ── choosing ────────────────────────────────────────────────────────────────────────
 
     [Fact]

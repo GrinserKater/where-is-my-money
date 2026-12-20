@@ -48,10 +48,27 @@
             <TextBlock Text="CATEGORIES" FontSize="10" FontWeight="Bold"
                        Foreground="#5A5A6E" LetterSpacing="0.8"/>
 
+            <TextBox x:Name="CategorySearchBox" Text="{Binding Filters.SearchText, Mode=TwoWay}"
+                     Height="36" Padding="4,0"
+                     Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                     CornerRadius="8" Foreground="#F0F0F5"
+                     VerticalContentAlignment="Center">
+                <TextBox.InnerLeftContent>
+                    <Path Data="M5.5,1 A4.5,4.5 0 1 0 5.5,10 A4.5,4.5 0 1 0 5.5,1 M9,9 L13,13"
+                          Stroke="#5A5A6E" StrokeThickness="1.5" StrokeLineCap="Round"
+                          Width="14" Height="14" Stretch="Uniform"
+                          Margin="10,0,4,0" VerticalAlignment="Center"/>
+                </TextBox.InnerLeftContent>
+            </TextBox>
+
+            <TextBlock x:Name="NoCategoriesText" Text="No categories match."
+                       IsVisible="{Binding Filters.HasNoMatches}"
+                       FontSize="12.5" Foreground="#7A7A90"/>
+
             <ScrollViewer MaxHeight="260" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Spacing="2">
 
-                    <Grid ColumnDefinitions="Auto,Auto">
+                    <Grid ColumnDefinitions="Auto,Auto" IsVisible="{Binding Filters.NoCategory.IsShown}">
                         <Border Grid.Column="0" Width="{Binding Filters.NoCategory.IndentWidth}"/>
                         <CheckBox Grid.Column="1" Classes="categoryBox" Content="{Binding Filters.NoCategory.Name}"
                                   IsChecked="{Binding Filters.NoCategory.IsChecked, Mode=TwoWay}"
@@ -61,7 +78,7 @@
                     <ItemsControl x:Name="CategoriesList" ItemsSource="{Binding Filters.Categories}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:CategoryFilterItem}">
-                                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto">
+                                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" IsVisible="{Binding IsShown}">
                                     <Border Grid.Column="0" Width="{Binding IndentWidth}"/>
                                     <CheckBox Grid.Column="1" Classes="categoryBox" Content="{Binding Name}"
                                               IsChecked="{Binding IsChecked, Mode=TwoWay}"

@@ -148,6 +148,230 @@ public class ReportFiltersTests
         Assert.True(filters.IsPanelOpen);
     }
 
+    // ── the search ──────────────────────────────────────────────────────────────────────
+
+    private static string[] Shown(ReportFilters filters) =>
+        filters.Categories.Where(c => c.IsShown).Select(c => c.Name).ToArray();
+
+    [Fact]
+    public void WithoutASearch_EverythingIsShown()
+    {
+        var filters = Loaded();
+
+        Assert.Equal("", filters.SearchText);
+        Assert.Equal(["Cars", "Fuel", "Repairs", "Food", "Old"], Shown(filters));
+        Assert.True(filters.NoCategory.IsShown);
+        Assert.False(filters.HasNoMatches);
+    }
+
+    [Fact]
+    public void TheSearch_ShowsTheEntriesWhoseNamesContainTheText()
+    {
+        var filters = Loaded();
+
+        filters.SearchText = "oo";
+
+        Assert.Equal(["Food"], Shown(filters));
+        Assert.False(filters.NoCategory.IsShown);
+    }
+
+    [Fact]
+    public void TheSearch_IgnoresTheCaseOfTheLetters()
+    {
+        var filters = Loaded();
+
+        filters.SearchText = "fOOD";
+
+        Assert.Equal(["Food"], Shown(filters));
+    }
+
+    [Fact]
+    public void ATextOfSpacesOnly_IsNoSearch()
+    {
+        var filters = Loaded();
+
+        filters.SearchText = "   ";
+
+        Assert.Equal(5, Shown(filters).Length);
+        Assert.True(filters.NoCategory.IsShown);
+        Assert.False(filters.HasNoMatches);
+    }
+
+    [Fact]
+    public void AMatchingCategory_IsShownWithAllItsSubcategories()
+    {
+        var filters = Loaded();
+
+        filters.SearchText = "cars";
+
+        Assert.Equal(["Cars", "Fuel", "Repairs"], Shown(filters));
+    }
+
+    [Fact]
+    public void AMatchingSubcategory_IsShownWithTheCategoryAboveIt_ButNotWithItsSiblings()
+    {
+        var filters = Loaded();
+
+        filters.SearchText = "fuel";
+
+        Assert.Equal(["Cars", "Fuel"], Shown(filters));
+    }
+
+    [Fact]
+    public void AMatchInTheMiddle_IsShownWithItsCategoriesAboveAndItsSubcategoriesBelow()
+    {
+        var grandchild = Guid.CreateVersion7();
+        var other      = Guid.CreateVersion7();
+        var filters    = new ReportFilters();
+        filters.Load([Make(Cars, "Cars"), Make(Fuel, "Fuel", Cars), Make(grandchild, "Diesel", Fuel), Make(other, "Petrol", Fuel), Make(Food, "Food")]);
+
+        filters.SearchText = "fuel";
+
+        Assert.Equal(["Cars", "Fuel", "Diesel", "Petrol"], Shown(filters));
+    }
+
+    [Fact]
+    public void AMatchDeepDown_IsShownWithTheWholeChainAboveIt()
+    {
+        var grandchild = Guid.CreateVersion7();
+        var filters    = new ReportFilters();
+        filters.Load([Make(Cars, "Cars"), Make(Fuel, "Fuel", Cars), Make(grandchild, "Diesel", Fuel), Make(Food, "Food")]);
+
+        filters.SearchText = "diesel";
+
+        Assert.Equal(["Cars", "Fuel", "Diesel"], Shown(filters));
+    }
+
+    [Fact]
+    public void TheEntryNoCategory_TakesPartInTheSearch()
+    {
+        var filters = Loaded();
+
+        filters.SearchText = "no cat";
+        Assert.True(filters.NoCategory.IsShown);
+        Assert.Empty(Shown(filters));
+
+        filters.SearchText = "fo";
+        Assert.False(filters.NoCategory.IsShown);
+    }
+
+    [Fact]
+    public void WhenNothingMatches_TheListIsToldSo()
+    {
+        var filters = Loaded();
+        var told    = new List<string?>();
+        filters.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+
+        filters.SearchText = "zzz";
+
+        Assert.Empty(Shown(filters));
+        Assert.False(filters.NoCategory.IsShown);
+        Assert.True(filters.HasNoMatches);
+        Assert.Contains(nameof(ReportFilters.HasNoMatches), told);
+
+        filters.SearchText = "";
+        Assert.False(filters.HasNoMatches);
+    }
+
+    [Fact]
+    public void WhenOnlyNoCategoryMatches_TheListIsNotEmpty()
+    {
+        var filters = Loaded();
+
+        filters.SearchText = "no cat";
+
+        Assert.False(filters.HasNoMatches);
+    }
+
+    [Fact]
+    public void TheEntries_AreToldWhenTheyAppearOrDisappear()
+    {
+        var filters = Loaded();
+        var food    = Item(filters, Food);
+        var told    = new List<string?>();
+        food.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+
+        filters.SearchText = "cars";
+        Assert.Contains(nameof(CategoryFilterItem.IsShown), told);
+        Assert.False(food.IsShown);
+
+        filters.SearchText = "";
+        Assert.True(food.IsShown);
+    }
+
+    [Fact]
+    public void TheSearch_ChangesNothingThatIsChosen_AndTellsTheReportsNothing()
+    {
+        var filters = Loaded();
+        Item(filters, Food).IsChecked = true;
+        filters.NoCategory.IsChecked  = true;
+        var count = 0;
+        filters.FiltersChanged += (_, _) => count++;
+
+        filters.SearchText = "cars";   // Food and No category are hidden now
+
+        Assert.False(Item(filters, Food).IsShown);
+        Assert.True(Item(filters, Food).IsChecked);
+        Assert.Equal(2, filters.ActiveCount);
+        Assert.Equal(new CategoryFilter([Food], includeNone: true), filters.ChosenCategories);
+        Assert.Equal(0, count);
+
+        filters.SearchText = "";
+        Assert.True(Item(filters, Food).IsChecked);
+    }
+
+    [Fact]
+    public void WithSubcategories_ReachesTheHiddenSubcategoriesToo()
+    {
+        var filters = Loaded();
+        filters.SearchText = "fuel";   // Repairs is hidden
+
+        Item(filters, Cars).SelectWithSubcategoriesCommand.Execute(null);
+
+        Assert.Equal(new CategoryFilter([Cars, Fuel, Repairs], includeNone: false), filters.ChosenCategories);
+    }
+
+    [Fact]
+    public void ClosingThePanel_ClearsTheSearch_AndOpeningItDoesNot()
+    {
+        var filters = Loaded();
+        filters.TogglePanelCommand.Execute(null);
+        filters.SearchText = "fuel";
+
+        Assert.Equal("fuel", filters.SearchText);   // opened: it stays
+
+        filters.TogglePanelCommand.Execute(null);
+
+        Assert.Equal("", filters.SearchText);
+        Assert.Equal(5, Shown(filters).Length);
+        Assert.True(filters.NoCategory.IsShown);
+    }
+
+    [Fact]
+    public void ClosingThePanel_WithoutASearch_ChangesNothing()
+    {
+        var filters = Loaded();
+        filters.TogglePanelCommand.Execute(null);
+
+        filters.TogglePanelCommand.Execute(null);
+
+        Assert.Equal("", filters.SearchText);
+    }
+
+    [Fact]
+    public void LoadingAgain_KeepsTheSearch_AndAppliesItToTheNewList()
+    {
+        var filters = Loaded();
+        filters.SearchText = "fo";
+        var travel = Guid.CreateVersion7();
+
+        filters.Load([Make(Food, "Food"), Make(travel, "Cheap food abroad"), Make(Cars, "Cars")]);
+
+        Assert.Equal("fo", filters.SearchText);
+        Assert.Equal(["Cheap food abroad", "Food"], Shown(filters).OrderBy(n => n).ToArray());
+        Assert.False(Item(filters, Cars).IsShown);
+    }
+
     // ── nothing chosen ──────────────────────────────────────────────────────────────────
 
     [Fact]

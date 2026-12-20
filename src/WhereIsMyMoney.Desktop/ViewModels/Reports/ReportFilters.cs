@@ -13,6 +13,7 @@ namespace WhereIsMyMoney.Desktop.ViewModels.Reports;
 public sealed partial class ReportFilters : ObservableObject
 {
     private readonly Dictionary<Guid, List<Guid>> _descendants = [];
+    private readonly Dictionary<Guid, Guid[]>      _ancestors   = [];
 
     private CategoryFilter _chosen = CategoryFilter.None;
     private int            _quiet;
@@ -40,6 +41,15 @@ public sealed partial class ReportFilters : ObservableObject
     /// <summary>At least one filter is in use.</summary>
     public bool IsActive => ActiveCount > 0;
 
+    /// <summary>The text that the list is narrowed to; empty is no search.</summary>
+    [ObservableProperty]
+    public partial string SearchText { get; set; } = string.Empty;
+
+    /// <summary>The search has left nothing in the list, not even the entry "No category".</summary>
+    public bool HasNoMatches => !NoCategory.IsShown && !Categories.Any(c => c.IsShown);
+
+    partial void OnSearchTextChanged(string value) => ApplySearch();
+
     /// <summary>Rebuilds the list of the categories; what was chosen stays, except for the categories that are gone.</summary>
     public void Load(IReadOnlyList<Category> categories)
     {
@@ -50,12 +60,13 @@ public sealed partial class ReportFilters : ObservableObject
         var roots    = categories.Where(c => c.ParentId is not { } p || !ids.Contains(p)).OrderBy(c => c.Name);
 
         _descendants.Clear();
+        _ancestors.Clear();
         _quiet++;
         try
         {
             Categories.Clear();
             foreach (var root in roots)
-                Add(root, depth: 0);
+                Add(root, depth: 0, above: []);
 
             foreach (var item in Categories)
                 item.IsChecked = chosen.Contains(item.Id);
@@ -66,16 +77,18 @@ public sealed partial class ReportFilters : ObservableObject
         }
 
         Refresh();
+        ApplySearch();
 
-        void Add(Category category, int depth)
+        void Add(Category category, int depth, Guid[] above)
         {
             var subs = children[category.Id].OrderBy(c => c.Name).ToList();
             Categories.Add(new CategoryFilterItem(this, category.Id, category.Name, depth, category.IsArchived, subs.Count > 0));
+            _ancestors[category.Id] = above;
             var below = new List<Guid>();
             foreach (var sub in subs)
             {
                 below.Add(sub.Id);
-                Add(sub, depth + 1);
+                Add(sub, depth + 1, [..above, category.Id]);
                 below.AddRange(_descendants[sub.Id]);
             }
             _descendants[category.Id] = below;
@@ -88,6 +101,37 @@ public sealed partial class ReportFilters : ObservableObject
 
     [RelayCommand]
     private void TogglePanel() => IsPanelOpen = !IsPanelOpen;
+
+    /// <summary>A panel that is closed forgets the search: the next time the whole list is there.</summary>
+    partial void OnIsPanelOpenChanged(bool value)
+    {
+        if (!value)
+            SearchText = string.Empty;
+    }
+
+    /// <summary>
+    /// Shows the entries whose names contain the text, each with its subcategories and with the categories above it. The search changes only
+    /// what is shown: what is chosen stays chosen.
+    /// </summary>
+    private void ApplySearch()
+    {
+        var text   = SearchText;
+        var all    = string.IsNullOrWhiteSpace(text);
+        var shown  = new HashSet<Guid>();
+
+        foreach (var item in Categories.Where(c => all || c.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)))
+        {
+            shown.Add(item.Id);
+            shown.UnionWith(_descendants[item.Id]);
+            shown.UnionWith(_ancestors[item.Id]);
+        }
+
+        foreach (var item in Categories)
+            item.IsShown = shown.Contains(item.Id);
+        NoCategory.IsShown = all || NoCategory.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase);
+
+        OnPropertyChanged(nameof(HasNoMatches));
+    }
 
     /// <summary>Empties the filters.</summary>
     [RelayCommand(CanExecute = nameof(IsActive))]

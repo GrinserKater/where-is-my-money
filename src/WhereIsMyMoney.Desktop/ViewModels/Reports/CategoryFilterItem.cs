@@ -34,6 +34,15 @@ public sealed partial class CategoryFilterItem : ObservableObject
     /// <summary>The category has subcategories, so it can be chosen with them.</summary>
     public bool HasSubcategories { get; }
 
+    private bool _isShown = true;
+
+    /// <summary>The list shows the entry: it is not hidden by the search.</summary>
+    public bool IsShown
+    {
+        get => _isShown;
+        internal set => SetProperty(ref _isShown, value);
+    }
+
     /// <summary>The reports count the transactions of this category.</summary>
     [ObservableProperty]
     public partial bool IsChecked { get; set; }
