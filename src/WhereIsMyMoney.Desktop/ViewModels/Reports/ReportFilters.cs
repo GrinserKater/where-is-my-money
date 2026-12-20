@@ -82,6 +82,13 @@ public sealed partial class ReportFilters : ObservableObject
         }
     }
 
+    /// <summary>The panel with the filters is open.</summary>
+    [ObservableProperty]
+    public partial bool IsPanelOpen { get; set; }
+
+    [RelayCommand]
+    private void TogglePanel() => IsPanelOpen = !IsPanelOpen;
+
     /// <summary>Empties the filters.</summary>
     [RelayCommand(CanExecute = nameof(IsActive))]
     private void Clear()

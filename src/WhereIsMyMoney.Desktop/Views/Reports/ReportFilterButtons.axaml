@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels.Reports"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="300" d:DesignHeight="40"
+             x:Class="WhereIsMyMoney.Desktop.Views.Reports.ReportFilterButtons"
+             x:DataType="vm:ReportViewModelBase">
+
+    <!-- Clear stands to the left of Filters, so that Filters stays where it is when Clear appears. -->
+    <StackPanel Orientation="Horizontal" Spacing="10">
+        <Button x:Name="ClearFiltersButton"
+                Command="{Binding Filters.ClearCommand}"
+                IsVisible="{Binding Filters.IsActive}"
+                Height="38" Padding="12,0"
+                Background="Transparent" BorderBrush="#3A3A4E" BorderThickness="1"
+                CornerRadius="8" Cursor="Hand"
+                HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+            <TextBlock Text="Clear" FontSize="12" FontWeight="Medium"
+                       Foreground="#B8B8CC" VerticalAlignment="Center"/>
+        </Button>
+
+        <Button x:Name="FilterToggleButton"
+                Command="{Binding Filters.TogglePanelCommand}"
+                Height="38" Padding="12,0"
+                Background="Transparent" BorderBrush="#3A3265" BorderThickness="1"
+                CornerRadius="8" Cursor="Hand"
+                HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Path Data="M1,2 L13,2 L8,8 L8,12 L6,13 L6,8 Z"
+                      Stroke="#7C6AF7" StrokeThickness="1.4" StrokeJoin="Round"
+                      Width="13" Height="13" Stretch="Uniform"/>
+                <TextBlock Text="Filters" FontSize="12" FontWeight="Medium"
+                           Foreground="#7C6AF7" VerticalAlignment="Center"/>
+                <Border x:Name="FilterBadge"
+                        IsVisible="{Binding Filters.IsActive}"
+                        Background="#7C6AF7" CornerRadius="8"
+                        MinWidth="16" Height="16" Padding="4,0">
+                    <TextBlock Text="{Binding Filters.ActiveCount}"
+                               FontSize="10" FontWeight="Bold" Foreground="#141417"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+            </StackPanel>
+        </Button>
+    </StackPanel>
+
+</UserControl>

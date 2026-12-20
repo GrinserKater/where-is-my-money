@@ -1,0 +1,481 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Core.Reports;
+using WhereIsMyMoney.Desktop.ViewModels.Reports;
+using WhereIsMyMoney.Desktop.Views.Reports;
+
+namespace WhereIsMyMoney.Desktop.Tests.Reports;
+
+/// <summary>The filters as the user sees them in the header of a report (#87): the button, the panel with the categories, Clear.</summary>
+public class ReportFiltersViewTests
+{
+    private static readonly Guid Cars    = Guid.CreateVersion7();
+    private static readonly Guid Fuel    = Guid.CreateVersion7();
+    private static readonly Guid Food    = Guid.CreateVersion7();
+    private static readonly Guid Old     = Guid.CreateVersion7();
+
+    private sealed record Shown(Control Root, ReportFilters Filters, FakeReportAgent Agent, ReportViewModelBase Vm)
+    {
+        public T Find<T>(string name) where T : Control => Root.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
+
+        public bool Visible(string name) =>
+            Root.GetVisualDescendants().OfType<Control>().Where(c => c.Name == name).Any(c => c.IsEffectivelyVisible);
+
+        /// <summary>The checkboxes of the list, in the order of the list, the entry "No category" first.</summary>
+        public List<CheckBox> Boxes() => Root.GetVisualDescendants().OfType<CheckBox>().Where(b => b.Classes.Contains("categoryBox")).ToList();
+
+        public CheckBox Box(string name) => Boxes().Single(b => (b.Content as string) == name);
+
+        public List<Button> WithSubcategoriesButtons() =>
+            Root.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("withSubcategories") && b.IsEffectivelyVisible).ToList();
+
+        public void Click(Button button)
+        {
+            Assert.True(button.Command!.CanExecute(button.CommandParameter));
+            button.Command.Execute(button.CommandParameter);
+            Dispatcher.UIThread.RunJobs();
+        }
+    }
+
+    private static ReportFilters Filters()
+    {
+        var filters = new ReportFilters();
+        filters.Load(
+        [
+            new Category { Id = Cars, Name = "Cars" },
+            new Category { Id = Fuel, Name = "Fuel", ParentId = Cars },
+            new Category { Id = Food, Name = "Food" },
+            new Category { Id = Old,  Name = "Old", IsArchived = true },
+        ]);
+        return filters;
+    }
+
+    /// <summary>The header of a report as far as the period and the filters go: the choice of the period with the buttons, the panel under it.</summary>
+    private static Shown Show(ReportFilters? filters = null, double width = 900)
+    {
+        filters ??= Filters();
+        var agent  = new FakeReportAgent();
+        var vm     = new DrainByCategoryViewModel(agent, null, filters);
+        var view   = new StackPanel { Spacing = 18, DataContext = vm, Children = { new ReportPeriodView(), new ReportFiltersView() } };
+        var window = new Window { Content = view, Width = width, Height = 700 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return new Shown(view, filters, agent, vm);
+    }
+
+    private static CategoryFilterItem Item(ReportFilters filters, Guid id) => filters.Categories.Single(c => c.Id == id);
+
+    // ── the button and the panel ────────────────────────────────────────────────────────
+
+    [Fact]
+    public Task TheButtonIsCalledFilters_AndThePanelIsClosedAtFirst() => UiTest.Run(() =>
+    {
+        var s = Show();
+
+        Assert.True(s.Visible("FilterToggleButton"));
+        Assert.Contains("Filters", s.Find<Button>("FilterToggleButton").GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+        Assert.False(s.Visible("FilterPanel"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheButtonOpensThePanel_AndAnotherClickClosesIt() => UiTest.Run(() =>
+    {
+        var s      = Show();
+        var button = s.Find<Button>("FilterToggleButton");
+
+        s.Click(button);
+        Assert.True(s.Visible("FilterPanel"));
+
+        s.Click(button);
+        Assert.False(s.Visible("FilterPanel"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ThePanelHasASectionForTheCategories() => UiTest.Run(() =>
+    {
+        var s = Show();
+        s.Filters.IsPanelOpen = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Contains("CATEGORIES", s.Find<Border>("FilterPanel").GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+        return Task.CompletedTask;
+    });
+
+    // ── where the buttons stand ─────────────────────────────────────────────────────────
+
+    private static Rect BoundsIn(Control control, Visual root) => new(control.TranslatePoint(default, root)!.Value, control.Bounds.Size);
+
+    [Fact]
+    public Task TheButtonsStandInTheHeaderOfThePeriod_NotInThePanelView() => UiTest.Run(() =>
+    {
+        var s = Show();
+
+        var period = Assert.Single(s.Root.GetVisualDescendants().OfType<ReportPeriodView>());
+        Assert.Single(period.GetVisualDescendants().OfType<ReportFilterButtons>());
+        var panel = Assert.Single(s.Root.GetVisualDescendants().OfType<ReportFiltersView>());
+        Assert.Empty(panel.GetVisualDescendants().OfType<ReportFilterButtons>());
+        Assert.DoesNotContain(panel.GetVisualDescendants().OfType<Button>(), b => b.Name is "FilterToggleButton" or "ClearFiltersButton");
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheFiltersButton_StandsAtTheRightEndOfTheRowOfTheChips() => UiTest.Run(() =>
+    {
+        var s     = Show();
+        var chips = s.Root.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("periodChip")).ToList();
+        var first = BoundsIn(chips.First(), s.Root);
+        var last  = BoundsIn(chips.Last(), s.Root);
+        var filters = BoundsIn(s.Find<Button>("FilterToggleButton"), s.Root);
+
+        Assert.True(filters.Left > last.Right, "to the right of the last chip");
+        Assert.True(filters.Top < first.Bottom && filters.Bottom > first.Top, "in the row of the chips");
+        Assert.Equal(s.Root.Bounds.Width, filters.Right, 1);   // at the right end of the header
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Clear_StandsLeftOfFilters_AndFiltersStaysWhereItIsWhenClearAppears() => UiTest.Run(() =>
+    {
+        var s = Show();
+        var before = BoundsIn(s.Find<Button>("FilterToggleButton"), s.Root);
+
+        Item(s.Filters, Food).IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+        var after = BoundsIn(s.Find<Button>("FilterToggleButton"), s.Root);
+        var clear = BoundsIn(s.Find<Button>("ClearFiltersButton"), s.Root);
+
+        Assert.True(clear.Right <= after.Left, "Clear is to the left of Filters");
+        Assert.Equal(before.Right, after.Right, 1);   // Filters does not move
+        Assert.Equal(before.Top, after.Top, 1);
+        Assert.True(clear.Left > BoundsIn(s.Root.GetVisualDescendants().OfType<Button>().Last(b => b.Classes.Contains("periodChip")), s.Root).Right,
+            "there is room for Clear beside the chips");
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task WhenTheChipsWrap_TheButtonsStayAtTheRightInTheFirstRow() => UiTest.Run(() =>
+    {
+        var s = Show(width: 520);
+        Item(s.Filters, Food).IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+        var chips   = s.Root.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("periodChip")).ToList();
+        var filters = BoundsIn(s.Find<Button>("FilterToggleButton"), s.Root);
+        var clear   = BoundsIn(s.Find<Button>("ClearFiltersButton"), s.Root);
+
+        Assert.True(chips.Select(c => BoundsIn(c, s.Root).Top).Distinct().Count() > 1, "the chips wrap in this width");
+        Assert.True(filters.Right <= s.Root.Bounds.Width + 0.5);
+        Assert.True(clear.Right <= filters.Left);
+        Assert.True(filters.Top < BoundsIn(chips.First(), s.Root).Bottom, "in the first row");
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheButtonsKeepADistanceFromTheChips() => UiTest.Run(() =>
+    {
+        var s       = Show(width: 520);
+        var chips   = s.Root.GetVisualDescendants().OfType<WrapPanel>().First();
+        var buttons = Assert.Single(s.Root.GetVisualDescendants().OfType<ReportFilterButtons>());
+
+        Assert.True(BoundsIn(buttons, s.Root).Left - BoundsIn(chips, s.Root).Right >= 12 - 0.5,
+            "the chips and the buttons must not touch");
+        return Task.CompletedTask;
+    });
+
+    // ── the badge and Clear ─────────────────────────────────────────────────────────────
+
+    [Fact]
+    public Task WithNothingChosen_NeitherTheBadgeNorClearIsShown() => UiTest.Run(() =>
+    {
+        var s = Show();
+
+        Assert.False(s.Visible("FilterBadge"));
+        Assert.False(s.Visible("ClearFiltersButton"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task WithAFilter_TheBadgeShowsHowManyAreChosen_AndClearIsShown() => UiTest.Run(() =>
+    {
+        var s = Show();
+
+        Item(s.Filters, Food).IsChecked = true;
+        s.Filters.NoCategory.IsChecked  = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(s.Visible("FilterBadge"));
+        Assert.Equal("2", s.Find<Border>("FilterBadge").GetVisualDescendants().OfType<TextBlock>().Single().Text);
+        Assert.True(s.Visible("ClearFiltersButton"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Clear_EmptiesTheFilters_AndHidesTheBadgeAndItself() => UiTest.Run(() =>
+    {
+        var s = Show();
+        Item(s.Filters, Food).IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+
+        s.Click(s.Find<Button>("ClearFiltersButton"));
+
+        Assert.False(s.Filters.IsActive);
+        Assert.False(s.Visible("FilterBadge"));
+        Assert.False(s.Visible("ClearFiltersButton"));
+        return Task.CompletedTask;
+    });
+
+    // ── the list ────────────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public Task TheListStartsWithNoCategory_ThenTheCategoriesWithTheirSubcategories() => UiTest.Run(() =>
+    {
+        var s = Show();
+        s.Filters.IsPanelOpen = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["No category", "Cars", "Fuel", "Food", "Old"], s.Boxes().Select(b => (string)b.Content!).ToArray());
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheSubcategoryIsIndentedUnderItsCategory() => UiTest.Run(() =>
+    {
+        var s = Show();
+        s.Filters.IsPanelOpen = true;
+        Dispatcher.UIThread.RunJobs();
+
+        var cars = s.Box("Cars").TranslatePoint(default, s.Root)!.Value.X;
+        var fuel = s.Box("Fuel").TranslatePoint(default, s.Root)!.Value.X;
+        var food = s.Box("Food").TranslatePoint(default, s.Root)!.Value.X;
+
+        Assert.True(fuel > cars + 10, $"the subcategory should be indented: {cars} vs {fuel}");
+        Assert.Equal(cars, food, 1);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task AnArchivedCategoryHasTheMark_TheOthersDoNot() => UiTest.Run(() =>
+    {
+        var s = Show();
+        s.Filters.IsPanelOpen = true;
+        Dispatcher.UIThread.RunJobs();
+
+        var marks = s.Root.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("archivedMark") && t.IsEffectivelyVisible).ToList();
+
+        var mark = Assert.Single(marks);
+        Assert.Equal("archived", mark.Text);
+        // the mark stands in the row of "Old"
+        var row = s.Box("Old").FindAncestorOfType<Grid>()!;
+        Assert.Contains(mark, row.GetVisualDescendants());
+        return Task.CompletedTask;
+    });
+
+    // ── choosing ────────────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public Task ACheckbox_ChoosesTheCategory() => UiTest.Run(() =>
+    {
+        var s = Show();
+        s.Filters.IsPanelOpen = true;
+        Dispatcher.UIThread.RunJobs();
+
+        s.Box("Food").IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(Item(s.Filters, Food).IsChecked);
+        Assert.Equal(new CategoryFilter([Food], includeNone: false), s.Filters.ChosenCategories);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheCheckboxOfNoCategory_ChoosesTheTransactionsWithoutOne() => UiTest.Run(() =>
+    {
+        var s = Show();
+        s.Filters.IsPanelOpen = true;
+        Dispatcher.UIThread.RunJobs();
+
+        s.Box("No category").IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(new CategoryFilter([], includeNone: true), s.Filters.ChosenCategories);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheCheckboxes_FollowTheFilters() => UiTest.Run(() =>
+    {
+        var s = Show();
+        s.Filters.IsPanelOpen = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Item(s.Filters, Fuel).IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(s.Box("Fuel").IsChecked);
+
+        s.Filters.ClearCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.All(s.Boxes(), b => Assert.False(b.IsChecked));
+        return Task.CompletedTask;
+    });
+
+    // ── with the subcategories ──────────────────────────────────────────────────────────
+
+    [Fact]
+    public Task OnlyACategoryWithSubcategories_HasTheButtonWithSubcategories() => UiTest.Run(() =>
+    {
+        var s = Show();
+        s.Filters.IsPanelOpen = true;
+        Dispatcher.UIThread.RunJobs();
+
+        var button = Assert.Single(s.WithSubcategoriesButtons());
+        Assert.Same(Item(s.Filters, Cars), button.DataContext);
+        Assert.Equal("with subcategories", button.Content);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheButtonWithSubcategories_ChoosesAllOfThem_AndASecondClickClearsThem() => UiTest.Run(() =>
+    {
+        var s = Show();
+        s.Filters.IsPanelOpen = true;
+        Dispatcher.UIThread.RunJobs();
+        var button = s.WithSubcategoriesButtons().Single();
+
+        s.Click(button);
+        Assert.Equal(new CategoryFilter([Cars, Fuel], includeNone: false), s.Filters.ChosenCategories);
+        Assert.True(s.Box("Cars").IsChecked);
+        Assert.True(s.Box("Fuel").IsChecked);
+
+        s.Click(button);
+        Assert.False(s.Filters.IsActive);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheButtonWithSubcategories_ShowsWhenTheyAreAllChosen() => UiTest.Run(() =>
+    {
+        var s = Show();
+        s.Filters.IsPanelOpen = true;
+        Dispatcher.UIThread.RunJobs();
+        var button = s.WithSubcategoriesButtons().Single();
+        Assert.DoesNotContain("selected", button.Classes);
+
+        s.Click(button);
+        Assert.Contains("selected", button.Classes);
+
+        Item(s.Filters, Fuel).IsChecked = false;
+        Dispatcher.UIThread.RunJobs();
+        Assert.DoesNotContain("selected", button.Classes);
+        return Task.CompletedTask;
+    });
+
+    // ── the reports ─────────────────────────────────────────────────────────────────────
+
+    private static (Control View, ReportViewModelBase Vm) Create(int which, FakeReportAgent agent, ReportFilters filters) => which switch
+    {
+        0 => (new DrainByCategoryView(), new DrainByCategoryViewModel(agent, null, filters)),
+        1 => (new DrainByPlaceView(),    new DrainByPlaceViewModel(agent, null, filters)),
+        2 => (new GainByCategoryView(),  new GainByCategoryViewModel(agent, null, filters)),
+        _ => (new GainByPayerView(),     new GainByPayerViewModel(agent, null, filters)),
+    };
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public Task EveryReportShowsTheFilters_OfItsOwnModel(int which) => UiTest.Run(async () =>
+    {
+        var agent   = new FakeReportAgent { Spending = [ReportsViewModelTests.Eur()] };
+        var filters = Filters();
+        var (view, vm) = Create(which, agent, filters);
+        view.DataContext = vm;
+        var window = new Window { Content = view, Width = 1000, Height = 800 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        await vm.LoadAsync();
+        Dispatcher.UIThread.RunJobs();
+
+        var buttons = Assert.Single(view.GetVisualDescendants().OfType<ReportFilterButtons>());
+        Assert.Same(vm, buttons.DataContext);
+        Assert.Same(filters, vm.Filters);
+        Assert.True(buttons.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "FilterToggleButton").IsEffectivelyVisible);
+        var panel = Assert.Single(view.GetVisualDescendants().OfType<ReportFiltersView>());
+        Assert.Same(vm, panel.DataContext);
+    });
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public Task AChoiceInThePanel_LoadsTheOpenReportAgain(int which) => UiTest.Run(async () =>
+    {
+        var agent   = new FakeReportAgent { Spending = [ReportsViewModelTests.Eur()] };
+        var filters = Filters();
+        filters.IsPanelOpen = true;
+        var (view, vm) = Create(which, agent, filters);
+        view.DataContext = vm;
+        var window = new Window { Content = view, Width = 1000, Height = 800 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        await vm.LoadAsync();
+        Dispatcher.UIThread.RunJobs();
+        var box = view.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Classes.Contains("categoryBox") && (b.Content as string) == "Food");
+
+        box.IsChecked = true;
+        await vm.ReloadTask;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(2, agent.Filters.Count);
+        Assert.Equal(new CategoryFilter([Food], includeNone: false), agent.Filters[1].Categories);
+    });
+
+    [Fact]
+    public Task WhenNothingMatchesTheFilters_TheEmptyReportSaysSo() => UiTest.Run(async () =>
+    {
+        var agent   = new FakeReportAgent();
+        var filters = Filters();
+        var vm      = new DrainByPlaceViewModel(agent, null, filters);
+        var view    = new DrainByPlaceView { DataContext = vm };
+        var window  = new Window { Content = view, Width = 1000, Height = 800 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        await vm.LoadAsync();
+        Dispatcher.UIThread.RunJobs();
+        var text = view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "EmptyReportText");
+        Assert.Equal("No expenses in this period.", text.Text);
+
+        Item(filters, Food).IsChecked = true;
+        await vm.ReloadTask;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(text.IsEffectivelyVisible);
+        Assert.Equal("No expenses match the filters.", text.Text);
+    });
+
+    [Fact]
+    public Task TheChosenCategories_StayInThePanelOfTheNextReport() => UiTest.Run(async () =>
+    {
+        var agent   = new FakeReportAgent();
+        var filters = Filters();
+        filters.IsPanelOpen = true;
+        Item(filters, Food).IsChecked = true;
+
+        var vm     = new GainByPayerViewModel(agent, null, filters);
+        var view   = new GainByPayerView { DataContext = vm };
+        var window = new Window { Content = view, Width = 1000, Height = 800 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        await vm.LoadAsync();
+        Dispatcher.UIThread.RunJobs();
+
+        var box = view.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Classes.Contains("categoryBox") && (b.Content as string) == "Food");
+        Assert.True(box.IsChecked);
+        Assert.True(view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "FilterPanel").IsEffectivelyVisible);
+    });
+}

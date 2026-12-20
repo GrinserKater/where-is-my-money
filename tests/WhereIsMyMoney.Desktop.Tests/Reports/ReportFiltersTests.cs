@@ -92,6 +92,62 @@ public class ReportFiltersTests
         Assert.Empty(empty.Categories);
     }
 
+    [Fact]
+    public void TheSubcategories_AreIndentedByTheirDepth_AndTheCategoriesOfTheTopLevelAreNot()
+    {
+        var grandchild = Guid.CreateVersion7();
+        var filters    = new ReportFilters();
+        filters.Load([Make(Cars, "Cars"), Make(Fuel, "Fuel", Cars), Make(grandchild, "Diesel", Fuel)]);
+
+        Assert.Equal(0, Item(filters, Cars).IndentWidth);
+        Assert.True(Item(filters, Fuel).IndentWidth > 0);
+        Assert.Equal(2 * Item(filters, Fuel).IndentWidth, Item(filters, grandchild).IndentWidth);
+        Assert.Equal(0, filters.NoCategory.IndentWidth);
+    }
+
+    // ── the panel ───────────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void ThePanel_IsClosedAtFirst_AndTheButtonOpensAndClosesIt()
+    {
+        var filters = Loaded();
+        var told    = new List<string?>();
+        filters.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+
+        Assert.False(filters.IsPanelOpen);
+
+        filters.TogglePanelCommand.Execute(null);
+        Assert.True(filters.IsPanelOpen);
+        Assert.Contains(nameof(ReportFilters.IsPanelOpen), told);
+
+        filters.TogglePanelCommand.Execute(null);
+        Assert.False(filters.IsPanelOpen);
+    }
+
+    [Fact]
+    public void OpeningThePanel_ChangesNothingThatTheReportsCount()
+    {
+        var filters = Loaded();
+        var count   = 0;
+        filters.FiltersChanged += (_, _) => count++;
+
+        filters.TogglePanelCommand.Execute(null);
+
+        Assert.Equal(0, count);
+    }
+
+    [Fact]
+    public void Clear_LeavesThePanelAsItWas()
+    {
+        var filters = Loaded();
+        filters.TogglePanelCommand.Execute(null);
+        Item(filters, Food).IsChecked = true;
+
+        filters.ClearCommand.Execute(null);
+
+        Assert.True(filters.IsPanelOpen);
+    }
+
     // ── nothing chosen ──────────────────────────────────────────────────────────────────
 
     [Fact]

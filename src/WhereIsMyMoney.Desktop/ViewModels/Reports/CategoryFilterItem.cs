@@ -26,6 +26,9 @@ public sealed partial class CategoryFilterItem : ObservableObject
     /// <summary>How deep the category lies: 0 for a category of the top level, 1 for its subcategory.</summary>
     public int Depth { get; }
 
+    /// <summary>How far the entry is moved to the right under its category.</summary>
+    public double IndentWidth => Depth * 24;
+
     public bool IsArchived { get; }
 
     /// <summary>The category has subcategories, so it can be chosen with them.</summary>

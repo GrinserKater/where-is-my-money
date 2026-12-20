@@ -3,6 +3,7 @@
              xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels.Reports"
              xmlns:core="using:WhereIsMyMoney.Core.Reports"
              xmlns:controls="using:WhereIsMyMoney.Desktop.Controls"
+             xmlns:views="using:WhereIsMyMoney.Desktop.Views.Reports"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="140"
@@ -54,26 +55,30 @@
 
     <StackPanel Spacing="12">
 
-        <WrapPanel ItemSpacing="8" LineSpacing="8">
-            <Button x:Name="ThisMonthChip" Classes="periodChip" Content="This month"
-                    Command="{Binding Period.SelectCommand}" CommandParameter="{x:Static core:ReportPeriodKind.ThisMonth}"
-                    Classes.selected="{Binding Period.Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:ReportPeriodKind.ThisMonth}}"/>
-            <Button x:Name="LastMonthChip" Classes="periodChip" Content="Last month"
-                    Command="{Binding Period.SelectCommand}" CommandParameter="{x:Static core:ReportPeriodKind.LastMonth}"
-                    Classes.selected="{Binding Period.Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:ReportPeriodKind.LastMonth}}"/>
-            <Button x:Name="Last3MonthsChip" Classes="periodChip" Content="Last 3 months"
-                    Command="{Binding Period.SelectCommand}" CommandParameter="{x:Static core:ReportPeriodKind.Last3Months}"
-                    Classes.selected="{Binding Period.Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:ReportPeriodKind.Last3Months}}"/>
-            <Button x:Name="ThisYearChip" Classes="periodChip" Content="This year"
-                    Command="{Binding Period.SelectCommand}" CommandParameter="{x:Static core:ReportPeriodKind.ThisYear}"
-                    Classes.selected="{Binding Period.Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:ReportPeriodKind.ThisYear}}"/>
-            <Button x:Name="AllTimeChip" Classes="periodChip" Content="All time"
-                    Command="{Binding Period.SelectCommand}" CommandParameter="{x:Static core:ReportPeriodKind.AllTime}"
-                    Classes.selected="{Binding Period.Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:ReportPeriodKind.AllTime}}"/>
-            <Button x:Name="CustomChip" Classes="periodChip" Content="Custom"
-                    Command="{Binding Period.SelectCommand}" CommandParameter="{x:Static core:ReportPeriodKind.Custom}"
-                    Classes.selected="{Binding Period.Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:ReportPeriodKind.Custom}}"/>
-        </WrapPanel>
+        <!-- The chips, and at the right end of their row the buttons of the filters. -->
+        <Grid ColumnDefinitions="*,Auto">
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
+                <Button x:Name="ThisMonthChip" Classes="periodChip" Content="This month"
+                        Command="{Binding Period.SelectCommand}" CommandParameter="{x:Static core:ReportPeriodKind.ThisMonth}"
+                        Classes.selected="{Binding Period.Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:ReportPeriodKind.ThisMonth}}"/>
+                <Button x:Name="LastMonthChip" Classes="periodChip" Content="Last month"
+                        Command="{Binding Period.SelectCommand}" CommandParameter="{x:Static core:ReportPeriodKind.LastMonth}"
+                        Classes.selected="{Binding Period.Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:ReportPeriodKind.LastMonth}}"/>
+                <Button x:Name="Last3MonthsChip" Classes="periodChip" Content="Last 3 months"
+                        Command="{Binding Period.SelectCommand}" CommandParameter="{x:Static core:ReportPeriodKind.Last3Months}"
+                        Classes.selected="{Binding Period.Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:ReportPeriodKind.Last3Months}}"/>
+                <Button x:Name="ThisYearChip" Classes="periodChip" Content="This year"
+                        Command="{Binding Period.SelectCommand}" CommandParameter="{x:Static core:ReportPeriodKind.ThisYear}"
+                        Classes.selected="{Binding Period.Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:ReportPeriodKind.ThisYear}}"/>
+                <Button x:Name="AllTimeChip" Classes="periodChip" Content="All time"
+                        Command="{Binding Period.SelectCommand}" CommandParameter="{x:Static core:ReportPeriodKind.AllTime}"
+                        Classes.selected="{Binding Period.Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:ReportPeriodKind.AllTime}}"/>
+                <Button x:Name="CustomChip" Classes="periodChip" Content="Custom"
+                        Command="{Binding Period.SelectCommand}" CommandParameter="{x:Static core:ReportPeriodKind.Custom}"
+                        Classes.selected="{Binding Period.Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:ReportPeriodKind.Custom}}"/>
+            </WrapPanel>
+            <views:ReportFilterButtons Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Top"/>
+        </Grid>
 
         <!-- The range: an empty date is no limit on that side. -->
         <StackPanel x:Name="CustomRange" Orientation="Horizontal" Spacing="8" IsVisible="{Binding Period.IsCustom}">
