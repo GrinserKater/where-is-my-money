@@ -99,6 +99,30 @@
 
                 </StackPanel>
             </ScrollViewer>
+
+            <TextBlock Text="ACCOUNTS" FontSize="10" FontWeight="Bold"
+                       Foreground="#5A5A6E" LetterSpacing="0.8" Margin="0,10,0,0"/>
+
+            <ScrollViewer MaxHeight="200" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl x:Name="AccountsList" ItemsSource="{Binding Filters.Accounts}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:AccountFilterItem}">
+                            <Grid ColumnDefinitions="Auto,Auto,Auto">
+                                <CheckBox Grid.Column="0" Classes="accountBox" Content="{Binding Name}"
+                                          IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                          Foreground="#F0F0F5"/>
+                                <TextBlock Grid.Column="1" Classes="accountCurrency" Text="{Binding CurrencyCode}"
+                                           Margin="4,0,0,0" VerticalAlignment="Center"
+                                           FontSize="11" FontWeight="Medium" LetterSpacing="0.8" Foreground="#7A7A90"/>
+                                <TextBlock Grid.Column="2" Classes="accountMark" Text="{Binding Mark}"
+                                           IsVisible="{Binding Mark, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                           Margin="10,0,0,0" VerticalAlignment="Center"
+                                           FontSize="11" FontStyle="Italic" Foreground="#7A7A90"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
         </StackPanel>
     </Border>
 
