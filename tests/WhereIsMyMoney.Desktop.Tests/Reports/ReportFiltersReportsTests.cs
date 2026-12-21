@@ -1,3 +1,5 @@
+using WhereIsMyMoney.Persistence.Repositories;
+using WhereIsMyMoney.Core.Agents;
 using System.ComponentModel;
 using WhereIsMyMoney.Core.Models;
 using WhereIsMyMoney.Core.Reports;
@@ -172,6 +174,110 @@ public class ReportFiltersReportsTests
         await first;
 
         Assert.Equal("5.00", Assert.Single(vm.Currencies).TotalDisplay.Replace(',', '.'));
+    }
+
+    // ── the accounts (#88) ──────────────────────────────────────────────────────────────
+
+    private static readonly Guid Main = Guid.CreateVersion7();
+    private static readonly Guid Cash = Guid.CreateVersion7();
+
+    private static ReportFilters FiltersWithAccounts()
+    {
+        var filters = Filters();
+        filters.LoadAccounts([new AccountChoice(Main, "Main", "EUR"), new AccountChoice(Cash, "Cash", "CHF")]);
+        return filters;
+    }
+
+    [Theory]
+    [MemberData(nameof(AllReports))]
+    public async Task EveryReportAsksTheAgentForTheChosenAccounts(Func<IReportAgent, ReportPeriodSelection, ReportFilters, ReportViewModelBase> create)
+    {
+        var agent   = new FakeReportAgent();
+        var filters = FiltersWithAccounts();
+        filters.Accounts.Single(a => a.Id == Cash).IsChecked = true;
+        using var vm = create(agent, Period(), filters);
+
+        await vm.LoadAsync();
+
+        var filter = Assert.Single(agent.Filters);
+        Assert.Equal(new AccountFilter([Cash]), filter.Accounts);
+        Assert.True(filter.Categories.IsEmpty);
+    }
+
+    [Theory]
+    [MemberData(nameof(AllReports))]
+    public async Task WithNoAccountChosen_EveryReportAsksForAllTheAccounts(Func<IReportAgent, ReportPeriodSelection, ReportFilters, ReportViewModelBase> create)
+    {
+        var agent = new FakeReportAgent();
+        using var vm = create(agent, Period(), FiltersWithAccounts());
+
+        await vm.LoadAsync();
+
+        Assert.True(Assert.Single(agent.Filters).Accounts.IsEmpty);
+    }
+
+    [Theory]
+    [MemberData(nameof(AllReports))]
+    public async Task TheDaysOfTheFirstAndTheLastTransaction_AreAskedForTheChosenAccountsToo(Func<IReportAgent, ReportPeriodSelection, ReportFilters, ReportViewModelBase> create)
+    {
+        var agent  = new FakeReportAgent();
+        var period = Period();
+        period.Kind = ReportPeriodKind.AllTime;
+        var filters = FiltersWithAccounts();
+        filters.Accounts.Single(a => a.Id == Main).IsChecked = true;
+        using var vm = create(agent, period, filters);
+
+        await vm.LoadAsync();
+
+        Assert.Equal(new AccountFilter([Main]), Assert.Single(agent.DaysFilters).Accounts);
+    }
+
+    [Theory]
+    [MemberData(nameof(AllReports))]
+    public async Task AChoiceOfAnAccount_LoadsTheOpenReportAgain(Func<IReportAgent, ReportPeriodSelection, ReportFilters, ReportViewModelBase> create)
+    {
+        var agent   = new FakeReportAgent();
+        var filters = FiltersWithAccounts();
+        using var vm = create(agent, Period(), filters);
+        await vm.LoadAsync();
+
+        filters.Accounts.Single(a => a.Id == Main).IsChecked = true;
+        await vm.ReloadTask;
+
+        Assert.Equal(2, agent.Filters.Count);
+        Assert.Equal(new AccountFilter([Main]), agent.Filters[1].Accounts);
+    }
+
+    [Fact]
+    public async Task TheAccountsCategoriesAndPeriod_AreAskedForTogether()
+    {
+        var agent   = new FakeReportAgent();
+        var period  = Period();
+        period.Kind = ReportPeriodKind.LastMonth;
+        var filters = FiltersWithAccounts();
+        filters.Categories.Single(c => c.Id == Food).IsChecked = true;
+        filters.Accounts.Single(a => a.Id == Cash).IsChecked   = true;
+        using var vm = new DrainByPlaceViewModel(agent, period, filters);
+
+        await vm.LoadAsync();
+
+        var filter = Assert.Single(agent.Filters);
+        Assert.Equal(ReportPeriod.LastMonth, filter.Period);
+        Assert.Equal(new CategoryFilter([Food], includeNone: false), filter.Categories);
+        Assert.Equal(new AccountFilter([Cash]), filter.Accounts);
+    }
+
+    [Fact]
+    public void WithOnlyAnAccountChosen_TheEmptyReportSaysNothingMatches()
+    {
+        var filters = FiltersWithAccounts();
+        filters.Accounts.Single(a => a.Id == Main).IsChecked = true;
+
+        using var drain = new DrainByCategoryViewModel(new FakeReportAgent(), Period(), filters);
+        using var gain  = new GainByPayerViewModel(new FakeReportAgent(), Period(), filters);
+
+        Assert.Equal("No expenses match the filters.", drain.EmptyText);
+        Assert.Equal("No income matches the filters.", gain.EmptyText);
     }
 
     // ── what an empty report says ───────────────────────────────────────────────────────
@@ -385,5 +491,116 @@ public class ReportFiltersReportsTests
 
         Assert.Null(vm.ActiveOverlay);
         Assert.Empty(agent.Filters);
+    }
+
+    // ── the accounts of the window (#88) ────────────────────────────────────────────────
+
+    [Fact]
+    public async Task AnOpenedReport_OffersTheAccountsOfTheSidebar_WithTheirMarks()
+    {
+        var (vm, _, db) = await CreateAsync();
+        using var _ = db;
+        var savings = vm.Groups.SelectMany(g => g.Accounts).Single(a => a.Id == db.SecondAccountId);
+        await vm.HideAccountCommand.ExecuteAsync(savings);
+
+        await vm.OpenDrainByCategoryCommand.ExecuteAsync(null);
+
+        var report = Assert.IsType<DrainByCategoryViewModel>(vm.CurrentPage);
+        Assert.Equal(["Main", "Savings"], report.Filters.Accounts.Select(a => a.Name));
+        Assert.Equal(["EUR", "EUR"], report.Filters.Accounts.Select(a => a.CurrencyCode));
+        Assert.Null(report.Filters.Accounts[0].Mark);
+        Assert.Equal("hidden", report.Filters.Accounts[1].Mark);
+    }
+
+    [Fact]
+    public async Task AnArchivedAccount_IsOfferedWithTheMarkArchived()
+    {
+        var (vm, _, db) = await CreateAsync();
+        using var _ = db;
+        var savings = vm.Groups.SelectMany(g => g.Accounts).Single(a => a.Id == db.SecondAccountId);
+        await vm.ArchiveAccountCommand.ExecuteAsync(savings);
+
+        await vm.OpenGainByPayerCommand.ExecuteAsync(null);
+
+        var report = Assert.IsType<GainByPayerViewModel>(vm.CurrentPage);
+        Assert.Equal("archived", report.Filters.Accounts.Single(a => a.Id == db.SecondAccountId).Mark);
+        Assert.Equal("Main", report.Filters.Accounts[0].Name);   // the sidebar puts the archived ones last
+    }
+
+    [Fact]
+    public async Task TheChosenAccounts_StayWhenAnotherReportIsOpened()
+    {
+        var (vm, agent, db) = await CreateAsync();
+        using var _ = db;
+        await vm.OpenDrainByCategoryCommand.ExecuteAsync(null);
+        var first = Assert.IsType<DrainByCategoryViewModel>(vm.CurrentPage);
+        first.Filters.Accounts.Single(a => a.Id == db.AccountId).IsChecked = true;
+        await first.ReloadTask;
+        agent.Filters.Clear();
+
+        await vm.OpenGainByCategoryCommand.ExecuteAsync(null);
+
+        var second = Assert.IsType<GainByCategoryViewModel>(vm.CurrentPage);
+        Assert.Same(first.Filters, second.Filters);
+        Assert.Equal(new AccountFilter([db.AccountId]), Assert.Single(agent.Filters).Accounts);
+    }
+
+    [Fact]
+    public async Task AnAccountThatIsDeleted_LeavesTheFilter_AndTheOpenReportLoadsAgain()
+    {
+        var (vm, agent, db) = await CreateAsync();
+        using var _ = db;
+        await vm.OpenDrainByPlaceCommand.ExecuteAsync(null);
+        var report = Assert.IsType<DrainByPlaceViewModel>(vm.CurrentPage);
+        report.Filters.Accounts.Single(a => a.Id == db.AccountId).IsChecked       = true;
+        report.Filters.Accounts.Single(a => a.Id == db.SecondAccountId).IsChecked = true;
+        await report.ReloadTask;
+        agent.Filters.Clear();
+
+        var accounts = new AccountAgent(new AccountRepository(db.Context));
+        var account  = (await accounts.FetchAccountByIdAsync(db.AccountId)).Value!;
+        Assert.True((await accounts.DeleteAccountAsync(account)).IsSuccess);
+        await vm.LoadAsync();
+        await report.ReloadTask;
+
+        Assert.Equal(["Savings"], report.Filters.Accounts.Select(a => a.Name));
+        Assert.Equal(new AccountFilter([db.SecondAccountId]), report.Filters.ChosenAccounts);
+        Assert.Equal(new AccountFilter([db.SecondAccountId]), agent.Filters.Last().Accounts);
+    }
+
+    [Fact]
+    public async Task EveryAccount_IsOfferedWithItsOwnCurrency()
+    {
+        var (vm, _, db) = await CreateAsync();
+        using var _ = db;
+        db.Context.AddRange(
+            new WhereIsMyMoney.Persistence.Entities.CurrencyEntity { Code = "CHF", Name = "Franc", Symbol = "CHF" },
+            new WhereIsMyMoney.Persistence.Entities.AccountEntity { Id = Guid.CreateVersion7(), Name = "Cash", CurrencyCode = "CHF", InitialBalance = 0m, SortOrder = 2 });
+        db.Context.SaveChanges();
+        db.Context.ChangeTracker.Clear();
+        await vm.LoadAsync();
+
+        await vm.OpenDrainByCategoryCommand.ExecuteAsync(null);
+
+        var report = Assert.IsType<DrainByCategoryViewModel>(vm.CurrentPage);
+        Assert.Equal("CHF", report.Filters.Accounts.Single(a => a.Name == "Cash").CurrencyCode);
+        Assert.Equal("EUR", report.Filters.Accounts.Single(a => a.Name == "Main").CurrencyCode);
+    }
+
+    [Fact]
+    public async Task ARenamedAccount_ShowsItsNewNameInTheFilters()
+    {
+        var (vm, _, db) = await CreateAsync();
+        using var _ = db;
+        await vm.OpenDrainByCategoryCommand.ExecuteAsync(null);
+        var report = Assert.IsType<DrainByCategoryViewModel>(vm.CurrentPage);
+
+        var accounts = new AccountAgent(new AccountRepository(db.Context));
+        var account  = (await accounts.FetchAccountByIdAsync(db.AccountId)).Value!;
+        Assert.True((await accounts.UpdateAccountAsync(account with { Name = "Current" })).IsSuccess);
+        await vm.LoadAsync();
+
+        Assert.Contains("Current", report.Filters.Accounts.Select(a => a.Name));
+        Assert.DoesNotContain("Main", report.Filters.Accounts.Select(a => a.Name));
     }
 }

@@ -54,7 +54,7 @@ public sealed partial class CategoryFilterItem : ObservableObject
     [RelayCommand]
     private void SelectWithSubcategories() => _owner.ToggleWithSubcategories(this);
 
-    partial void OnIsCheckedChanged(bool value) => _owner.ItemChanged(this);
+    partial void OnIsCheckedChanged(bool value) => _owner.ItemChanged();
 
     internal void RefreshState() => OnPropertyChanged(nameof(IsWithSubcategories));
 }

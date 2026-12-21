@@ -411,6 +411,186 @@ public class ReportFiltersViewTests
         return Task.CompletedTask;
     });
 
+    // ── the accounts (#88) ──────────────────────────────────────────────────────────────
+
+    private static readonly Guid Main    = Guid.CreateVersion7();
+    private static readonly Guid Cash    = Guid.CreateVersion7();
+    private static readonly Guid Savings = Guid.CreateVersion7();
+    private static readonly Guid OldAcc  = Guid.CreateVersion7();
+
+    private static Shown ShowWithAccounts(int extra = 0)
+    {
+        var filters = Filters();
+        var accounts = new List<AccountChoice>
+        {
+            new(Main,    "Main",    "EUR"),
+            new(Cash,    "Cash",    "CHF"),
+            new(Savings, "Savings", "EUR", IsHidden: true),
+            new(OldAcc,  "Old",     "EUR", IsArchived: true),
+        };
+        for (var i = 0; i < extra; i++)
+            accounts.Add(new AccountChoice(Guid.CreateVersion7(), $"Extra {i}", "USD"));
+        filters.LoadAccounts(accounts);
+        filters.IsPanelOpen = true;
+        var s = Show(filters);
+        Dispatcher.UIThread.RunJobs();
+        return s;
+    }
+
+    private static List<CheckBox> AccountBoxes(Shown s) =>
+        s.Root.GetVisualDescendants().OfType<CheckBox>().Where(b => b.Classes.Contains("accountBox")).ToList();
+
+    private static CheckBox AccountBox(Shown s, string name) => AccountBoxes(s).Single(b => (b.Content as string) == name);
+
+    private static Grid RowOf(Control box) => box.FindAncestorOfType<Grid>()!;
+
+    [Fact]
+    public Task ThePanelHasASectionForTheAccounts_UnderTheCategories() => UiTest.Run(() =>
+    {
+        var s      = ShowWithAccounts();
+        var panel  = s.Find<Border>("FilterPanel");
+        var titles = panel.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Text is "CATEGORIES" or "ACCOUNTS").ToList();
+
+        Assert.Equal(["CATEGORIES", "ACCOUNTS"], titles.Select(t => t.Text!).ToArray());
+        Assert.True(BoundsIn(titles[1], s.Root).Top > BoundsIn(s.Box("Old"), s.Root).Bottom, "under the list of the categories");
+        Assert.True(BoundsIn(titles[1], s.Root).Bottom <= BoundsIn(AccountBoxes(s).First(), s.Root).Top, "above the first account");
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheAccountsAreListedInTheGivenOrder_EachWithACheckbox() => UiTest.Run(() =>
+    {
+        var s = ShowWithAccounts();
+
+        Assert.Equal(["Main", "Cash", "Savings", "Old"], AccountBoxes(s).Select(b => (string)b.Content!).ToArray());
+        Assert.All(AccountBoxes(s), b => Assert.True(b.IsEffectivelyVisible));
+        Assert.All(AccountBoxes(s), b => Assert.False(b.IsChecked));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task EveryAccountShowsItsCurrencyCode() => UiTest.Run(() =>
+    {
+        var s = ShowWithAccounts();
+
+        string CodeOf(string name) => RowOf(AccountBox(s, name)).GetVisualDescendants().OfType<TextBlock>()
+            .Single(t => t.Classes.Contains("accountCurrency")).Text!;
+
+        Assert.Equal("EUR", CodeOf("Main"));
+        Assert.Equal("CHF", CodeOf("Cash"));
+        Assert.Equal("EUR", CodeOf("Savings"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task AHiddenAndAnArchivedAccountHaveTheirMarks_TheOthersDoNot() => UiTest.Run(() =>
+    {
+        var s = ShowWithAccounts();
+
+        string[] MarksOf(string name) => RowOf(AccountBox(s, name)).GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => t.Classes.Contains("accountMark") && t.IsEffectivelyVisible).Select(t => t.Text!).ToArray();
+
+        Assert.Empty(MarksOf("Main"));
+        Assert.Empty(MarksOf("Cash"));
+        Assert.Equal(["hidden"], MarksOf("Savings"));
+        Assert.Equal(["archived"], MarksOf("Old"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ACheckbox_ChoosesTheAccount_AndTheBadgeAndClearShowIt() => UiTest.Run(() =>
+    {
+        var s = ShowWithAccounts();
+
+        AccountBox(s, "Cash").IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(new AccountFilter([Cash]), s.Filters.ChosenAccounts);
+        Assert.Equal("1", s.Find<Border>("FilterBadge").GetVisualDescendants().OfType<TextBlock>().Single().Text);
+        Assert.True(s.Visible("ClearFiltersButton"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task SeveralAccounts_AreChosenTogether_HiddenAndArchivedOnesToo() => UiTest.Run(() =>
+    {
+        var s = ShowWithAccounts();
+
+        AccountBox(s, "Main").IsChecked    = true;
+        AccountBox(s, "Savings").IsChecked = true;
+        AccountBox(s, "Old").IsChecked     = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(new AccountFilter([Main, Savings, OldAcc]), s.Filters.ChosenAccounts);
+        Assert.Equal("3", s.Find<Border>("FilterBadge").GetVisualDescendants().OfType<TextBlock>().Single().Text);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Clear_UnchecksTheAccountsToo() => UiTest.Run(() =>
+    {
+        var s = ShowWithAccounts();
+        AccountBox(s, "Main").IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+
+        s.Click(s.Find<Button>("ClearFiltersButton"));
+
+        Assert.All(AccountBoxes(s), b => Assert.False(b.IsChecked));
+        Assert.True(s.Filters.ChosenAccounts.IsEmpty);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheCheckboxes_FollowTheAccountsThatAreChosenElsewhere() => UiTest.Run(() =>
+    {
+        var s = ShowWithAccounts();
+
+        s.Filters.Accounts.Single(a => a.Id == Cash).IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(AccountBox(s, "Cash").IsChecked);
+        Assert.False(AccountBox(s, "Main").IsChecked);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheSearchOfTheCategories_LeavesTheAccountsAlone() => UiTest.Run(() =>
+    {
+        var s = ShowWithAccounts();
+
+        Type(s, "zzz");
+
+        Assert.Equal(4, AccountBoxes(s).Count(b => b.IsEffectivelyVisible));
+        Assert.True(s.Visible("NoCategoriesText"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheAccountsAreHiddenWithThePanel() => UiTest.Run(() =>
+    {
+        var s = ShowWithAccounts();
+        Assert.Equal(4, AccountBoxes(s).Count(b => b.IsEffectivelyVisible));
+
+        s.Filters.IsPanelOpen = false;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.All(AccountBoxes(s), b => Assert.False(b.IsEffectivelyVisible));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task AVeryLongListOfAccounts_ScrollsInsteadOfGrowing() => UiTest.Run(() =>
+    {
+        var s = ShowWithAccounts(extra: 40);
+
+        var list = s.Find<ItemsControl>("AccountsList");
+        var scroll = list.FindAncestorOfType<ScrollViewer>()!;
+
+        Assert.True(scroll.Bounds.Height <= 200 + 0.5, $"the list of the accounts should scroll: {scroll.Bounds.Height}");
+        Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
+        return Task.CompletedTask;
+    });
+
     // ── choosing ────────────────────────────────────────────────────────────────────────
 
     [Fact]
@@ -570,6 +750,34 @@ public class ReportFiltersViewTests
 
         Assert.Equal(2, agent.Filters.Count);
         Assert.Equal(new CategoryFilter([Food], includeNone: false), agent.Filters[1].Categories);
+    });
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public Task AnAccountChosenInThePanel_LoadsTheOpenReportAgain(int which) => UiTest.Run(async () =>
+    {
+        var agent   = new FakeReportAgent { Spending = [ReportsViewModelTests.Eur()] };
+        var filters = Filters();
+        filters.LoadAccounts([new AccountChoice(Main, "Main", "EUR"), new AccountChoice(Cash, "Cash", "CHF")]);
+        filters.IsPanelOpen = true;
+        var (view, vm) = Create(which, agent, filters);
+        view.DataContext = vm;
+        var window = new Window { Content = view, Width = 1000, Height = 800 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        await vm.LoadAsync();
+        Dispatcher.UIThread.RunJobs();
+        var box = view.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Classes.Contains("accountBox") && (b.Content as string) == "Cash");
+
+        box.IsChecked = true;
+        await vm.ReloadTask;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(2, agent.Filters.Count);
+        Assert.Equal(new AccountFilter([Cash]), agent.Filters[1].Accounts);
     });
 
     [Fact]
