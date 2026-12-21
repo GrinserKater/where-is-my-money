@@ -87,7 +87,7 @@ public abstract partial class ReportViewModelBase : ViewModelBase, IDisposable
         : $"{ReportPeriodSelection.FormatDay(days.First)} – {ReportPeriodSelection.FormatDay(days.Last)}";
 
     /// <summary>What the report asks the agent for.</summary>
-    protected ReportFilter Filter => new(Period.Period, Filters.ChosenCategories);
+    protected ReportFilter Filter => new(Period.Period, Filters.ChosenCategories, Filters.ChosenAccounts);
 
     /// <summary>The last reload that a change started (to wait for it).</summary>
     public Task ReloadTask { get; protected set; } = Task.CompletedTask;

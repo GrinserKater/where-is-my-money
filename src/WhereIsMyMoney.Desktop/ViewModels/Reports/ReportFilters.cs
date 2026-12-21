@@ -7,15 +7,16 @@ using WhereIsMyMoney.Core.Reports;
 namespace WhereIsMyMoney.Desktop.ViewModels.Reports;
 
 /// <summary>
-/// The filters of the reports: one choice for all of them, so that it stays when another report is opened. At the moment the categories;
-/// the next filters (accounts, tags) join here. Nothing chosen means no filter.
+/// The filters of the reports: one choice for all of them, so that it stays when another report is opened. At the moment the categories
+/// and the accounts; the next filter (tags) joins here. Nothing chosen means no filter.
 /// </summary>
 public sealed partial class ReportFilters : ObservableObject
 {
     private readonly Dictionary<Guid, List<Guid>> _descendants = [];
     private readonly Dictionary<Guid, Guid[]>      _ancestors   = [];
 
-    private CategoryFilter _chosen = CategoryFilter.None;
+    private CategoryFilter _chosen         = CategoryFilter.None;
+    private AccountFilter  _chosenAccounts = AccountFilter.None;
     private int            _quiet;
 
     public ReportFilters()
@@ -35,8 +36,14 @@ public sealed partial class ReportFilters : ObservableObject
     /// <summary>What the reports are told about the categories.</summary>
     public CategoryFilter ChosenCategories => _chosen;
 
-    /// <summary>How many entries are chosen.</summary>
-    public int ActiveCount => Categories.Count(c => c.IsChecked) + (NoCategory.IsChecked ? 1 : 0);
+    /// <summary>The accounts that can be chosen, in the order of the sidebar.</summary>
+    public ObservableCollection<AccountFilterItem> Accounts { get; } = [];
+
+    /// <summary>What the reports are told about the accounts.</summary>
+    public AccountFilter ChosenAccounts => _chosenAccounts;
+
+    /// <summary>How many entries are chosen, categories and accounts together.</summary>
+    public int ActiveCount => Categories.Count(c => c.IsChecked) + (NoCategory.IsChecked ? 1 : 0) + Accounts.Count(a => a.IsChecked);
 
     /// <summary>At least one filter is in use.</summary>
     public bool IsActive => ActiveCount > 0;
@@ -95,6 +102,26 @@ public sealed partial class ReportFilters : ObservableObject
         }
     }
 
+    /// <summary>Rebuilds the list of the accounts; what was chosen stays, except for the accounts that are gone.</summary>
+    public void LoadAccounts(IReadOnlyList<AccountChoice> accounts)
+    {
+        var chosen = Accounts.Where(a => a.IsChecked).Select(a => a.Id).ToHashSet();
+
+        _quiet++;
+        try
+        {
+            Accounts.Clear();
+            foreach (var account in accounts)
+                Accounts.Add(new AccountFilterItem(this, account) { IsChecked = chosen.Contains(account.Id) });
+        }
+        finally
+        {
+            _quiet--;
+        }
+
+        Refresh();
+    }
+
     /// <summary>The panel with the filters is open.</summary>
     [ObservableProperty]
     public partial bool IsPanelOpen { get; set; }
@@ -143,6 +170,8 @@ public sealed partial class ReportFilters : ObservableObject
             foreach (var item in Categories)
                 item.IsChecked = false;
             NoCategory.IsChecked = false;
+            foreach (var account in Accounts)
+                account.IsChecked = false;
         }
         finally
         {
@@ -152,7 +181,7 @@ public sealed partial class ReportFilters : ObservableObject
         Refresh();
     }
 
-    internal void ItemChanged(CategoryFilterItem item)
+    internal void ItemChanged()
     {
         if (_quiet == 0)
             Refresh();
@@ -192,11 +221,13 @@ public sealed partial class ReportFilters : ObservableObject
         foreach (var item in Categories)
             item.RefreshState();
 
-        var now = new CategoryFilter(Categories.Where(c => c.IsChecked).Select(c => c.Id), NoCategory.IsChecked);
-        if (now == _chosen)
+        var categories = new CategoryFilter(Categories.Where(c => c.IsChecked).Select(c => c.Id), NoCategory.IsChecked);
+        var accounts   = new AccountFilter(Accounts.Where(a => a.IsChecked).Select(a => a.Id));
+        if (categories == _chosen && accounts == _chosenAccounts)
             return;
 
-        _chosen = now;
+        _chosen         = categories;
+        _chosenAccounts = accounts;
         FiltersChanged?.Invoke(this, EventArgs.Empty);
     }
 }

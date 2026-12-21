@@ -576,6 +576,11 @@ public partial class MainViewModel(
 
         UpdateCurrencyTotals();
 
+        // the filters of the reports offer the accounts of the sidebar; a deleted account leaves the filter
+        _reportFilters.LoadAccounts(AllAccountRows()
+            .Select(r => new AccountChoice(r.Id, r.Name, r.CurrencyCode, r.IsHidden, r.IsArchived))
+            .ToList());
+
         if (SelectedAccount is not null && CurrentPage is TransactionListViewModel)
         {
             var id       = SelectedAccount.Id;
