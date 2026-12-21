@@ -42,8 +42,14 @@ public sealed partial class ReportFilters : ObservableObject
     /// <summary>What the reports are told about the accounts.</summary>
     public AccountFilter ChosenAccounts => _chosenAccounts;
 
+    /// <summary>How many entries are chosen in the list of the categories, "No category" included.</summary>
+    public int ChosenCategoryCount => Categories.Count(c => c.IsChecked) + (NoCategory.IsChecked ? 1 : 0);
+
+    /// <summary>How many entries are chosen in the list of the accounts.</summary>
+    public int ChosenAccountCount => Accounts.Count(a => a.IsChecked);
+
     /// <summary>How many entries are chosen, categories and accounts together.</summary>
-    public int ActiveCount => Categories.Count(c => c.IsChecked) + (NoCategory.IsChecked ? 1 : 0) + Accounts.Count(a => a.IsChecked);
+    public int ActiveCount => ChosenCategoryCount + ChosenAccountCount;
 
     /// <summary>At least one filter is in use.</summary>
     public bool IsActive => ActiveCount > 0;
@@ -56,6 +62,15 @@ public sealed partial class ReportFilters : ObservableObject
     public bool HasNoMatches => !NoCategory.IsShown && !Categories.Any(c => c.IsShown);
 
     partial void OnSearchTextChanged(string value) => ApplySearch();
+
+    /// <summary>The text that the list of the accounts is narrowed to (by the name); empty is no search.</summary>
+    [ObservableProperty]
+    public partial string AccountSearchText { get; set; } = string.Empty;
+
+    /// <summary>The search has left nothing in the list of the accounts.</summary>
+    public bool AccountsHaveNoMatches => !string.IsNullOrWhiteSpace(AccountSearchText) && !Accounts.Any(a => a.IsShown);
+
+    partial void OnAccountSearchTextChanged(string value) => ApplyAccountSearch();
 
     /// <summary>Rebuilds the list of the categories; what was chosen stays, except for the categories that are gone.</summary>
     public void Load(IReadOnlyList<Category> categories)
@@ -120,6 +135,7 @@ public sealed partial class ReportFilters : ObservableObject
         }
 
         Refresh();
+        ApplyAccountSearch();
     }
 
     /// <summary>The panel with the filters is open.</summary>
@@ -129,11 +145,37 @@ public sealed partial class ReportFilters : ObservableObject
     [RelayCommand]
     private void TogglePanel() => IsPanelOpen = !IsPanelOpen;
 
-    /// <summary>A panel that is closed forgets the search: the next time the whole list is there.</summary>
-    partial void OnIsPanelOpenChanged(bool value)
+    /// <summary>The popup of the categories is open.</summary>
+    [ObservableProperty]
+    public partial bool IsCategoriesOpen { get; set; }
+
+    /// <summary>The popup of the accounts is open.</summary>
+    [ObservableProperty]
+    public partial bool IsAccountsOpen { get; set; }
+
+    /// <summary>A popup that is closed forgets its search: the next time the whole list is there.</summary>
+    partial void OnIsCategoriesOpenChanged(bool value)
     {
         if (!value)
             SearchText = string.Empty;
+    }
+
+    partial void OnIsAccountsOpenChanged(bool value)
+    {
+        if (!value)
+            AccountSearchText = string.Empty;
+    }
+
+    /// <summary>A panel that is closed takes its popups with it.</summary>
+    partial void OnIsPanelOpenChanged(bool value)
+    {
+        if (value)
+            return;
+
+        IsCategoriesOpen  = false;
+        IsAccountsOpen    = false;
+        SearchText        = string.Empty;
+        AccountSearchText = string.Empty;
     }
 
     /// <summary>
@@ -158,6 +200,18 @@ public sealed partial class ReportFilters : ObservableObject
         NoCategory.IsShown = all || NoCategory.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase);
 
         OnPropertyChanged(nameof(HasNoMatches));
+    }
+
+    /// <summary>Shows the accounts whose names contain the text. The search changes only what is shown: what is chosen stays chosen.</summary>
+    private void ApplyAccountSearch()
+    {
+        var text = AccountSearchText;
+        var all  = string.IsNullOrWhiteSpace(text);
+
+        foreach (var account in Accounts)
+            account.IsShown = all || account.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase);
+
+        OnPropertyChanged(nameof(AccountsHaveNoMatches));
     }
 
     /// <summary>Empties the filters.</summary>
@@ -215,6 +269,8 @@ public sealed partial class ReportFilters : ObservableObject
     /// <summary>Takes in what is chosen now: tells the view about the count and the reports when what they count has changed.</summary>
     private void Refresh()
     {
+        OnPropertyChanged(nameof(ChosenCategoryCount));
+        OnPropertyChanged(nameof(ChosenAccountCount));
         OnPropertyChanged(nameof(ActiveCount));
         OnPropertyChanged(nameof(IsActive));
         ClearCommand.NotifyCanExecuteChanged();
