@@ -214,15 +214,16 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
     /// in the currency of the account, whatever the account is. Only the transactions of the period count: from
     /// <paramref name="fromTicks"/> (included) to <paramref name="toTicks"/> (not included), both in UTC ticks, an end that is null being no limit.
     /// Only the transactions of the chosen <paramref name="categories"/> count (see <see cref="TransactionCategoryFilter"/>) and of the chosen
-    /// <paramref name="accountIds"/> (hidden and archived accounts too); null or empty is no filter.
+    /// <paramref name="accountIds"/> (hidden and archived accounts too) and with the chosen <paramref name="tags"/> (see
+    /// <see cref="TransactionTagFilter"/>); null or empty is no filter.
     /// </summary>
     public async Task<Result<IReadOnlyList<CategorySum>>> FetchSumsByCategoryAsync(
         string type, long? fromTicks = null, long? toTicks = null, TransactionCategoryFilter? categories = null,
-        IReadOnlyCollection<Guid>? accountIds = null)
+        IReadOnlyCollection<Guid>? accountIds = null, TransactionTagFilter? tags = null)
     {
         try
         {
-            var sums = await InAccounts(InCategories(InPeriod(Set.AsNoTracking().Where(t => t.Type == type), fromTicks, toTicks), categories), accountIds)
+            var sums = await InTags(InAccounts(InCategories(InPeriod(Set.AsNoTracking().Where(t => t.Type == type), fromTicks, toTicks), categories), accountIds), tags)
                 .GroupBy(t => new { t.CategoryId, t.AccountCurrencyCode })
                 .Select(g => new CategorySum(g.Key.CategoryId, g.Key.AccountCurrencyCode, g.Sum(t => t.ConvertedAmount)))
                 .ToListAsync();
@@ -241,15 +242,16 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
     /// in the currency of the account, whatever the account or the counterparty is. Only the transactions of the period count: from
     /// <paramref name="fromTicks"/> (included) to <paramref name="toTicks"/> (not included), both in UTC ticks, an end that is null being no limit.
     /// Only the transactions of the chosen <paramref name="categories"/> count (see <see cref="TransactionCategoryFilter"/>) and of the chosen
-    /// <paramref name="accountIds"/> (hidden and archived accounts too); null or empty is no filter.
+    /// <paramref name="accountIds"/> (hidden and archived accounts too) and with the chosen <paramref name="tags"/> (see
+    /// <see cref="TransactionTagFilter"/>); null or empty is no filter.
     /// </summary>
     public async Task<Result<IReadOnlyList<CounterpartySum>>> FetchSumsByCounterpartyAsync(
         string type, long? fromTicks = null, long? toTicks = null, TransactionCategoryFilter? categories = null,
-        IReadOnlyCollection<Guid>? accountIds = null)
+        IReadOnlyCollection<Guid>? accountIds = null, TransactionTagFilter? tags = null)
     {
         try
         {
-            var sums = await InAccounts(InCategories(InPeriod(Set.AsNoTracking().Where(t => t.Type == type), fromTicks, toTicks), categories), accountIds)
+            var sums = await InTags(InAccounts(InCategories(InPeriod(Set.AsNoTracking().Where(t => t.Type == type), fromTicks, toTicks), categories), accountIds), tags)
                 .GroupBy(t => new { t.CounterpartyId, t.AccountCurrencyCode })
                 .Select(g => new CounterpartySum(g.Key.CounterpartyId, g.Key.AccountCurrencyCode, g.Sum(t => t.ConvertedAmount)))
                 .ToListAsync();
@@ -264,15 +266,15 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
 
     /// <summary>
     /// The moments of the first and the last transaction of one type (such as "Expense" or "Income"), whatever the account is, in UTC ticks;
-    /// null when there is no transaction of that type. Only the transactions of the chosen <paramref name="categories"/> and
-    /// <paramref name="accountIds"/> count.
+    /// null when there is no transaction of that type. Only the transactions of the chosen <paramref name="categories"/>,
+    /// <paramref name="accountIds"/> and <paramref name="tags"/> count.
     /// </summary>
     public async Task<Result<TransactionDateRange?>> FetchDateRangeAsync(
-        string type, TransactionCategoryFilter? categories = null, IReadOnlyCollection<Guid>? accountIds = null)
+        string type, TransactionCategoryFilter? categories = null, IReadOnlyCollection<Guid>? accountIds = null, TransactionTagFilter? tags = null)
     {
         try
         {
-            var range = await InAccounts(InCategories(Set.AsNoTracking().Where(t => t.Type == type), categories), accountIds)
+            var range = await InTags(InAccounts(InCategories(Set.AsNoTracking().Where(t => t.Type == type), categories), accountIds), tags)
                 .GroupBy(_ => 1)
                 .Select(g => new TransactionDateRange(g.Min(t => t.TransactionDateTicks), g.Max(t => t.TransactionDateTicks)))
                 .FirstOrDefaultAsync();
@@ -308,6 +310,21 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
 
         var ids = accountIds.ToList();
         return transactions.Where(t => ids.Contains(t.AccountId));
+    }
+
+    /// <summary>
+    /// Only the transactions that have at least one of the chosen tags, or with <c>MatchAll</c> every one of them; null or nothing chosen lets
+    /// every transaction through. The tags are looked up for each transaction, never joined, so that a transaction counts once.
+    /// </summary>
+    private static IQueryable<TransactionEntity> InTags(IQueryable<TransactionEntity> transactions, TransactionTagFilter? tags)
+    {
+        if (tags is null || tags.IsEmpty)
+            return transactions;
+
+        var ids = tags.Ids.Distinct().ToList();
+        return tags.MatchAll
+            ? transactions.Where(t => t.TransactionTags.Count(x => ids.Contains(x.TagId)) == ids.Count)
+            : transactions.Where(t => t.TransactionTags.Any(x => ids.Contains(x.TagId)));
     }
 
     /// <summary>The transactions dated from <paramref name="fromTicks"/> (included) to <paramref name="toTicks"/> (not included), in UTC ticks; an end that is null is no limit.</summary>
