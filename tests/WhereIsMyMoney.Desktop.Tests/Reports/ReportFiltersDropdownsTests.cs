@@ -385,4 +385,67 @@ public class ReportFiltersDropdownsTests
         Assert.False(filters.IsCategoriesOpen);
         Assert.False(filters.IsAccountsOpen);
     }
+
+    // ── the buttons of the dropdowns ────────────────────────────────────────────────────
+
+    [Fact]
+    public void TheButtonOfTheCategories_OpensThePopup_AndAnotherClickClosesIt()
+    {
+        var filters = Loaded();
+
+        filters.ToggleCategoriesCommand.Execute(null);
+        Assert.True(filters.IsCategoriesOpen);
+        Assert.False(filters.IsAccountsOpen);
+
+        filters.ToggleCategoriesCommand.Execute(null);
+        Assert.False(filters.IsCategoriesOpen);
+    }
+
+    [Fact]
+    public void TheButtonOfTheAccounts_OpensThePopup_AndAnotherClickClosesIt()
+    {
+        var filters = Loaded();
+
+        filters.ToggleAccountsCommand.Execute(null);
+        Assert.True(filters.IsAccountsOpen);
+        Assert.False(filters.IsCategoriesOpen);
+
+        filters.ToggleAccountsCommand.Execute(null);
+        Assert.False(filters.IsAccountsOpen);
+    }
+
+    [Fact]
+    public void ClosingThePopupWithTheButton_ClearsItsSearch()
+    {
+        var filters = Loaded();
+        filters.ToggleAccountsCommand.Execute(null);
+        filters.AccountSearchText = "cash";
+
+        filters.ToggleAccountsCommand.Execute(null);
+
+        Assert.Equal("", filters.AccountSearchText);
+    }
+
+    [Fact]
+    public void TheButtons_KnowWhetherSomethingIsChosenInTheirList()
+    {
+        var filters = Loaded();
+        var told    = Told(filters);
+
+        Assert.False(filters.HasChosenCategories);
+        Assert.False(filters.HasChosenAccounts);
+
+        filters.NoCategory.IsChecked = true;
+        Assert.True(filters.HasChosenCategories);
+        Assert.False(filters.HasChosenAccounts);
+        Assert.Contains(nameof(ReportFilters.HasChosenCategories), told);
+
+        Account(filters, Cash).IsChecked = true;
+        Assert.True(filters.HasChosenAccounts);
+        Assert.Contains(nameof(ReportFilters.HasChosenAccounts), told);
+
+        filters.ClearCommand.Execute(null);
+        Assert.False(filters.HasChosenCategories);
+        Assert.False(filters.HasChosenAccounts);
+    }
 }

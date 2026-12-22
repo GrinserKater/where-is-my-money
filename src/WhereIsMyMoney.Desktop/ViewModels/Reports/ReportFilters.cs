@@ -8,7 +8,7 @@ namespace WhereIsMyMoney.Desktop.ViewModels.Reports;
 
 /// <summary>
 /// The filters of the reports: one choice for all of them, so that it stays when another report is opened. At the moment the categories
-/// and the accounts; the next filter (tags) joins here. Nothing chosen means no filter.
+/// and the accounts, each in its own dropdown; the next filter (tags) joins here. Nothing chosen means no filter.
 /// </summary>
 public sealed partial class ReportFilters : ObservableObject
 {
@@ -47,6 +47,12 @@ public sealed partial class ReportFilters : ObservableObject
 
     /// <summary>How many entries are chosen in the list of the accounts.</summary>
     public int ChosenAccountCount => Accounts.Count(a => a.IsChecked);
+
+    /// <summary>Something is chosen in the list of the categories.</summary>
+    public bool HasChosenCategories => ChosenCategoryCount > 0;
+
+    /// <summary>Something is chosen in the list of the accounts.</summary>
+    public bool HasChosenAccounts => ChosenAccountCount > 0;
 
     /// <summary>How many entries are chosen, categories and accounts together.</summary>
     public int ActiveCount => ChosenCategoryCount + ChosenAccountCount;
@@ -152,6 +158,12 @@ public sealed partial class ReportFilters : ObservableObject
     /// <summary>The popup of the accounts is open.</summary>
     [ObservableProperty]
     public partial bool IsAccountsOpen { get; set; }
+
+    [RelayCommand]
+    private void ToggleCategories() => IsCategoriesOpen = !IsCategoriesOpen;
+
+    [RelayCommand]
+    private void ToggleAccounts() => IsAccountsOpen = !IsAccountsOpen;
 
     /// <summary>A popup that is closed forgets its search: the next time the whole list is there.</summary>
     partial void OnIsCategoriesOpenChanged(bool value)
@@ -271,6 +283,8 @@ public sealed partial class ReportFilters : ObservableObject
     {
         OnPropertyChanged(nameof(ChosenCategoryCount));
         OnPropertyChanged(nameof(ChosenAccountCount));
+        OnPropertyChanged(nameof(HasChosenCategories));
+        OnPropertyChanged(nameof(HasChosenAccounts));
         OnPropertyChanged(nameof(ActiveCount));
         OnPropertyChanged(nameof(IsActive));
         ClearCommand.NotifyCanExecuteChanged();
