@@ -39,6 +39,36 @@
             <Setter Property="Foreground" Value="#7C6AF7"/>
         </Style>
 
+        <!-- The chip that chooses whether a transaction needs any or all of the chosen tags. -->
+        <Style Selector="Button.matchChip">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="#3A3A4E"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#B8B8CC"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.matchChip.selected">
+            <Setter Property="Background" Value="#247C6AF7"/>
+            <Setter Property="BorderBrush" Value="#7C6AF7"/>
+            <Setter Property="Foreground" Value="#7C6AF7"/>
+        </Style>
+        <Style Selector="Button.matchChip:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.matchChip:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#14FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#5A5A6E"/>
+            <Setter Property="Foreground" Value="#F0F0F5"/>
+        </Style>
+        <Style Selector="Button.matchChip.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.matchChip.selected:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2E7C6AF7"/>
+            <Setter Property="BorderBrush" Value="#7C6AF7"/>
+            <Setter Property="Foreground" Value="#7C6AF7"/>
+        </Style>
+
         <!-- The button that opens a dropdown of the filters. -->
         <Style Selector="Button.dropdown">
             <Setter Property="Height" Value="36"/>
@@ -57,7 +87,7 @@
         </Style>
     </UserControl.Styles>
 
-    <!-- The place for the filters: one row of dropdowns, the categories and the accounts now, the tags next. Every dropdown is closed
+    <!-- The place for the filters: one row of dropdowns, the categories, the accounts and the tags. Every dropdown is closed
          until the user opens it, so that the panel never hides the report. -->
     <Border x:Name="FilterPanel" IsVisible="{Binding Filters.IsPanelOpen}"
             Background="#1A1A24" BorderBrush="#252530" BorderThickness="1"
@@ -146,7 +176,7 @@
                 </Popup>
             </Panel>
 
-            <Panel>
+            <Panel Margin="0,0,10,0">
                 <Button x:Name="AccountsDropdownButton" Classes="dropdown"
                         Command="{Binding Filters.ToggleAccountsCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -202,6 +232,80 @@
                                                            FontSize="11" FontWeight="Medium" LetterSpacing="0.8" Foreground="#7A7A90"/>
                                                 <TextBlock Grid.Column="2" Classes="accountMark" Text="{Binding Mark}"
                                                            IsVisible="{Binding Mark, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                           Margin="10,0,0,0" VerticalAlignment="Center"
+                                                           FontSize="11" FontStyle="Italic" Foreground="#7A7A90"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </Panel>
+
+            <Panel>
+                <Button x:Name="TagsDropdownButton" Classes="dropdown"
+                        Command="{Binding Filters.ToggleTagsCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <TextBlock Text="Tags" FontSize="12" FontWeight="Medium"
+                                   Foreground="#F0F0F5" VerticalAlignment="Center"/>
+                        <Border x:Name="TagsBadge" IsVisible="{Binding Filters.HasChosenTags}"
+                                Background="#7C6AF7" CornerRadius="8" MinWidth="16" Height="16" Padding="4,0">
+                            <TextBlock Text="{Binding Filters.ChosenTagCount}"
+                                       FontSize="10" FontWeight="Bold" Foreground="#141417"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <Path Data="M1,1 L5,5 L9,1" Stroke="#7A7A90" StrokeThickness="1.5"
+                              StrokeLineCap="Round" StrokeJoin="Round"
+                              Width="10" Height="6" Stretch="Uniform" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <Popup x:Name="TagsPopup"
+                       PlacementTarget="{Binding #TagsDropdownButton}"
+                       Placement="BottomEdgeAlignedLeft" VerticalOffset="6"
+                       IsLightDismissEnabled="True"
+                       IsOpen="{Binding Filters.IsTagsOpen, Mode=TwoWay}">
+                    <Border Background="#1A1A24" BorderBrush="#30303E" BorderThickness="1"
+                            CornerRadius="10" Padding="12" MinWidth="360" MaxWidth="560">
+                        <StackPanel Spacing="8">
+                            <StackPanel x:Name="TagMatchChips" Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="MatchAnyButton" Classes="matchChip" Content="Any of the tags"
+                                        Classes.selected="{Binding Filters.IsMatchAny}"
+                                        Command="{Binding Filters.MatchAnyTagsCommand}"/>
+                                <Button x:Name="MatchAllButton" Classes="matchChip" Content="All of the tags"
+                                        Classes.selected="{Binding Filters.IsMatchAll}"
+                                        Command="{Binding Filters.MatchAllTagsCommand}"/>
+                            </StackPanel>
+
+                            <TextBox x:Name="TagSearchBox" Text="{Binding Filters.TagSearchText, Mode=TwoWay}"
+                                     Height="36" Padding="4,0"
+                                     Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1"
+                                     CornerRadius="8" Foreground="#F0F0F5"
+                                     VerticalContentAlignment="Center">
+                                <TextBox.InnerLeftContent>
+                                    <Path Data="M5.5,1 A4.5,4.5 0 1 0 5.5,10 A4.5,4.5 0 1 0 5.5,1 M9,9 L13,13"
+                                          Stroke="#5A5A6E" StrokeThickness="1.5" StrokeLineCap="Round"
+                                          Width="14" Height="14" Stretch="Uniform"
+                                          Margin="10,0,4,0" VerticalAlignment="Center"/>
+                                </TextBox.InnerLeftContent>
+                            </TextBox>
+
+                            <TextBlock x:Name="NoTagsText" Text="No tags match."
+                                       IsVisible="{Binding Filters.TagsHaveNoMatches}"
+                                       FontSize="12.5" Foreground="#7A7A90"/>
+
+                            <ScrollViewer MaxHeight="260" HorizontalScrollBarVisibility="Disabled">
+                                <ItemsControl x:Name="TagsList" ItemsSource="{Binding Filters.Tags}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:TagFilterItem}">
+                                            <Grid ColumnDefinitions="Auto,Auto" IsVisible="{Binding IsShown}">
+                                                <CheckBox Grid.Column="0" Classes="tagBox" Content="{Binding Name}"
+                                                          IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                                          Foreground="#F0F0F5"/>
+                                                <TextBlock Grid.Column="1" Classes="tagMark" Text="archived"
+                                                           IsVisible="{Binding IsArchived}"
                                                            Margin="10,0,0,0" VerticalAlignment="Center"
                                                            FontSize="11" FontStyle="Italic" Foreground="#7A7A90"/>
                                             </Grid>

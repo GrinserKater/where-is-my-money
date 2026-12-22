@@ -8,7 +8,7 @@ namespace WhereIsMyMoney.Desktop.ViewModels.Reports;
 
 /// <summary>
 /// The filters of the reports: one choice for all of them, so that it stays when another report is opened. At the moment the categories
-/// and the accounts, each in its own dropdown; the next filter (tags) joins here. Nothing chosen means no filter.
+/// the accounts and the tags, each in its own dropdown. Nothing chosen means no filter.
 /// </summary>
 public sealed partial class ReportFilters : ObservableObject
 {
@@ -17,6 +17,7 @@ public sealed partial class ReportFilters : ObservableObject
 
     private CategoryFilter _chosen         = CategoryFilter.None;
     private AccountFilter  _chosenAccounts = AccountFilter.None;
+    private TagFilter      _chosenTags     = TagFilter.None;
     private int            _quiet;
 
     public ReportFilters()
@@ -42,11 +43,23 @@ public sealed partial class ReportFilters : ObservableObject
     /// <summary>What the reports are told about the accounts.</summary>
     public AccountFilter ChosenAccounts => _chosenAccounts;
 
+    /// <summary>The tags that can be chosen, by name.</summary>
+    public ObservableCollection<TagFilterItem> Tags { get; } = [];
+
+    /// <summary>What the reports are told about the tags: the chosen ones and whether a transaction needs any or all of them.</summary>
+    public TagFilter ChosenTags => _chosenTags;
+
     /// <summary>How many entries are chosen in the list of the categories, "No category" included.</summary>
     public int ChosenCategoryCount => Categories.Count(c => c.IsChecked) + (NoCategory.IsChecked ? 1 : 0);
 
     /// <summary>How many entries are chosen in the list of the accounts.</summary>
     public int ChosenAccountCount => Accounts.Count(a => a.IsChecked);
+
+    /// <summary>How many tags are chosen.</summary>
+    public int ChosenTagCount => Tags.Count(t => t.IsChecked);
+
+    /// <summary>Something is chosen in the list of the tags.</summary>
+    public bool HasChosenTags => ChosenTagCount > 0;
 
     /// <summary>Something is chosen in the list of the categories.</summary>
     public bool HasChosenCategories => ChosenCategoryCount > 0;
@@ -54,8 +67,8 @@ public sealed partial class ReportFilters : ObservableObject
     /// <summary>Something is chosen in the list of the accounts.</summary>
     public bool HasChosenAccounts => ChosenAccountCount > 0;
 
-    /// <summary>How many entries are chosen, categories and accounts together.</summary>
-    public int ActiveCount => ChosenCategoryCount + ChosenAccountCount;
+    /// <summary>How many entries are chosen, categories, accounts and tags together (the match of the tags is not one).</summary>
+    public int ActiveCount => ChosenCategoryCount + ChosenAccountCount + ChosenTagCount;
 
     /// <summary>At least one filter is in use.</summary>
     public bool IsActive => ActiveCount > 0;
@@ -68,6 +81,36 @@ public sealed partial class ReportFilters : ObservableObject
     public bool HasNoMatches => !NoCategory.IsShown && !Categories.Any(c => c.IsShown);
 
     partial void OnSearchTextChanged(string value) => ApplySearch();
+
+    /// <summary>Whether a transaction needs at least one of the chosen tags or every one of them; it counts only when tags are chosen.</summary>
+    [ObservableProperty]
+    public partial TagMatch TagsMatch { get; set; } = TagMatch.Any;
+
+    public bool IsMatchAny => TagsMatch == TagMatch.Any;
+
+    public bool IsMatchAll => TagsMatch == TagMatch.All;
+
+    partial void OnTagsMatchChanged(TagMatch value)
+    {
+        OnPropertyChanged(nameof(IsMatchAny));
+        OnPropertyChanged(nameof(IsMatchAll));
+        ItemChanged();
+    }
+
+    [RelayCommand]
+    private void MatchAnyTags() => TagsMatch = TagMatch.Any;
+
+    [RelayCommand]
+    private void MatchAllTags() => TagsMatch = TagMatch.All;
+
+    /// <summary>The text that the list of the tags is narrowed to (by the name); empty is no search.</summary>
+    [ObservableProperty]
+    public partial string TagSearchText { get; set; } = string.Empty;
+
+    /// <summary>The search has left nothing in the list of the tags.</summary>
+    public bool TagsHaveNoMatches => !string.IsNullOrWhiteSpace(TagSearchText) && !Tags.Any(t => t.IsShown);
+
+    partial void OnTagSearchTextChanged(string value) => ApplyTagSearch();
 
     /// <summary>The text that the list of the accounts is narrowed to (by the name); empty is no search.</summary>
     [ObservableProperty]
@@ -144,6 +187,27 @@ public sealed partial class ReportFilters : ObservableObject
         ApplyAccountSearch();
     }
 
+    /// <summary>Rebuilds the list of the tags; what was chosen stays, except for the tags that are gone.</summary>
+    public void LoadTags(IReadOnlyList<Tag> tags)
+    {
+        var chosen = Tags.Where(t => t.IsChecked).Select(t => t.Id).ToHashSet();
+
+        _quiet++;
+        try
+        {
+            Tags.Clear();
+            foreach (var tag in tags.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase))
+                Tags.Add(new TagFilterItem(this, tag.Id, tag.Name, tag.IsArchived) { IsChecked = chosen.Contains(tag.Id) });
+        }
+        finally
+        {
+            _quiet--;
+        }
+
+        Refresh();
+        ApplyTagSearch();
+    }
+
     /// <summary>The panel with the filters is open.</summary>
     [ObservableProperty]
     public partial bool IsPanelOpen { get; set; }
@@ -158,6 +222,19 @@ public sealed partial class ReportFilters : ObservableObject
     /// <summary>The popup of the accounts is open.</summary>
     [ObservableProperty]
     public partial bool IsAccountsOpen { get; set; }
+
+    /// <summary>The popup of the tags is open.</summary>
+    [ObservableProperty]
+    public partial bool IsTagsOpen { get; set; }
+
+    [RelayCommand]
+    private void ToggleTags() => IsTagsOpen = !IsTagsOpen;
+
+    partial void OnIsTagsOpenChanged(bool value)
+    {
+        if (!value)
+            TagSearchText = string.Empty;
+    }
 
     [RelayCommand]
     private void ToggleCategories() => IsCategoriesOpen = !IsCategoriesOpen;
@@ -186,8 +263,10 @@ public sealed partial class ReportFilters : ObservableObject
 
         IsCategoriesOpen  = false;
         IsAccountsOpen    = false;
+        IsTagsOpen        = false;
         SearchText        = string.Empty;
         AccountSearchText = string.Empty;
+        TagSearchText     = string.Empty;
     }
 
     /// <summary>
@@ -226,7 +305,19 @@ public sealed partial class ReportFilters : ObservableObject
         OnPropertyChanged(nameof(AccountsHaveNoMatches));
     }
 
-    /// <summary>Empties the filters.</summary>
+    /// <summary>Shows the tags whose names contain the text. The search changes only what is shown: what is chosen stays chosen.</summary>
+    private void ApplyTagSearch()
+    {
+        var text = TagSearchText;
+        var all  = string.IsNullOrWhiteSpace(text);
+
+        foreach (var tag in Tags)
+            tag.IsShown = all || tag.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase);
+
+        OnPropertyChanged(nameof(TagsHaveNoMatches));
+    }
+
+    /// <summary>Empties the filters; the tags go back to "any of them".</summary>
     [RelayCommand(CanExecute = nameof(IsActive))]
     private void Clear()
     {
@@ -238,6 +329,9 @@ public sealed partial class ReportFilters : ObservableObject
             NoCategory.IsChecked = false;
             foreach (var account in Accounts)
                 account.IsChecked = false;
+            foreach (var tag in Tags)
+                tag.IsChecked = false;
+            TagsMatch = TagMatch.Any;
         }
         finally
         {
@@ -283,6 +377,8 @@ public sealed partial class ReportFilters : ObservableObject
     {
         OnPropertyChanged(nameof(ChosenCategoryCount));
         OnPropertyChanged(nameof(ChosenAccountCount));
+        OnPropertyChanged(nameof(ChosenTagCount));
+        OnPropertyChanged(nameof(HasChosenTags));
         OnPropertyChanged(nameof(HasChosenCategories));
         OnPropertyChanged(nameof(HasChosenAccounts));
         OnPropertyChanged(nameof(ActiveCount));
@@ -293,11 +389,13 @@ public sealed partial class ReportFilters : ObservableObject
 
         var categories = new CategoryFilter(Categories.Where(c => c.IsChecked).Select(c => c.Id), NoCategory.IsChecked);
         var accounts   = new AccountFilter(Accounts.Where(a => a.IsChecked).Select(a => a.Id));
-        if (categories == _chosen && accounts == _chosenAccounts)
+        var tags       = new TagFilter(Tags.Where(t => t.IsChecked).Select(t => t.Id), TagsMatch);
+        if (categories == _chosen && accounts == _chosenAccounts && tags == _chosenTags)
             return;
 
         _chosen         = categories;
         _chosenAccounts = accounts;
+        _chosenTags     = tags;
         FiltersChanged?.Invoke(this, EventArgs.Empty);
     }
 }

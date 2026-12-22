@@ -205,12 +205,16 @@ public partial class MainViewModel(
         await report.LoadAsync();
     }
 
-    /// <summary>Reads the categories that the filters of the reports offer; when they cannot be read, the filters keep what they have.</summary>
+    /// <summary>Reads the categories and the tags that the filters of the reports offer; what cannot be read, the filters keep as it is.</summary>
     private async Task LoadReportFiltersAsync()
     {
         var categories = await _categoryAgent.FetchAllAsync();
         if (categories.IsSuccess)
             _reportFilters.Load(categories.Value!);
+
+        var tags = await _tagAgent.FetchAllAsync();
+        if (tags.IsSuccess)
+            _reportFilters.LoadTags(tags.Value!);
     }
 
     /// <summary>The "About" item of the application menu.</summary>
@@ -220,7 +224,12 @@ public partial class MainViewModel(
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
     private async Task OpenTags()
     {
-        var vm = new TagManagementViewModel(_tagAgent, () => ActiveOverlay = null);
+        var vm = new TagManagementViewModel(_tagAgent, () =>
+        {
+            ActiveOverlay = null;
+            // the tags may have been added, renamed, archived or deleted: the filters of the reports offer what is there now
+            ReportFiltersTask = LoadReportFiltersAsync();
+        });
         ActiveOverlay = vm;
         await vm.LoadAsync();
     }

@@ -603,4 +603,277 @@ public class ReportFiltersReportsTests
         Assert.Contains("Current", report.Filters.Accounts.Select(a => a.Name));
         Assert.DoesNotContain("Main", report.Filters.Accounts.Select(a => a.Name));
     }
+
+    // ── the tags (#89) ──────────────────────────────────────────────────────────────────
+
+    private static readonly Guid Holiday = Guid.CreateVersion7();
+    private static readonly Guid Work    = Guid.CreateVersion7();
+
+    private static ReportFilters FiltersWithTags()
+    {
+        var filters = Filters();
+        filters.LoadTags([new Tag { Id = Holiday, Name = "holiday" }, new Tag { Id = Work, Name = "work" }]);
+        return filters;
+    }
+
+    [Theory]
+    [MemberData(nameof(AllReports))]
+    public async Task EveryReportAsksTheAgentForTheChosenTags_AndForTheMatch(Func<IReportAgent, ReportPeriodSelection, ReportFilters, ReportViewModelBase> create)
+    {
+        var agent   = new FakeReportAgent();
+        var filters = FiltersWithTags();
+        filters.Tags.Single(t => t.Id == Holiday).IsChecked = true;
+        filters.Tags.Single(t => t.Id == Work).IsChecked    = true;
+        filters.MatchAllTagsCommand.Execute(null);
+        using var vm = create(agent, Period(), filters);
+
+        await vm.LoadAsync();
+
+        var filter = Assert.Single(agent.Filters);
+        Assert.Equal(new TagFilter([Holiday, Work], TagMatch.All), filter.Tags);
+        Assert.True(filter.Categories.IsEmpty);
+        Assert.True(filter.Accounts.IsEmpty);
+    }
+
+    [Theory]
+    [MemberData(nameof(AllReports))]
+    public async Task WithNoTagChosen_EveryReportAsksForAllTheTransactions_WhateverTheMatchIs(Func<IReportAgent, ReportPeriodSelection, ReportFilters, ReportViewModelBase> create)
+    {
+        var agent   = new FakeReportAgent();
+        var filters = FiltersWithTags();
+        filters.MatchAllTagsCommand.Execute(null);
+        using var vm = create(agent, Period(), filters);
+
+        await vm.LoadAsync();
+
+        Assert.True(Assert.Single(agent.Filters).Tags.IsEmpty);
+    }
+
+    [Theory]
+    [MemberData(nameof(AllReports))]
+    public async Task TheDaysOfTheFirstAndTheLastTransaction_AreAskedForTheChosenTagsToo(Func<IReportAgent, ReportPeriodSelection, ReportFilters, ReportViewModelBase> create)
+    {
+        var agent  = new FakeReportAgent();
+        var period = Period();
+        period.Kind = ReportPeriodKind.AllTime;
+        var filters = FiltersWithTags();
+        filters.Tags.Single(t => t.Id == Work).IsChecked = true;
+        using var vm = create(agent, period, filters);
+
+        await vm.LoadAsync();
+
+        Assert.Equal(new TagFilter([Work]), Assert.Single(agent.DaysFilters).Tags);
+    }
+
+    [Theory]
+    [MemberData(nameof(AllReports))]
+    public async Task AChoiceOfATag_LoadsTheOpenReportAgain(Func<IReportAgent, ReportPeriodSelection, ReportFilters, ReportViewModelBase> create)
+    {
+        var agent   = new FakeReportAgent();
+        var filters = FiltersWithTags();
+        using var vm = create(agent, Period(), filters);
+        await vm.LoadAsync();
+
+        filters.Tags.Single(t => t.Id == Holiday).IsChecked = true;
+        await vm.ReloadTask;
+
+        Assert.Equal(2, agent.Filters.Count);
+        Assert.Equal(new TagFilter([Holiday]), agent.Filters[1].Tags);
+    }
+
+    [Theory]
+    [MemberData(nameof(AllReports))]
+    public async Task AChangeOfTheMatch_LoadsTheOpenReportAgain_OnlyWhenTagsAreChosen(Func<IReportAgent, ReportPeriodSelection, ReportFilters, ReportViewModelBase> create)
+    {
+        var agent   = new FakeReportAgent();
+        var filters = FiltersWithTags();
+        using var vm = create(agent, Period(), filters);
+        await vm.LoadAsync();
+
+        filters.MatchAllTagsCommand.Execute(null);   // no tag chosen: nothing to load
+        await vm.ReloadTask;
+        Assert.Single(agent.Filters);
+
+        filters.Tags.Single(t => t.Id == Holiday).IsChecked = true;
+        await vm.ReloadTask;
+        Assert.Equal(2, agent.Filters.Count);
+        Assert.Equal(new TagFilter([Holiday], TagMatch.All), agent.Filters[1].Tags);
+
+        filters.MatchAnyTagsCommand.Execute(null);
+        await vm.ReloadTask;
+        Assert.Equal(3, agent.Filters.Count);
+        Assert.Equal(new TagFilter([Holiday], TagMatch.Any), agent.Filters[2].Tags);
+    }
+
+    [Fact]
+    public async Task TheTagsTheCategoriesTheAccountsAndThePeriod_AreAskedForTogether()
+    {
+        var agent   = new FakeReportAgent();
+        var period  = Period();
+        period.Kind = ReportPeriodKind.LastMonth;
+        var filters = FiltersWithTags();
+        filters.LoadAccounts([new AccountChoice(Main, "Main", "EUR")]);
+        filters.Categories.Single(c => c.Id == Food).IsChecked = true;
+        filters.Accounts.Single(a => a.Id == Main).IsChecked   = true;
+        filters.Tags.Single(t => t.Id == Work).IsChecked       = true;
+        using var vm = new DrainByPlaceViewModel(agent, period, filters);
+
+        await vm.LoadAsync();
+
+        var filter = Assert.Single(agent.Filters);
+        Assert.Equal(new CategoryFilter([Food], includeNone: false), filter.Categories);
+        Assert.Equal(new AccountFilter([Main]), filter.Accounts);
+        Assert.Equal(new TagFilter([Work]), filter.Tags);
+        Assert.Equal(ReportPeriod.LastMonth, filter.Period);
+    }
+
+    [Fact]
+    public void WhenOnlyATagIsChosen_TheEmptyReportSaysThatNothingMatchesTheFilters()
+    {
+        var filters = FiltersWithTags();
+        using var vm = new GainByPayerViewModel(new FakeReportAgent(), Period(), filters);
+        Assert.Equal("No income in this period.", vm.EmptyText);
+
+        filters.Tags.Single(t => t.Id == Work).IsChecked = true;
+
+        Assert.Equal("No income matches the filters.", vm.EmptyText);
+    }
+
+    [Fact]
+    public async Task TheDaysOfAllTime_AreForgottenWhenTheTagsChange()
+    {
+        var agent  = new FakeReportAgent { Days = new DaySpan(new DateOnly(2015, 1, 25), new DateOnly(2029, 12, 31)) };
+        var period = Period();
+        period.Kind = ReportPeriodKind.AllTime;
+        var filters = FiltersWithTags();
+        using var vm = new DrainByCategoryViewModel(agent, period, filters);
+        await vm.LoadAsync();
+        Assert.Contains("–", vm.PeriodText);
+
+        agent.Days = new DaySpan(new DateOnly(2020, 5, 1), new DateOnly(2020, 5, 1));
+        filters.Tags.Single(t => t.Id == Work).IsChecked = true;
+        await vm.ReloadTask;
+
+        Assert.DoesNotContain("–", vm.PeriodText);
+        Assert.Contains("2020", vm.PeriodText);
+    }
+
+    // ── the tags of the window (#89) ────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task AnOpenedReport_OffersTheTagsOfTheDatabase_ByName_WithTheArchivedOnesMarked()
+    {
+        var (vm, _, db) = await CreateAsync();
+        using var _ = db;
+        await db.AddTagAsync("work");
+        await db.AddTagAsync("Holiday");
+        await db.AddTagAsync("gift", isArchived: true);
+
+        await vm.OpenDrainByCategoryCommand.ExecuteAsync(null);
+
+        var report = Assert.IsType<DrainByCategoryViewModel>(vm.CurrentPage);
+        Assert.Equal(["gift", "Holiday", "work"], report.Filters.Tags.Select(t => t.Name));
+        Assert.True(report.Filters.Tags[0].IsArchived);
+        Assert.False(report.Filters.Tags[1].IsArchived);
+    }
+
+    [Fact]
+    public async Task TheChosenTagsAndTheMatch_StayWhenAnotherReportIsOpened()
+    {
+        var (vm, agent, db) = await CreateAsync();
+        using var _ = db;
+        var holiday = await db.AddTagAsync("holiday");
+        await vm.OpenDrainByCategoryCommand.ExecuteAsync(null);
+        var first = Assert.IsType<DrainByCategoryViewModel>(vm.CurrentPage);
+        first.Filters.Tags.Single(t => t.Id == holiday.Id).IsChecked = true;
+        await first.ReloadTask;
+        first.Filters.MatchAllTagsCommand.Execute(null);
+        await first.ReloadTask;
+        agent.Filters.Clear();
+
+        await vm.OpenGainByPayerCommand.ExecuteAsync(null);
+
+        var second = Assert.IsType<GainByPayerViewModel>(vm.CurrentPage);
+        Assert.Same(first.Filters, second.Filters);
+        Assert.Equal(new TagFilter([holiday.Id], TagMatch.All), Assert.Single(agent.Filters).Tags);
+        Assert.Equal("No income matches the filters.", second.EmptyText);
+    }
+
+    [Fact]
+    public async Task ATagThatIsDeleted_LeavesTheFilter_WhenTheTagsWindowCloses_AndTheOpenReportLoadsAgain()
+    {
+        var (vm, agent, db) = await CreateAsync();
+        using var _ = db;
+        var holiday = await db.AddTagAsync("holiday");
+        var work    = await db.AddTagAsync("work");
+        await vm.OpenDrainByCategoryCommand.ExecuteAsync(null);
+        var report = Assert.IsType<DrainByCategoryViewModel>(vm.CurrentPage);
+        report.Filters.Tags.Single(t => t.Id == holiday.Id).IsChecked = true;
+        report.Filters.Tags.Single(t => t.Id == work.Id).IsChecked    = true;
+        await report.ReloadTask;
+        agent.Filters.Clear();
+
+        Assert.True((await db.Tags.DeleteAsync(holiday)).IsSuccess);
+        await vm.OpenTagsCommand.ExecuteAsync(null);
+        Assert.IsType<TagManagementViewModel>(vm.ActiveOverlay);
+        ((TagManagementViewModel)vm.ActiveOverlay!).CloseCommand.Execute(null);
+        await vm.ReportFiltersTask;
+        await report.ReloadTask;
+
+        Assert.Equal(["work"], report.Filters.Tags.Select(t => t.Name));
+        Assert.Equal(new TagFilter([work.Id]), report.Filters.ChosenTags);
+        Assert.Equal(new TagFilter([work.Id]), agent.Filters.Last().Tags);
+    }
+
+    [Fact]
+    public async Task ANewTag_IsOfferedWhenTheTagsWindowCloses()
+    {
+        var (vm, _, db) = await CreateAsync();
+        using var _ = db;
+        await vm.OpenDrainByCategoryCommand.ExecuteAsync(null);
+        var report = Assert.IsType<DrainByCategoryViewModel>(vm.CurrentPage);
+        Assert.Empty(report.Filters.Tags);
+
+        await db.AddTagAsync("travel");
+        await vm.OpenTagsCommand.ExecuteAsync(null);
+        ((TagManagementViewModel)vm.ActiveOverlay!).CloseCommand.Execute(null);
+        await vm.ReportFiltersTask;
+
+        Assert.Equal(["travel"], report.Filters.Tags.Select(t => t.Name));
+    }
+
+    [Fact]
+    public async Task TheTagsWindow_WithNoReportOpen_ClosesAsBefore()
+    {
+        var (vm, agent, db) = await CreateAsync();
+        using var _ = db;
+
+        await vm.OpenTagsCommand.ExecuteAsync(null);
+        ((TagManagementViewModel)vm.ActiveOverlay!).CloseCommand.Execute(null);
+        await vm.ReportFiltersTask;
+
+        Assert.Null(vm.ActiveOverlay);
+        Assert.Empty(agent.Filters);
+    }
+
+    [Fact]
+    public async Task TheCategoriesWindowClosing_StillOffersTheTags_AndTheTagsWindowClosing_StillOffersTheCategories()
+    {
+        var (vm, _, db) = await CreateAsync();
+        using var _ = db;
+        await vm.OpenDrainByCategoryCommand.ExecuteAsync(null);
+        var report = Assert.IsType<DrainByCategoryViewModel>(vm.CurrentPage);
+
+        await db.AddTagAsync("travel");
+        await vm.OpenCategoriesCommand.ExecuteAsync(null);
+        ((CategoryManagementViewModel)vm.ActiveOverlay!).CloseCommand.Execute(null);
+        await vm.ReportFiltersTask;
+        Assert.Equal(["travel"], report.Filters.Tags.Select(t => t.Name));
+
+        await db.AddCategoryAsync("Food");
+        await vm.OpenTagsCommand.ExecuteAsync(null);
+        ((TagManagementViewModel)vm.ActiveOverlay!).CloseCommand.Execute(null);
+        await vm.ReportFiltersTask;
+        Assert.Equal(["Food"], report.Filters.Categories.Select(c => c.Name));
+    }
 }
