@@ -10,7 +10,7 @@ using WhereIsMyMoney.Desktop.Views.Reports;
 
 namespace WhereIsMyMoney.Desktop.Tests.Reports;
 
-/// <summary>The filters as the user sees them in the header of a report (#87, #88, #107): the button, the panel with the dropdowns of the categories and the accounts, Clear.</summary>
+/// <summary>The filters as the user sees them in the header of a report (#87, #88, #107, #89): the button, the panel with the dropdowns of the categories, the accounts and the tags, Clear.</summary>
 public class ReportFiltersViewTests
 {
     private static readonly Guid Cars    = Guid.CreateVersion7();
@@ -100,7 +100,7 @@ public class ReportFiltersViewTests
     });
 
     [Fact]
-    public Task ThePanelIsOneRowOfTwoDropdownButtons_CategoriesAndAccounts() => UiTest.Run(() =>
+    public Task ThePanelIsOneRowOfThreeDropdownButtons_CategoriesAccountsAndTags() => UiTest.Run(() =>
     {
         var s = Show();
         s.Filters.IsPanelOpen = true;
@@ -108,15 +108,21 @@ public class ReportFiltersViewTests
 
         var categories = s.Find<Button>("CategoriesDropdownButton");
         var accounts   = s.Find<Button>("AccountsDropdownButton");
+        var tags       = s.Find<Button>("TagsDropdownButton");
         Assert.Contains("Categories", categories.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
         Assert.Contains("Accounts",   accounts.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+        Assert.Contains("Tags",       tags.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
         Assert.True(categories.IsEffectivelyVisible);
         Assert.True(accounts.IsEffectivelyVisible);
+        Assert.True(tags.IsEffectivelyVisible);
 
         var c = BoundsIn(categories, s.Root);
         var a = BoundsIn(accounts, s.Root);
+        var t = BoundsIn(tags, s.Root);
         Assert.Equal(c.Top, a.Top, 1);                       // one row
+        Assert.Equal(c.Top, t.Top, 1);
         Assert.True(a.Left - c.Right >= 10 - 0.5, "Accounts stands to the right of Categories, with a gap");
+        Assert.True(t.Left - a.Right >= 10 - 0.5, "Tags stands to the right of Accounts, with a gap");
         var panel = s.Find<Border>("FilterPanel").Bounds;
         Assert.True(panel.Height < 80, $"the panel is one low row: {panel.Height}");
         return Task.CompletedTask;
@@ -131,9 +137,11 @@ public class ReportFiltersViewTests
 
         Assert.False(s.Find<Popup>("CategoriesPopup").IsOpen);
         Assert.False(s.Find<Popup>("AccountsPopup").IsOpen);
+        Assert.False(s.Find<Popup>("TagsPopup").IsOpen);
         Assert.Empty(s.Boxes());
         Assert.False(s.Visible("CategorySearchBox"));
         Assert.False(s.Visible("AccountSearchBox"));
+        Assert.False(s.Visible("TagSearchBox"));
         return Task.CompletedTask;
     });
 
@@ -160,16 +168,24 @@ public class ReportFiltersViewTests
         Assert.True(s.Find<Popup>("AccountsPopup").IsOpen);
         Assert.False(s.Find<Popup>("CategoriesPopup").IsOpen);
         Assert.True(s.Visible("AccountSearchBox"));
+
+        s.Click(accounts);
+        s.Click(s.Find<Button>("TagsDropdownButton"));
+        Assert.True(s.Find<Popup>("TagsPopup").IsOpen);
+        Assert.False(s.Find<Popup>("AccountsPopup").IsOpen);
+        Assert.True(s.Visible("TagSearchBox"));
         return Task.CompletedTask;
     });
 
     [Theory]
     [InlineData("Categories")]
     [InlineData("Accounts")]
+    [InlineData("Tags")]
     public Task ThePopup_StandsUnderItsButton_FromItsLeftEdge_WithASmallGap(string which) => UiTest.Run(() =>
     {
         var filters = Filters();
         filters.LoadAccounts([new AccountChoice(Main, "Main", "EUR")]);
+        filters.LoadTags([new Tag { Id = Holiday, Name = "holiday" }]);
         filters.IsPanelOpen = true;
         var s = Show(filters, top: 400);   // room above the buttons too: a popup that is put on top would show
         s.Click(s.Find<Button>($"{which}DropdownButton"));
@@ -191,6 +207,7 @@ public class ReportFiltersViewTests
 
         Assert.True(s.Find<Popup>("CategoriesPopup").IsLightDismissEnabled);
         Assert.True(s.Find<Popup>("AccountsPopup").IsLightDismissEnabled);
+        Assert.True(s.Find<Popup>("TagsPopup").IsLightDismissEnabled);
         return Task.CompletedTask;
     });
 
@@ -241,11 +258,14 @@ public class ReportFiltersViewTests
     {
         var s = ShowWithAccounts();
         Assert.True(s.Find<Popup>("AccountsPopup").IsOpen);
+        s.Filters.IsTagsOpen = true;
+        Dispatcher.UIThread.RunJobs();
 
         s.Click(s.Find<Button>("FilterToggleButton"));
 
         Assert.False(s.Find<Popup>("CategoriesPopup").IsOpen);
         Assert.False(s.Find<Popup>("AccountsPopup").IsOpen);
+        Assert.False(s.Find<Popup>("TagsPopup").IsOpen);
         Assert.Empty(s.Boxes());
         return Task.CompletedTask;
     });
@@ -876,6 +896,326 @@ public class ReportFiltersViewTests
         return Task.CompletedTask;
     });
 
+    // ── the tags (#89) ──────────────────────────────────────────────────────────────────
+
+    private static readonly Guid Holiday = Guid.CreateVersion7();
+    private static readonly Guid Work    = Guid.CreateVersion7();
+    private static readonly Guid Gift    = Guid.CreateVersion7();
+
+    private static Shown ShowWithTags(int extra = 0)
+    {
+        var filters = Filters();
+        var tags = new List<Tag>
+        {
+            new() { Id = Work,    Name = "work" },
+            new() { Id = Holiday, Name = "holiday" },
+            new() { Id = Gift,    Name = "gift", IsArchived = true },
+        };
+        for (var i = 0; i < extra; i++)
+            tags.Add(new Tag { Id = Guid.CreateVersion7(), Name = $"extra {i:00}" });
+        filters.LoadTags(tags);
+        filters.IsPanelOpen = true;
+        filters.IsTagsOpen = true;
+        var s = Show(filters);
+        Dispatcher.UIThread.RunJobs();
+        return s;
+    }
+
+    private static List<CheckBox> TagBoxes(Shown s) =>
+        s.Screen.OfType<CheckBox>().Where(b => b.Classes.Contains("tagBox")).ToList();
+
+    private static CheckBox TagBox(Shown s, string name) => TagBoxes(s).Single(b => (b.Content as string) == name);
+
+    private static string[] VisibleTags(Shown s) =>
+        TagBoxes(s).Where(b => b.IsEffectivelyVisible).Select(b => (string)b.Content!).ToArray();
+
+    private static void TypeTag(Shown s, string text)
+    {
+        s.Find<TextBox>("TagSearchBox").Text = text;
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static string[] ChipTexts(Shown s) =>
+        s.Find<Panel>("TagMatchChips").GetVisualDescendants().OfType<Button>().Select(b => (string)b.Content!).ToArray();
+
+    [Fact]
+    public Task ThePopupOfTheTags_HasTheSearchField_TheChips_AndTheListOfTheTagsInThatOrder() => UiTest.Run(() =>
+    {
+        var s     = ShowWithTags();
+        var chips = BoundsIn(s.Find<Panel>("TagMatchChips"), s.Root);
+        var box   = BoundsIn(s.Find<TextBox>("TagSearchBox"), s.Root);
+        var first = BoundsIn(TagBoxes(s).First(), s.Root);
+        var button = BoundsIn(s.Find<Button>("TagsDropdownButton"), s.Root);
+
+        Assert.True(chips.Top >= button.Bottom, "the chips are in the popup, under the button");
+        Assert.True(chips.Bottom <= box.Top, "the chips are above the search field");
+        Assert.True(box.Bottom <= first.Top, "the search field is above the list");
+        Assert.True(string.IsNullOrEmpty(s.Find<TextBox>("TagSearchBox").PlaceholderText));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheTagsAreListedByName_EachWithACheckbox() => UiTest.Run(() =>
+    {
+        var s = ShowWithTags();
+
+        Assert.Equal(["gift", "holiday", "work"], TagBoxes(s).Select(b => (string)b.Content!).ToArray());
+        Assert.All(TagBoxes(s), b => Assert.True(b.IsEffectivelyVisible));
+        Assert.All(TagBoxes(s), b => Assert.False(b.IsChecked));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task AnArchivedTagHasTheMark_TheOthersDoNot() => UiTest.Run(() =>
+    {
+        var s = ShowWithTags();
+
+        string[] MarksOf(string name) => RowOf(TagBox(s, name)).GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => t.Classes.Contains("tagMark") && t.IsEffectivelyVisible).Select(t => t.Text!).ToArray();
+
+        Assert.Equal(["archived"], MarksOf("gift"));
+        Assert.Empty(MarksOf("holiday"));
+        Assert.Empty(MarksOf("work"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ACheckbox_ChoosesTheTag_AndTheButtonsShowIt() => UiTest.Run(() =>
+    {
+        var s = ShowWithTags();
+
+        TagBox(s, "holiday").IsChecked = true;
+        TagBox(s, "gift").IsChecked    = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(new TagFilter([Holiday, Gift]), s.Filters.ChosenTags);
+        Assert.Equal("2", s.Find<Border>("TagsBadge").GetVisualDescendants().OfType<TextBlock>().Single().Text);
+        Assert.Equal("2", s.Find<Border>("FilterBadge").GetVisualDescendants().OfType<TextBlock>().Single().Text);
+        Assert.True(s.Visible("ClearFiltersButton"));
+        Assert.True(s.Filters.IsTagsOpen, "choosing leaves the popup open");
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheBadgeOfTheTags_IsShownOnlyWhenTagsAreChosen_EvenWhenThePopupIsClosed() => UiTest.Run(() =>
+    {
+        var s = ShowWithTags();
+        Assert.False(s.Visible("TagsBadge"));
+
+        TagBox(s, "work").IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+        s.Filters.IsTagsOpen = false;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(s.Visible("TagsBadge"));
+        Assert.Equal("1", s.Find<Border>("TagsBadge").GetVisualDescendants().OfType<TextBlock>().Single().Text);
+        Assert.False(s.Visible("CategoriesBadge"));
+        Assert.False(s.Visible("AccountsBadge"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Clear_UnchecksTheTags_AndSetsTheChipBackToAny() => UiTest.Run(() =>
+    {
+        var s = ShowWithTags();
+        TagBox(s, "work").IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+        s.Click(s.Find<Button>("MatchAllButton"));
+
+        s.Click(s.Find<Button>("ClearFiltersButton"));
+
+        Assert.All(TagBoxes(s), b => Assert.False(b.IsChecked));
+        Assert.True(s.Filters.ChosenTags.IsEmpty);
+        Assert.Equal(TagMatch.Any, s.Filters.TagsMatch);
+        Assert.Contains("selected", s.Find<Button>("MatchAnyButton").Classes);
+        Assert.DoesNotContain("selected", s.Find<Button>("MatchAllButton").Classes);
+        Assert.False(s.Visible("TagsBadge"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheCheckboxes_FollowTheTagsThatAreChosenElsewhere() => UiTest.Run(() =>
+    {
+        var s = ShowWithTags();
+
+        s.Filters.Tags.Single(t => t.Id == Work).IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(TagBox(s, "work").IsChecked);
+        Assert.False(TagBox(s, "holiday").IsChecked);
+        return Task.CompletedTask;
+    });
+
+    // ── any or all of the tags ──────────────────────────────────────────────────────────
+
+    [Fact]
+    public Task TheChips_AreCalledAnyOfTheTags_AndAllOfTheTags_AndAnyIsChosenAtFirst() => UiTest.Run(() =>
+    {
+        var s = ShowWithTags();
+
+        Assert.Equal(["Any of the tags", "All of the tags"], ChipTexts(s));
+        Assert.Contains("selected", s.Find<Button>("MatchAnyButton").Classes);
+        Assert.DoesNotContain("selected", s.Find<Button>("MatchAllButton").Classes);
+        Assert.True(BoundsIn(s.Find<Button>("MatchAnyButton"), s.Root).Right <= BoundsIn(s.Find<Button>("MatchAllButton"), s.Root).Left,
+            "Any stands before All");
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task AChip_ChoosesTheMatch_AndShowsWhichOneIsChosen() => UiTest.Run(() =>
+    {
+        var s = ShowWithTags();
+
+        s.Click(s.Find<Button>("MatchAllButton"));
+        Assert.Equal(TagMatch.All, s.Filters.TagsMatch);
+        Assert.Contains("selected", s.Find<Button>("MatchAllButton").Classes);
+        Assert.DoesNotContain("selected", s.Find<Button>("MatchAnyButton").Classes);
+
+        s.Click(s.Find<Button>("MatchAnyButton"));
+        Assert.Equal(TagMatch.Any, s.Filters.TagsMatch);
+        Assert.Contains("selected", s.Find<Button>("MatchAnyButton").Classes);
+        Assert.DoesNotContain("selected", s.Find<Button>("MatchAllButton").Classes);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheChips_FollowTheMatchThatIsSetElsewhere() => UiTest.Run(() =>
+    {
+        var s = ShowWithTags();
+
+        s.Filters.TagsMatch = TagMatch.All;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Contains("selected", s.Find<Button>("MatchAllButton").Classes);
+        Assert.DoesNotContain("selected", s.Find<Button>("MatchAnyButton").Classes);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheMatch_IsNotCountedOnTheButtons() => UiTest.Run(() =>
+    {
+        var s = ShowWithTags();
+
+        s.Click(s.Find<Button>("MatchAllButton"));
+
+        Assert.False(s.Visible("TagsBadge"));
+        Assert.False(s.Visible("FilterBadge"));
+        Assert.False(s.Visible("ClearFiltersButton"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheChosenMatch_StaysWhenThePopupIsClosedAndOpenedAgain() => UiTest.Run(() =>
+    {
+        var s = ShowWithTags();
+        s.Click(s.Find<Button>("MatchAllButton"));
+
+        s.Click(s.Find<Button>("TagsDropdownButton"));   // closes
+        s.Click(s.Find<Button>("TagsDropdownButton"));   // opens
+
+        Assert.Contains("selected", s.Find<Button>("MatchAllButton").Classes);
+        return Task.CompletedTask;
+    });
+
+    // ── the search of the tags ──────────────────────────────────────────────────────────
+
+    [Fact]
+    public Task TheTypedText_NarrowsTheListOfTheTags() => UiTest.Run(() =>
+    {
+        var s = ShowWithTags();
+
+        TypeTag(s, "ol");
+
+        Assert.Equal(["holiday"], VisibleTags(s));
+        Assert.False(s.Visible("NoTagsText"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task WhenNoTagMatches_TheListSaysSo_AndOtherwiseDoesNot() => UiTest.Run(() =>
+    {
+        var s = ShowWithTags();
+        Assert.False(s.Visible("NoTagsText"));
+
+        TypeTag(s, "zzz");
+        Assert.True(s.Visible("NoTagsText"));
+        Assert.Equal("No tags match.", s.Find<TextBlock>("NoTagsText").Text);
+        Assert.Empty(VisibleTags(s));
+
+        TypeTag(s, "work");
+        Assert.False(s.Visible("NoTagsText"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ATagThatIsHiddenBySearch_StaysChosen_AndCounted() => UiTest.Run(() =>
+    {
+        var s = ShowWithTags();
+        TagBox(s, "work").IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+
+        TypeTag(s, "holiday");
+
+        Assert.DoesNotContain("work", VisibleTags(s));
+        Assert.Equal("1", s.Find<Border>("TagsBadge").GetVisualDescendants().OfType<TextBlock>().Single().Text);
+        Assert.Equal(new TagFilter([Work]), s.Filters.ChosenTags);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ClosingThePopupOfTheTags_ClearsItsField_AndTheListIsWholeWhenItOpensAgain() => UiTest.Run(() =>
+    {
+        var s = ShowWithTags();
+        TypeTag(s, "work");
+
+        s.Click(s.Find<Button>("TagsDropdownButton"));   // closes
+        s.Click(s.Find<Button>("TagsDropdownButton"));   // opens
+
+        Assert.Equal("", s.Find<TextBox>("TagSearchBox").Text ?? "");
+        Assert.Equal(3, VisibleTags(s).Length);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task APopupOfTheTagsThatIsDismissed_ClosesInTheModel_AndForgetsItsSearch() => UiTest.Run(() =>
+    {
+        var s = ShowWithTags();
+        TypeTag(s, "work");
+
+        s.Find<Popup>("TagsPopup").IsOpen = false;   // what the light dismiss does
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.False(s.Filters.IsTagsOpen);
+        Assert.Equal("", s.Filters.TagSearchText);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheSearchOfTheTags_LeavesTheCategoriesAndTheAccountsAlone() => UiTest.Run(() =>
+    {
+        var s = ShowWithTags();
+        s.Filters.IsCategoriesOpen = true;
+        Dispatcher.UIThread.RunJobs();
+
+        TypeTag(s, "zzz");
+
+        Assert.Equal(["No category", "Cars", "Fuel", "Food", "Old"], VisibleNames(s));
+        Assert.False(s.Visible("NoCategoriesText"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task AVeryLongListOfTags_ScrollsInsteadOfGrowing() => UiTest.Run(() =>
+    {
+        var s = ShowWithTags(extra: 40);
+
+        var scroll = s.Find<ItemsControl>("TagsList").FindAncestorOfType<ScrollViewer>()!;
+
+        Assert.True(scroll.Bounds.Height <= 260 + 0.5, $"the list of the tags should scroll: {scroll.Bounds.Height}");
+        Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
+        return Task.CompletedTask;
+    });
+
     // ── choosing ────────────────────────────────────────────────────────────────────────
 
     [Fact]
@@ -1071,6 +1411,39 @@ public class ReportFiltersViewTests
 
         Assert.Equal(2, agent.Filters.Count);
         Assert.Equal(new AccountFilter([Cash]), agent.Filters[1].Accounts);
+    });
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public Task ATagChosenInThePanel_LoadsTheOpenReportAgain(int which) => UiTest.Run(async () =>
+    {
+        var agent   = new FakeReportAgent { Spending = [ReportsViewModelTests.Eur()] };
+        var filters = Filters();
+        filters.LoadTags([new Tag { Id = Holiday, Name = "holiday" }, new Tag { Id = Work, Name = "work" }]);
+        filters.IsPanelOpen = true;
+        filters.IsTagsOpen = true;
+        var (view, vm) = Create(which, agent, filters);
+        view.DataContext = vm;
+        var window = new Window { Content = view, Width = 1000, Height = 800 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        await vm.LoadAsync();
+        Dispatcher.UIThread.RunJobs();
+        var box = window.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Classes.Contains("tagBox") && (b.Content as string) == "work");
+
+        box.IsChecked = true;
+        await vm.ReloadTask;
+        var all = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "MatchAllButton");
+        all.Command!.Execute(all.CommandParameter);
+        await vm.ReloadTask;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(3, agent.Filters.Count);
+        Assert.Equal(new TagFilter([Work]), agent.Filters[1].Tags);
+        Assert.Equal(new TagFilter([Work], TagMatch.All), agent.Filters[2].Tags);
     });
 
     [Fact]
