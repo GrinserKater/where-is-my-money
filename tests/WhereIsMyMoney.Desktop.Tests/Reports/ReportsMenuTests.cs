@@ -27,7 +27,7 @@ public class ReportsMenuTests
     // ── The menu ────────────────────────────────────────────────────────────────────────
 
     [Fact]
-    public Task TheApplicationMenu_HasReportsDrainAndGain_AfterAccountAndEdit() => UiTest.Run(async () =>
+    public Task TheApplicationMenu_HasReportsDrainGainAndDrainVsGain_AfterAccountAndEdit() => UiTest.Run(async () =>
     {
         var (vm, db) = await CreateAsync();
         using var _ = db;
@@ -39,8 +39,10 @@ public class ReportsMenuTests
 
         Assert.Equal(["Account", "Edit", "Reports"], menu.Select(i => i.Header ?? "").ToArray());
         var groups = menu.Single(i => i.Header == "Reports").Menu!.Items.OfType<NativeMenuItem>().ToList();
-        Assert.Equal(["Drain", "Gain"], groups.Select(i => i.Header ?? "").ToArray());
-        Assert.All(groups, g => Assert.Null(g.Command));  // a submenu opens nothing itself
+        Assert.Equal(["Drain", "Gain", "Drain vs Gain"], groups.Select(i => i.Header ?? "").ToArray());
+        Assert.All(groups.Take(2), g => Assert.Null(g.Command));  // a submenu opens nothing itself
+        Assert.Same(vm.OpenDrainVsGainCommand, groups[2].Command);
+        Assert.Null(groups[2].Menu);                              // an item of its own, not a submenu
         var drain = groups[0].Menu!.Items.OfType<NativeMenuItem>().ToList();
         Assert.Equal(["By category", "By place"], drain.Select(i => i.Header ?? "").ToArray());
         Assert.Same(vm.OpenDrainByCategoryCommand, drain[0].Command);

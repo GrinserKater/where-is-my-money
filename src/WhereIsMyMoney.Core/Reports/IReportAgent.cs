@@ -35,6 +35,19 @@ public interface IReportAgent
     Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync(ReportFilter filter);
 
     /// <summary>
+    /// The money spent (expenses) and the money received (income) in the period: one entry per currency of the accounts, the currency
+    /// with the largest total of both first; a currency with neither is left out. The totals are those of the reports by category.
+    /// </summary>
+    Task<Result<IReadOnlyList<BalanceFacet>>> FetchDrainVsGainAsync(ReportFilter filter);
+
+    /// <summary>
+    /// The days of the first and the last transaction, expenses and income together (in the local time zone), among those that the
+    /// <paramref name="filter"/> lets through whatever its period is: what the report "Drain vs Gain" with no period says about itself;
+    /// null when there is none.
+    /// </summary>
+    Task<Result<DaySpan?>> FetchDrainVsGainDaysAsync(ReportFilter filter);
+
+    /// <summary>
     /// The days of the first and the last transaction of one type (in the local time zone) among those that the categories of the
     /// <paramref name="filter"/> let through, whatever its period is: what a report with no period says about itself; null when there is none.
     /// </summary>

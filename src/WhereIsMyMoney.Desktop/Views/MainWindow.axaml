@@ -68,6 +68,8 @@
                                 </NativeMenu>
                             </NativeMenuItem.Menu>
                         </NativeMenuItem>
+                        <NativeMenuItem Header="Drain vs Gain"
+                                        Command="{Binding OpenDrainVsGainCommand}"/>
                     </NativeMenu>
                 </NativeMenuItem.Menu>
             </NativeMenuItem>

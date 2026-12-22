@@ -89,6 +89,47 @@ public class ReportAgent(
     private static IReadOnlyCollection<Guid>? AccountsOf(ReportFilter filter) =>
         filter.Accounts.IsEmpty ? null : filter.Accounts.Ids;
 
+    public async Task<Result<IReadOnlyList<BalanceFacet>>> FetchDrainVsGainAsync(ReportFilter filter)
+    {
+        var drain = await FetchDrainByCategoryAsync(filter, groupSubcategories: false);
+        if (!drain.IsSuccess)
+            return Result<IReadOnlyList<BalanceFacet>>.Failure(drain.Error!);
+
+        var gain = await FetchGainByCategoryAsync(filter, groupSubcategories: false);
+        if (!gain.IsSuccess)
+            return Result<IReadOnlyList<BalanceFacet>>.Failure(gain.Error!);
+
+        var spent    = drain.Value!.ToDictionary(c => c.CurrencyCode, c => c.Total);
+        var received = gain.Value!.ToDictionary(c => c.CurrencyCode, c => c.Total);
+
+        return Result<IReadOnlyList<BalanceFacet>>.Success(spent.Keys.Union(received.Keys)
+            .Select(code => new BalanceFacet
+            {
+                CurrencyCode = code,
+                Spent        = spent.GetValueOrDefault(code),
+                Received     = received.GetValueOrDefault(code),
+            })
+            .OrderByDescending(b => b.Spent + b.Received)
+            .ThenBy(b => b.CurrencyCode, StringComparer.Ordinal)
+            .ToList());
+    }
+
+    public async Task<Result<DaySpan?>> FetchDrainVsGainDaysAsync(ReportFilter filter)
+    {
+        var expenses = await FetchTransactionDaysAsync(TransactionType.Expense, filter);
+        if (!expenses.IsSuccess)
+            return Result<DaySpan?>.Failure(expenses.Error!);
+
+        var income = await FetchTransactionDaysAsync(TransactionType.Income, filter);
+        if (!income.IsSuccess)
+            return Result<DaySpan?>.Failure(income.Error!);
+
+        var spans = new[] { expenses.Value, income.Value }.OfType<DaySpan>().ToList();
+        return Result<DaySpan?>.Success(spans.Count == 0
+            ? null
+            : new DaySpan(spans.Min(s => s.First), spans.Max(s => s.Last)));
+    }
+
     /// <summary>The tags of the filter as the repository takes them; nothing chosen is no filter.</summary>
     private static TransactionTagFilter? TagsOf(ReportFilter filter) =>
         filter.Tags.IsEmpty ? null : new TransactionTagFilter(filter.Tags.Ids, filter.Tags.Match == TagMatch.All);

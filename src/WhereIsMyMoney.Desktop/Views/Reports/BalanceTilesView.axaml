@@ -1,0 +1,100 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels.Reports"
+             xmlns:views="using:WhereIsMyMoney.Desktop.Views.Reports"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
+             x:Class="WhereIsMyMoney.Desktop.Views.Reports.BalanceTilesView"
+             x:DataType="vm:DrainVsGainViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="ProgressBar.spentBar">
+            <Setter Property="Foreground" Value="#E8808F"/>
+        </Style>
+        <Style Selector="ProgressBar.receivedBar">
+            <Setter Property="Foreground" Value="#6FCF97"/>
+        </Style>
+        <Style Selector="TextBlock.differenceAmount">
+            <Setter Property="Foreground" Value="#F0F0F5"/>
+        </Style>
+        <Style Selector="TextBlock.differenceAmount.positive">
+            <Setter Property="Foreground" Value="#6FCF97"/>
+        </Style>
+        <Style Selector="TextBlock.differenceAmount.negative">
+            <Setter Property="Foreground" Value="#E8808F"/>
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="TilesPanel" Margin="28,20,28,28" Spacing="16">
+
+            <TextBlock x:Name="ReportErrorText" Text="{Binding Error}"
+                       IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       FontSize="13" Foreground="#EF5350"/>
+
+            <TextBlock x:Name="EmptyReportText" Text="{Binding EmptyText}"
+                       IsVisible="{Binding IsEmpty}"
+                       FontSize="14" Foreground="#5A5A6E"/>
+
+            <ItemsControl x:Name="BalancesList" ItemsSource="{Binding Balances}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel ItemSpacing="16" LineSpacing="16"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:BalanceTileViewModel}">
+                        <Border Classes="currencyTile" Background="#1C1C28" CornerRadius="12"
+                                BorderBrush="#252530" BorderThickness="1" Padding="16,14,16,16"
+                                Width="{Binding TileWidth, RelativeSource={RelativeSource AncestorType=views:BalanceTilesView}}"
+                                VerticalAlignment="Top">
+                            <StackPanel Spacing="12">
+                                <TextBlock Classes="currencyCode" Text="{Binding CurrencyCode}"
+                                           FontSize="12" FontWeight="Medium" Foreground="#7A7A90" LetterSpacing="0.8"/>
+
+                                <StackPanel Spacing="4">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="balanceLabel" Text="Drain"
+                                                   FontSize="13" Foreground="#F0F0F5" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Classes="spentAmount" Text="{Binding SpentDisplay}"
+                                                   FontSize="13" FontWeight="SemiBold" Foreground="#F0F0F5"
+                                                   VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <ProgressBar Classes="spentBar" Minimum="0" Maximum="1" Value="{Binding SpentShare}"
+                                                 Height="6" CornerRadius="3" Background="#30303E"/>
+                                </StackPanel>
+
+                                <StackPanel Spacing="4">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="balanceLabel" Text="Gain"
+                                                   FontSize="13" Foreground="#F0F0F5" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Classes="receivedAmount" Text="{Binding ReceivedDisplay}"
+                                                   FontSize="13" FontWeight="SemiBold" Foreground="#F0F0F5"
+                                                   VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <ProgressBar Classes="receivedBar" Minimum="0" Maximum="1" Value="{Binding ReceivedShare}"
+                                                 Height="6" CornerRadius="3" Background="#30303E"/>
+                                </StackPanel>
+
+                                <Border BorderBrush="#252530" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="balanceLabel" Text="Difference"
+                                                   FontSize="13" Foreground="#7A7A90" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Classes="differenceAmount" Text="{Binding DifferenceDisplay}"
+                                                   Classes.positive="{Binding IsDifferencePositive}"
+                                                   Classes.negative="{Binding IsDifferenceNegative}"
+                                                   FontSize="18" FontWeight="Medium" LetterSpacing="-0.3"
+                                                   VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>
