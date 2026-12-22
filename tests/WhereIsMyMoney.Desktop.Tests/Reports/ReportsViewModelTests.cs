@@ -46,6 +46,36 @@ internal sealed class FakeReportAgent : IReportAgent
             : Result<DaySpan?>.Success(Days));
     }
 
+    /// <summary>The cards that the agent says "Drain vs Gain" shows.</summary>
+    public IReadOnlyList<BalanceFacet> Balances { get; set; } = [];
+
+    /// <summary>The filter of every call of "Drain vs Gain".</summary>
+    public List<ReportFilter> BalanceFilters { get; } = [];
+
+    /// <summary>The filter of every call for the days of "Drain vs Gain".</summary>
+    public List<ReportFilter> BalanceDaysFilters { get; } = [];
+
+    /// <summary>The days that the agent says the first and the last transaction of "Drain vs Gain" fall on.</summary>
+    public DaySpan? BalanceDays { get; set; }
+
+    public bool FailBalances { get; set; }
+
+    public Task<Result<IReadOnlyList<BalanceFacet>>> FetchDrainVsGainAsync(ReportFilter filter)
+    {
+        BalanceFilters.Add(filter);
+        return Task.FromResult(FailBalances
+            ? Result<IReadOnlyList<BalanceFacet>>.Failure(new InvalidOperationException("no"))
+            : Result<IReadOnlyList<BalanceFacet>>.Success(Balances));
+    }
+
+    public Task<Result<DaySpan?>> FetchDrainVsGainDaysAsync(ReportFilter filter)
+    {
+        BalanceDaysFilters.Add(filter);
+        return Task.FromResult(FailDays
+            ? Result<DaySpan?>.Failure(new InvalidOperationException("no"))
+            : Result<DaySpan?>.Success(BalanceDays));
+    }
+
     public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(ReportFilter filter, bool groupSubcategories)
     {
         Filters.Add(filter);
@@ -319,6 +349,8 @@ public class ReportsViewModelTests
             Task.FromResult(FakeReportAgent.Answer(groupSubcategories ? grouped : plain));
 
         public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCategoryAsync(ReportFilter filter, bool groupSubcategories) => throw new NotSupportedException();
+        public Task<Result<IReadOnlyList<BalanceFacet>>> FetchDrainVsGainAsync(ReportFilter filter) => throw new NotSupportedException();
+        public Task<Result<DaySpan?>> FetchDrainVsGainDaysAsync(ReportFilter filter) => throw new NotSupportedException();
 
         public Task<Result<IReadOnlyList<CurrencyFacet>>> FetchDrainByCounterpartyAsync(ReportFilter filter) => throw new NotSupportedException();
 

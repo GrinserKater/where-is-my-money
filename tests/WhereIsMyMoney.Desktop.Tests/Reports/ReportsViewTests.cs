@@ -181,5 +181,11 @@ public class ReportsViewTests
             throw new NotSupportedException();
 
         public Task<WhereIsMyMoney.Shared.Results.Result<DaySpan?>> FetchTransactionDaysAsync(WhereIsMyMoney.Core.Models.TransactionType type, ReportFilter filter) => throw new NotSupportedException();
+
+
+        public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<BalanceFacet>>> FetchDrainVsGainAsync(ReportFilter filter) => throw new NotSupportedException();
+
+
+        public Task<WhereIsMyMoney.Shared.Results.Result<DaySpan?>> FetchDrainVsGainDaysAsync(ReportFilter filter) => throw new NotSupportedException();
     }
 }
