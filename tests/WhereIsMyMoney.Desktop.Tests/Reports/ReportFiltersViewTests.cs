@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using WhereIsMyMoney.Core.Models;
@@ -9,7 +10,7 @@ using WhereIsMyMoney.Desktop.Views.Reports;
 
 namespace WhereIsMyMoney.Desktop.Tests.Reports;
 
-/// <summary>The filters as the user sees them in the header of a report (#87): the button, the panel with the categories, Clear.</summary>
+/// <summary>The filters as the user sees them in the header of a report (#87, #88, #107): the button, the panel with the dropdowns of the categories and the accounts, Clear.</summary>
 public class ReportFiltersViewTests
 {
     private static readonly Guid Cars    = Guid.CreateVersion7();
@@ -19,18 +20,21 @@ public class ReportFiltersViewTests
 
     private sealed record Shown(Control Root, ReportFilters Filters, FakeReportAgent Agent, ReportViewModelBase Vm)
     {
-        public T Find<T>(string name) where T : Control => Root.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
+        /// <summary>Everything on the screen: the page and, when they are open, the popups above it.</summary>
+        public IEnumerable<Visual> Screen => TopLevel.GetTopLevel(Root) is { } top ? top.GetVisualDescendants() : Root.GetVisualDescendants();
+
+        public T Find<T>(string name) where T : Control => Screen.OfType<T>().Single(c => c.Name == name);
 
         public bool Visible(string name) =>
-            Root.GetVisualDescendants().OfType<Control>().Where(c => c.Name == name).Any(c => c.IsEffectivelyVisible);
+            Screen.OfType<Control>().Where(c => c.Name == name).Any(c => c.IsEffectivelyVisible);
 
         /// <summary>The checkboxes of the list, in the order of the list, the entry "No category" first.</summary>
-        public List<CheckBox> Boxes() => Root.GetVisualDescendants().OfType<CheckBox>().Where(b => b.Classes.Contains("categoryBox")).ToList();
+        public List<CheckBox> Boxes() => Screen.OfType<CheckBox>().Where(b => b.Classes.Contains("categoryBox")).ToList();
 
         public CheckBox Box(string name) => Boxes().Single(b => (b.Content as string) == name);
 
         public List<Button> WithSubcategoriesButtons() =>
-            Root.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("withSubcategories") && b.IsEffectivelyVisible).ToList();
+            Screen.OfType<Button>().Where(b => b.Classes.Contains("withSubcategories") && b.IsEffectivelyVisible).ToList();
 
         public void Click(Button button)
         {
@@ -54,13 +58,13 @@ public class ReportFiltersViewTests
     }
 
     /// <summary>The header of a report as far as the period and the filters go: the choice of the period with the buttons, the panel under it.</summary>
-    private static Shown Show(ReportFilters? filters = null, double width = 900)
+    private static Shown Show(ReportFilters? filters = null, double width = 900, double top = 0)
     {
         filters ??= Filters();
         var agent  = new FakeReportAgent();
         var vm     = new DrainByCategoryViewModel(agent, null, filters);
-        var view   = new StackPanel { Spacing = 18, DataContext = vm, Children = { new ReportPeriodView(), new ReportFiltersView() } };
-        var window = new Window { Content = view, Width = width, Height = 700 };
+        var view   = new StackPanel { Spacing = 18, DataContext = vm, Margin = new Thickness(0, top, 0, 0), Children = { new ReportPeriodView(), new ReportFiltersView() } };
+        var window = new Window { Content = view, Width = width, Height = 700 + top };
         window.Show();
         Dispatcher.UIThread.RunJobs();
         return new Shown(view, filters, agent, vm);
@@ -96,13 +100,214 @@ public class ReportFiltersViewTests
     });
 
     [Fact]
-    public Task ThePanelHasASectionForTheCategories() => UiTest.Run(() =>
+    public Task ThePanelIsOneRowOfTwoDropdownButtons_CategoriesAndAccounts() => UiTest.Run(() =>
     {
         var s = Show();
         s.Filters.IsPanelOpen = true;
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Contains("CATEGORIES", s.Find<Border>("FilterPanel").GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+        var categories = s.Find<Button>("CategoriesDropdownButton");
+        var accounts   = s.Find<Button>("AccountsDropdownButton");
+        Assert.Contains("Categories", categories.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+        Assert.Contains("Accounts",   accounts.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+        Assert.True(categories.IsEffectivelyVisible);
+        Assert.True(accounts.IsEffectivelyVisible);
+
+        var c = BoundsIn(categories, s.Root);
+        var a = BoundsIn(accounts, s.Root);
+        Assert.Equal(c.Top, a.Top, 1);                       // one row
+        Assert.True(a.Left - c.Right >= 10 - 0.5, "Accounts stands to the right of Categories, with a gap");
+        var panel = s.Find<Border>("FilterPanel").Bounds;
+        Assert.True(panel.Height < 80, $"the panel is one low row: {panel.Height}");
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheDropdowns_AreClosedByDefault_AndNoListIsOnTheScreen() => UiTest.Run(() =>
+    {
+        var s = Show();
+        s.Filters.IsPanelOpen = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.False(s.Find<Popup>("CategoriesPopup").IsOpen);
+        Assert.False(s.Find<Popup>("AccountsPopup").IsOpen);
+        Assert.Empty(s.Boxes());
+        Assert.False(s.Visible("CategorySearchBox"));
+        Assert.False(s.Visible("AccountSearchBox"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheButtonOfADropdown_OpensItsPopup_AndAnotherClickClosesIt() => UiTest.Run(() =>
+    {
+        var s = Show();
+        s.Filters.IsPanelOpen = true;
+        Dispatcher.UIThread.RunJobs();
+        var categories = s.Find<Button>("CategoriesDropdownButton");
+        var accounts   = s.Find<Button>("AccountsDropdownButton");
+
+        s.Click(categories);
+        Assert.True(s.Find<Popup>("CategoriesPopup").IsOpen);
+        Assert.False(s.Find<Popup>("AccountsPopup").IsOpen);
+        Assert.True(s.Visible("CategorySearchBox"));
+        Assert.NotEmpty(s.Boxes());
+
+        s.Click(categories);
+        Assert.False(s.Find<Popup>("CategoriesPopup").IsOpen);
+        Assert.Empty(s.Boxes());
+
+        s.Click(accounts);
+        Assert.True(s.Find<Popup>("AccountsPopup").IsOpen);
+        Assert.False(s.Find<Popup>("CategoriesPopup").IsOpen);
+        Assert.True(s.Visible("AccountSearchBox"));
+        return Task.CompletedTask;
+    });
+
+    [Theory]
+    [InlineData("Categories")]
+    [InlineData("Accounts")]
+    public Task ThePopup_StandsUnderItsButton_FromItsLeftEdge_WithASmallGap(string which) => UiTest.Run(() =>
+    {
+        var filters = Filters();
+        filters.LoadAccounts([new AccountChoice(Main, "Main", "EUR")]);
+        filters.IsPanelOpen = true;
+        var s = Show(filters, top: 400);   // room above the buttons too: a popup that is put on top would show
+        s.Click(s.Find<Button>($"{which}DropdownButton"));
+
+        var popup  = s.Find<Popup>($"{which}Popup");
+        var button = BoundsIn(s.Find<Button>($"{which}DropdownButton"), s.Root);
+        var shown  = BoundsIn((Control)popup.Child!, s.Root);
+
+        Assert.True(popup.IsOpen);
+        Assert.Equal(button.Left, shown.Left, 1);
+        Assert.Equal(button.Bottom + 6, shown.Top, 1);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task APopup_IsClosedByAClickOutsideIt() => UiTest.Run(() =>
+    {
+        var s = Show();
+
+        Assert.True(s.Find<Popup>("CategoriesPopup").IsLightDismissEnabled);
+        Assert.True(s.Find<Popup>("AccountsPopup").IsLightDismissEnabled);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task APopupThatIsDismissed_ClosesInTheModel_AndForgetsItsSearch() => UiTest.Run(() =>
+    {
+        var s = ShowOpen();
+        Type(s, "fuel");
+
+        s.Find<Popup>("CategoriesPopup").IsOpen = false;   // what the light dismiss does
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.False(s.Filters.IsCategoriesOpen);
+        Assert.Equal("", s.Filters.SearchText);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task APopupOfTheAccountsThatIsDismissed_ClosesInTheModel_AndForgetsItsSearch() => UiTest.Run(() =>
+    {
+        var s = ShowWithAccounts();
+        TypeAccount(s, "cash");
+
+        s.Find<Popup>("AccountsPopup").IsOpen = false;   // what the light dismiss does
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.False(s.Filters.IsAccountsOpen);
+        Assert.Equal("", s.Filters.AccountSearchText);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ChoosingInAPopup_LeavesItOpen() => UiTest.Run(() =>
+    {
+        var s = ShowOpen();
+
+        s.Box("Food").IsChecked = true;
+        s.Box("Old").IsChecked  = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(s.Filters.IsCategoriesOpen);
+        Assert.True(s.Find<Popup>("CategoriesPopup").IsOpen);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ClosingThePanel_ClosesThePopupsToo() => UiTest.Run(() =>
+    {
+        var s = ShowWithAccounts();
+        Assert.True(s.Find<Popup>("AccountsPopup").IsOpen);
+
+        s.Click(s.Find<Button>("FilterToggleButton"));
+
+        Assert.False(s.Find<Popup>("CategoriesPopup").IsOpen);
+        Assert.False(s.Find<Popup>("AccountsPopup").IsOpen);
+        Assert.Empty(s.Boxes());
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task AVeryLongListOfCategories_ScrollsInsteadOfGrowing() => UiTest.Run(() =>
+    {
+        var filters = new ReportFilters();
+        filters.Load(Enumerable.Range(0, 60).Select(i => new Category { Id = Guid.CreateVersion7(), Name = $"Category {i:00}" }).ToList());
+        filters.IsPanelOpen = true;
+        filters.IsCategoriesOpen = true;
+        var s = Show(filters);
+        Dispatcher.UIThread.RunJobs();
+
+        var scroll = s.Find<ItemsControl>("CategoriesList").FindAncestorOfType<ScrollViewer>()!;
+
+        Assert.True(scroll.Bounds.Height <= 300 + 0.5, $"the list of the categories should scroll: {scroll.Bounds.Height}");
+        Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
+        return Task.CompletedTask;
+    });
+
+    // ── the numbers on the dropdown buttons ─────────────────────────────────────────────
+
+    [Fact]
+    public Task TheButtons_ShowHowManyAreChosenInTheirList_AndNothingWhenNone() => UiTest.Run(() =>
+    {
+        var s = ShowWithAccounts();
+        Assert.False(s.Visible("CategoriesBadge"));
+        Assert.False(s.Visible("AccountsBadge"));
+
+        Item(s.Filters, Food).IsChecked = true;
+        s.Filters.NoCategory.IsChecked  = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(s.Visible("CategoriesBadge"));
+        Assert.Equal("2", s.Find<Border>("CategoriesBadge").GetVisualDescendants().OfType<TextBlock>().Single().Text);
+        Assert.False(s.Visible("AccountsBadge"));
+
+        AccountBox(s, "Cash").IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(s.Visible("AccountsBadge"));
+        Assert.Equal("1", s.Find<Border>("AccountsBadge").GetVisualDescendants().OfType<TextBlock>().Single().Text);
+        Assert.Equal("2", s.Find<Border>("CategoriesBadge").GetVisualDescendants().OfType<TextBlock>().Single().Text);
+        Assert.Equal("3", s.Find<Border>("FilterBadge").GetVisualDescendants().OfType<TextBlock>().Single().Text);
+
+        s.Click(s.Find<Button>("ClearFiltersButton"));
+        Assert.False(s.Visible("CategoriesBadge"));
+        Assert.False(s.Visible("AccountsBadge"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheNumbersStayOnTheButtons_EvenWhenThePopupsAreClosed() => UiTest.Run(() =>
+    {
+        var s = Show();
+        s.Filters.IsPanelOpen = true;
+        Item(s.Filters, Food).IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.False(s.Find<Popup>("CategoriesPopup").IsOpen);
+        Assert.Equal("1", s.Find<Border>("CategoriesBadge").GetVisualDescendants().OfType<TextBlock>().Single().Text);
         return Task.CompletedTask;
     });
 
@@ -235,6 +440,7 @@ public class ReportFiltersViewTests
     {
         var s = Show();
         s.Filters.IsPanelOpen = true;
+        s.Filters.IsCategoriesOpen = true;
         Dispatcher.UIThread.RunJobs();
 
         Assert.Equal(["No category", "Cars", "Fuel", "Food", "Old"], s.Boxes().Select(b => (string)b.Content!).ToArray());
@@ -246,6 +452,7 @@ public class ReportFiltersViewTests
     {
         var s = Show();
         s.Filters.IsPanelOpen = true;
+        s.Filters.IsCategoriesOpen = true;
         Dispatcher.UIThread.RunJobs();
 
         var cars = s.Box("Cars").TranslatePoint(default, s.Root)!.Value.X;
@@ -262,9 +469,10 @@ public class ReportFiltersViewTests
     {
         var s = Show();
         s.Filters.IsPanelOpen = true;
+        s.Filters.IsCategoriesOpen = true;
         Dispatcher.UIThread.RunJobs();
 
-        var marks = s.Root.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("archivedMark") && t.IsEffectivelyVisible).ToList();
+        var marks = s.Screen.OfType<TextBlock>().Where(t => t.Classes.Contains("archivedMark") && t.IsEffectivelyVisible).ToList();
 
         var mark = Assert.Single(marks);
         Assert.Equal("archived", mark.Text);
@@ -283,6 +491,7 @@ public class ReportFiltersViewTests
     {
         var s = Show();
         s.Filters.IsPanelOpen = true;
+        s.Filters.IsCategoriesOpen = true;
         Dispatcher.UIThread.RunJobs();
         return s;
     }
@@ -294,7 +503,7 @@ public class ReportFiltersViewTests
     }
 
     [Fact]
-    public Task ThePanelHasASearchFieldAboveTheList_WithoutAHintText() => UiTest.Run(() =>
+    public Task ThePopupHasASearchFieldAboveTheList_WithoutAHintText() => UiTest.Run(() =>
     {
         var s   = ShowOpen();
         var box = s.Find<TextBox>("CategorySearchBox");
@@ -303,13 +512,12 @@ public class ReportFiltersViewTests
         Assert.True(string.IsNullOrEmpty(box.PlaceholderText));
         Assert.True(string.IsNullOrEmpty(box.Text));
         Assert.True(BoundsIn(box, s.Root).Bottom <= BoundsIn(s.Boxes().First(), s.Root).Top, "above the first entry");
-        Assert.True(BoundsIn(box, s.Root).Top >= BoundsIn(s.Find<Border>("FilterPanel").GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "CATEGORIES"), s.Root).Bottom,
-            "under the title of the section");
+        Assert.True(BoundsIn(box, s.Root).Top >= BoundsIn(s.Find<Button>("CategoriesDropdownButton"), s.Root).Bottom, "under the button of the dropdown");
         return Task.CompletedTask;
     });
 
     [Fact]
-    public Task TheSearchField_IsHiddenWithThePanel() => UiTest.Run(() =>
+    public Task TheSearchField_IsOnlyThereWhenThePopupIsOpen() => UiTest.Run(() =>
     {
         var s = Show();
 
@@ -398,13 +606,14 @@ public class ReportFiltersViewTests
     });
 
     [Fact]
-    public Task ClosingThePanel_ClearsTheField_AndTheListIsWholeWhenItOpensAgain() => UiTest.Run(() =>
+    public Task ClosingThePanel_ClearsTheField_AndTheListIsWholeWhenThePopupOpensAgain() => UiTest.Run(() =>
     {
         var s = ShowOpen();
         Type(s, "fuel");
 
         s.Click(s.Find<Button>("FilterToggleButton"));   // closes
         s.Click(s.Find<Button>("FilterToggleButton"));   // opens
+        s.Click(s.Find<Button>("CategoriesDropdownButton"));
 
         Assert.Equal("", s.Find<TextBox>("CategorySearchBox").Text ?? "");
         Assert.Equal(["No category", "Cars", "Fuel", "Food", "Old"], VisibleNames(s));
@@ -432,28 +641,29 @@ public class ReportFiltersViewTests
             accounts.Add(new AccountChoice(Guid.CreateVersion7(), $"Extra {i}", "USD"));
         filters.LoadAccounts(accounts);
         filters.IsPanelOpen = true;
+        filters.IsCategoriesOpen = true;
+        filters.IsAccountsOpen = true;
         var s = Show(filters);
         Dispatcher.UIThread.RunJobs();
         return s;
     }
 
     private static List<CheckBox> AccountBoxes(Shown s) =>
-        s.Root.GetVisualDescendants().OfType<CheckBox>().Where(b => b.Classes.Contains("accountBox")).ToList();
+        s.Screen.OfType<CheckBox>().Where(b => b.Classes.Contains("accountBox")).ToList();
 
     private static CheckBox AccountBox(Shown s, string name) => AccountBoxes(s).Single(b => (b.Content as string) == name);
 
     private static Grid RowOf(Control box) => box.FindAncestorOfType<Grid>()!;
 
     [Fact]
-    public Task ThePanelHasASectionForTheAccounts_UnderTheCategories() => UiTest.Run(() =>
+    public Task ThePopupOfTheAccounts_StandsUnderItsButton_WithTheSearchFieldAboveTheList() => UiTest.Run(() =>
     {
-        var s      = ShowWithAccounts();
-        var panel  = s.Find<Border>("FilterPanel");
-        var titles = panel.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Text is "CATEGORIES" or "ACCOUNTS").ToList();
+        var s   = ShowWithAccounts();
+        var box = s.Find<TextBox>("AccountSearchBox");
 
-        Assert.Equal(["CATEGORIES", "ACCOUNTS"], titles.Select(t => t.Text!).ToArray());
-        Assert.True(BoundsIn(titles[1], s.Root).Top > BoundsIn(s.Box("Old"), s.Root).Bottom, "under the list of the categories");
-        Assert.True(BoundsIn(titles[1], s.Root).Bottom <= BoundsIn(AccountBoxes(s).First(), s.Root).Top, "above the first account");
+        Assert.True(BoundsIn(box, s.Root).Top >= BoundsIn(s.Find<Button>("AccountsDropdownButton"), s.Root).Bottom, "under the button of the dropdown");
+        Assert.True(BoundsIn(box, s.Root).Bottom <= BoundsIn(AccountBoxes(s).First(), s.Root).Top, "above the first account");
+        Assert.True(string.IsNullOrEmpty(box.PlaceholderText));
         return Task.CompletedTask;
     });
 
@@ -566,7 +776,7 @@ public class ReportFiltersViewTests
     });
 
     [Fact]
-    public Task TheAccountsAreHiddenWithThePanel() => UiTest.Run(() =>
+    public Task TheAccountsAreGoneWithThePanel() => UiTest.Run(() =>
     {
         var s = ShowWithAccounts();
         Assert.Equal(4, AccountBoxes(s).Count(b => b.IsEffectivelyVisible));
@@ -574,7 +784,7 @@ public class ReportFiltersViewTests
         s.Filters.IsPanelOpen = false;
         Dispatcher.UIThread.RunJobs();
 
-        Assert.All(AccountBoxes(s), b => Assert.False(b.IsEffectivelyVisible));
+        Assert.Empty(AccountBoxes(s));
         return Task.CompletedTask;
     });
 
@@ -586,8 +796,83 @@ public class ReportFiltersViewTests
         var list = s.Find<ItemsControl>("AccountsList");
         var scroll = list.FindAncestorOfType<ScrollViewer>()!;
 
-        Assert.True(scroll.Bounds.Height <= 200 + 0.5, $"the list of the accounts should scroll: {scroll.Bounds.Height}");
+        Assert.True(scroll.Bounds.Height <= 260 + 0.5, $"the list of the accounts should scroll: {scroll.Bounds.Height}");
         Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
+        return Task.CompletedTask;
+    });
+
+    private static void TypeAccount(Shown s, string text)
+    {
+        s.Find<TextBox>("AccountSearchBox").Text = text;
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    [Fact]
+    public Task TheTypedText_NarrowsTheListOfTheAccounts() => UiTest.Run(() =>
+    {
+        var s = ShowWithAccounts();
+
+        TypeAccount(s, "sav");
+
+        Assert.Equal(["Savings"], AccountBoxes(s).Where(b => b.IsEffectivelyVisible).Select(b => (string)b.Content!).ToArray());
+        Assert.False(s.Visible("NoAccountsText"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task WhenNoAccountMatches_TheListSaysSo_AndOtherwiseDoesNot() => UiTest.Run(() =>
+    {
+        var s = ShowWithAccounts();
+        Assert.False(s.Visible("NoAccountsText"));
+
+        TypeAccount(s, "zzz");
+        Assert.True(s.Visible("NoAccountsText"));
+        Assert.Equal("No accounts match.", s.Find<TextBlock>("NoAccountsText").Text);
+        Assert.DoesNotContain(AccountBoxes(s), b => b.IsEffectivelyVisible);
+
+        TypeAccount(s, "main");
+        Assert.False(s.Visible("NoAccountsText"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task AnAccountThatIsHiddenBySearch_StaysChosen_AndCounted() => UiTest.Run(() =>
+    {
+        var s = ShowWithAccounts();
+        AccountBox(s, "Savings").IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+
+        TypeAccount(s, "cash");
+
+        Assert.DoesNotContain("Savings", AccountBoxes(s).Where(b => b.IsEffectivelyVisible).Select(b => (string)b.Content!));
+        Assert.Equal("1", s.Find<Border>("AccountsBadge").GetVisualDescendants().OfType<TextBlock>().Single().Text);
+        Assert.Equal(new AccountFilter([Savings]), s.Filters.ChosenAccounts);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ClosingThePopupOfTheAccounts_ClearsItsField_AndTheListIsWholeWhenItOpensAgain() => UiTest.Run(() =>
+    {
+        var s = ShowWithAccounts();
+        TypeAccount(s, "cash");
+
+        s.Click(s.Find<Button>("AccountsDropdownButton"));   // closes
+        s.Click(s.Find<Button>("AccountsDropdownButton"));   // opens
+
+        Assert.Equal("", s.Find<TextBox>("AccountSearchBox").Text ?? "");
+        Assert.Equal(4, AccountBoxes(s).Count(b => b.IsEffectivelyVisible));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheSearchOfTheAccounts_LeavesTheCategoriesAlone() => UiTest.Run(() =>
+    {
+        var s = ShowWithAccounts();
+
+        TypeAccount(s, "zzz");
+
+        Assert.Equal(["No category", "Cars", "Fuel", "Food", "Old"], VisibleNames(s));
+        Assert.False(s.Visible("NoCategoriesText"));
         return Task.CompletedTask;
     });
 
@@ -598,6 +883,7 @@ public class ReportFiltersViewTests
     {
         var s = Show();
         s.Filters.IsPanelOpen = true;
+        s.Filters.IsCategoriesOpen = true;
         Dispatcher.UIThread.RunJobs();
 
         s.Box("Food").IsChecked = true;
@@ -613,6 +899,7 @@ public class ReportFiltersViewTests
     {
         var s = Show();
         s.Filters.IsPanelOpen = true;
+        s.Filters.IsCategoriesOpen = true;
         Dispatcher.UIThread.RunJobs();
 
         s.Box("No category").IsChecked = true;
@@ -627,6 +914,7 @@ public class ReportFiltersViewTests
     {
         var s = Show();
         s.Filters.IsPanelOpen = true;
+        s.Filters.IsCategoriesOpen = true;
         Dispatcher.UIThread.RunJobs();
 
         Item(s.Filters, Fuel).IsChecked = true;
@@ -646,6 +934,7 @@ public class ReportFiltersViewTests
     {
         var s = Show();
         s.Filters.IsPanelOpen = true;
+        s.Filters.IsCategoriesOpen = true;
         Dispatcher.UIThread.RunJobs();
 
         var button = Assert.Single(s.WithSubcategoriesButtons());
@@ -659,6 +948,7 @@ public class ReportFiltersViewTests
     {
         var s = Show();
         s.Filters.IsPanelOpen = true;
+        s.Filters.IsCategoriesOpen = true;
         Dispatcher.UIThread.RunJobs();
         var button = s.WithSubcategoriesButtons().Single();
 
@@ -677,6 +967,7 @@ public class ReportFiltersViewTests
     {
         var s = Show();
         s.Filters.IsPanelOpen = true;
+        s.Filters.IsCategoriesOpen = true;
         Dispatcher.UIThread.RunJobs();
         var button = s.WithSubcategoriesButtons().Single();
         Assert.DoesNotContain("selected", button.Classes);
@@ -735,6 +1026,7 @@ public class ReportFiltersViewTests
         var agent   = new FakeReportAgent { Spending = [ReportsViewModelTests.Eur()] };
         var filters = Filters();
         filters.IsPanelOpen = true;
+        filters.IsCategoriesOpen = true;
         var (view, vm) = Create(which, agent, filters);
         view.DataContext = vm;
         var window = new Window { Content = view, Width = 1000, Height = 800 };
@@ -742,7 +1034,7 @@ public class ReportFiltersViewTests
         Dispatcher.UIThread.RunJobs();
         await vm.LoadAsync();
         Dispatcher.UIThread.RunJobs();
-        var box = view.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Classes.Contains("categoryBox") && (b.Content as string) == "Food");
+        var box = window.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Classes.Contains("categoryBox") && (b.Content as string) == "Food");
 
         box.IsChecked = true;
         await vm.ReloadTask;
@@ -763,6 +1055,7 @@ public class ReportFiltersViewTests
         var filters = Filters();
         filters.LoadAccounts([new AccountChoice(Main, "Main", "EUR"), new AccountChoice(Cash, "Cash", "CHF")]);
         filters.IsPanelOpen = true;
+        filters.IsAccountsOpen = true;
         var (view, vm) = Create(which, agent, filters);
         view.DataContext = vm;
         var window = new Window { Content = view, Width = 1000, Height = 800 };
@@ -770,7 +1063,7 @@ public class ReportFiltersViewTests
         Dispatcher.UIThread.RunJobs();
         await vm.LoadAsync();
         Dispatcher.UIThread.RunJobs();
-        var box = view.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Classes.Contains("accountBox") && (b.Content as string) == "Cash");
+        var box = window.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Classes.Contains("accountBox") && (b.Content as string) == "Cash");
 
         box.IsChecked = true;
         await vm.ReloadTask;
@@ -819,8 +1112,13 @@ public class ReportFiltersViewTests
         await vm.LoadAsync();
         Dispatcher.UIThread.RunJobs();
 
-        var box = view.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Classes.Contains("categoryBox") && (b.Content as string) == "Food");
-        Assert.True(box.IsChecked);
         Assert.True(view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "FilterPanel").IsEffectivelyVisible);
+        var badge = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "CategoriesBadge");
+        Assert.Equal("1", badge.GetVisualDescendants().OfType<TextBlock>().Single().Text);
+
+        filters.IsCategoriesOpen = true;
+        Dispatcher.UIThread.RunJobs();
+        var box = window.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Classes.Contains("categoryBox") && (b.Content as string) == "Food");
+        Assert.True(box.IsChecked);
     });
 }

@@ -25,6 +25,10 @@ public sealed partial class AccountFilterItem : ObservableObject
     /// <summary>"hidden" or "archived", as the sidebar sorts the account (hidden first); null for an ordinary account.</summary>
     public string? Mark { get; }
 
+    /// <summary>The search of the accounts leaves this one in the list.</summary>
+    [ObservableProperty]
+    public partial bool IsShown { get; set; }
+
     /// <summary>The reports count the transactions of this account.</summary>
     [ObservableProperty]
     public partial bool IsChecked { get; set; }
