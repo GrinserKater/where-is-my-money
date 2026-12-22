@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using WhereIsMyMoney.Core.Reports;
@@ -30,7 +29,7 @@ public sealed class CurrencyTileViewModel(CurrencyFacet facet)
     public IReadOnlyList<ReportTileRowViewModel> Rows { get; } = facet.Rows.Select(r => new ReportTileRowViewModel(r)).ToList();
 }
 
-/// <summary>What the reports have in common: a tile per currency (the currencies are never converted), a load that can fail, an empty state.</summary>
+/// <summary>What the reports have in common: the period and the filters, the days of "All time", a load that can fail, an empty state.</summary>
 public abstract partial class ReportViewModelBase : ViewModelBase, IDisposable
 {
     private const string LoadFailedMessage = "Failed to load the report. Please try again.";
@@ -92,8 +91,6 @@ public abstract partial class ReportViewModelBase : ViewModelBase, IDisposable
     /// <summary>The last reload that a change started (to wait for it).</summary>
     public Task ReloadTask { get; protected set; } = Task.CompletedTask;
 
-    public ObservableCollection<CurrencyTileViewModel> Currencies { get; } = [];
-
     /// <summary>Whether the first answer has come: before it nothing is said about an empty report.</summary>
     [ObservableProperty]
     public partial bool IsLoaded { get; set; }
@@ -102,10 +99,7 @@ public abstract partial class ReportViewModelBase : ViewModelBase, IDisposable
     public partial string? Error { get; set; }
 
     /// <summary>There is nothing to report yet. The view is told when a load has changed it.</summary>
-    public bool IsEmpty => IsLoaded && Error is null && Currencies.Count == 0;
-
-    /// <summary>Asks the agent for the data of this report.</summary>
-    protected abstract Task<Result<IReadOnlyList<CurrencyFacet>>> FetchAsync();
+    public abstract bool IsEmpty { get; }
 
     /// <summary>Asks the agent for the days of the first and the last transaction of the type that this report counts.</summary>
     protected abstract Task<Result<DaySpan?>> FetchDaysAsync();
@@ -130,10 +124,17 @@ public abstract partial class ReportViewModelBase : ViewModelBase, IDisposable
         Filters.FiltersChanged -= OnFiltersChanged;
     }
 
-    public async Task LoadAsync()
+    /// <summary>Reads the report again and shows it.</summary>
+    public abstract Task LoadAsync();
+
+    /// <summary>
+    /// Asks <paramref name="fetch"/> for the data of the report and shows it with <paramref name="show"/> (an empty list when it fails, with
+    /// the error said); an answer to a request that a newer one has replaced is dropped.
+    /// </summary>
+    protected async Task LoadAsync<TFacet>(Func<Task<Result<IReadOnlyList<TFacet>>>> fetch, Action<IReadOnlyList<TFacet>> show)
     {
         var request = ++_request;
-        var result  = await FetchAsync();
+        var result  = await fetch();
 
         // the days are a note on the report, not the report: when they cannot be read, the report goes without them
         DaySpan? days = null;
@@ -146,17 +147,8 @@ public abstract partial class ReportViewModelBase : ViewModelBase, IDisposable
         if (request != _request)
             return;
 
-        Currencies.Clear();
-        if (result.IsSuccess)
-        {
-            foreach (var facet in result.Value!)
-                Currencies.Add(new CurrencyTileViewModel(facet));
-            Error = null;
-        }
-        else
-        {
-            Error = LoadFailedMessage;
-        }
+        show(result.IsSuccess ? result.Value! : []);
+        Error    = result.IsSuccess ? null : LoadFailedMessage;
         _days    = days;
         IsLoaded = true;
         OnPropertyChanged(nameof(IsEmpty));
