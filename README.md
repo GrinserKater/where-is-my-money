@@ -121,7 +121,12 @@ A merged pull request that makes a release gets its tag by itself, and a GitHub 
 - Avalonia UI
 - CommunityToolkit.Mvvm
 - SQLite, with Entity Framework Core
+- LiveCharts2 (charts in the reports, planned)
 - xUnit (tests)
+
+### Chart library
+
+The charts in the reports will be drawn with LiveCharts2 (MIT). It was chosen over ScottPlot and OxyPlot because it binds to collections in the view models, which fits MVVM, and it runs on Avalonia 12 (checked on 12.2.1). The comparison of the three libraries is in issue #90.
 
 ## Features to come later
 
