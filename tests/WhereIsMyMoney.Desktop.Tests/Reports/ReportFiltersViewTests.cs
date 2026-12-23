@@ -10,7 +10,7 @@ using WhereIsMyMoney.Desktop.Views.Reports;
 
 namespace WhereIsMyMoney.Desktop.Tests.Reports;
 
-/// <summary>The filters as the user sees them in the header of a report (#87, #88, #107, #89): the button, the panel with the dropdowns of the categories, the accounts and the tags, Clear.</summary>
+/// <summary>The filters as the user sees them in the header of a report (#87, #88, #107, #89, #111): the button, the panel with the dropdowns of the categories, the accounts, the tags and the currencies, Clear.</summary>
 public class ReportFiltersViewTests
 {
     private static readonly Guid Cars    = Guid.CreateVersion7();
@@ -100,7 +100,7 @@ public class ReportFiltersViewTests
     });
 
     [Fact]
-    public Task ThePanelIsOneRowOfThreeDropdownButtons_CategoriesAccountsAndTags() => UiTest.Run(() =>
+    public Task ThePanelIsOneRowOfFourDropdownButtons_CategoriesAccountsTagsAndCurrencies() => UiTest.Run(() =>
     {
         var s = Show();
         s.Filters.IsPanelOpen = true;
@@ -109,6 +109,9 @@ public class ReportFiltersViewTests
         var categories = s.Find<Button>("CategoriesDropdownButton");
         var accounts   = s.Find<Button>("AccountsDropdownButton");
         var tags       = s.Find<Button>("TagsDropdownButton");
+        var currencies = s.Find<Button>("CurrenciesDropdownButton");
+        Assert.Contains("Currencies", currencies.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+        Assert.True(currencies.IsEffectivelyVisible);
         Assert.Contains("Categories", categories.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
         Assert.Contains("Accounts",   accounts.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
         Assert.Contains("Tags",       tags.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
@@ -121,6 +124,9 @@ public class ReportFiltersViewTests
         var t = BoundsIn(tags, s.Root);
         Assert.Equal(c.Top, a.Top, 1);                       // one row
         Assert.Equal(c.Top, t.Top, 1);
+        var u = BoundsIn(currencies, s.Root);
+        Assert.Equal(c.Top, u.Top, 1);
+        Assert.True(u.Left - t.Right >= 10 - 0.5, "Currencies stands to the right of Tags, with a gap");
         Assert.True(a.Left - c.Right >= 10 - 0.5, "Accounts stands to the right of Categories, with a gap");
         Assert.True(t.Left - a.Right >= 10 - 0.5, "Tags stands to the right of Accounts, with a gap");
         var panel = s.Find<Border>("FilterPanel").Bounds;
@@ -138,10 +144,12 @@ public class ReportFiltersViewTests
         Assert.False(s.Find<Popup>("CategoriesPopup").IsOpen);
         Assert.False(s.Find<Popup>("AccountsPopup").IsOpen);
         Assert.False(s.Find<Popup>("TagsPopup").IsOpen);
+        Assert.False(s.Find<Popup>("CurrenciesPopup").IsOpen);
         Assert.Empty(s.Boxes());
         Assert.False(s.Visible("CategorySearchBox"));
         Assert.False(s.Visible("AccountSearchBox"));
         Assert.False(s.Visible("TagSearchBox"));
+        Assert.False(s.Visible("CurrencySearchBox"));
         return Task.CompletedTask;
     });
 
@@ -174,6 +182,12 @@ public class ReportFiltersViewTests
         Assert.True(s.Find<Popup>("TagsPopup").IsOpen);
         Assert.False(s.Find<Popup>("AccountsPopup").IsOpen);
         Assert.True(s.Visible("TagSearchBox"));
+
+        s.Click(s.Find<Button>("TagsDropdownButton"));
+        s.Click(s.Find<Button>("CurrenciesDropdownButton"));
+        Assert.True(s.Find<Popup>("CurrenciesPopup").IsOpen);
+        Assert.False(s.Find<Popup>("TagsPopup").IsOpen);
+        Assert.True(s.Visible("CurrencySearchBox"));
         return Task.CompletedTask;
     });
 
@@ -181,11 +195,13 @@ public class ReportFiltersViewTests
     [InlineData("Categories")]
     [InlineData("Accounts")]
     [InlineData("Tags")]
+    [InlineData("Currencies")]
     public Task ThePopup_StandsUnderItsButton_FromItsLeftEdge_WithASmallGap(string which) => UiTest.Run(() =>
     {
         var filters = Filters();
         filters.LoadAccounts([new AccountChoice(Main, "Main", "EUR")]);
         filters.LoadTags([new Tag { Id = Holiday, Name = "holiday" }]);
+        filters.LoadCurrencies([new CurrencyChoice("EUR", "Euro")]);
         filters.IsPanelOpen = true;
         var s = Show(filters, top: 400);   // room above the buttons too: a popup that is put on top would show
         s.Click(s.Find<Button>($"{which}DropdownButton"));
@@ -208,6 +224,7 @@ public class ReportFiltersViewTests
         Assert.True(s.Find<Popup>("CategoriesPopup").IsLightDismissEnabled);
         Assert.True(s.Find<Popup>("AccountsPopup").IsLightDismissEnabled);
         Assert.True(s.Find<Popup>("TagsPopup").IsLightDismissEnabled);
+        Assert.True(s.Find<Popup>("CurrenciesPopup").IsLightDismissEnabled);
         return Task.CompletedTask;
     });
 
@@ -259,6 +276,7 @@ public class ReportFiltersViewTests
         var s = ShowWithAccounts();
         Assert.True(s.Find<Popup>("AccountsPopup").IsOpen);
         s.Filters.IsTagsOpen = true;
+        s.Filters.IsCurrenciesOpen = true;
         Dispatcher.UIThread.RunJobs();
 
         s.Click(s.Find<Button>("FilterToggleButton"));
@@ -266,6 +284,7 @@ public class ReportFiltersViewTests
         Assert.False(s.Find<Popup>("CategoriesPopup").IsOpen);
         Assert.False(s.Find<Popup>("AccountsPopup").IsOpen);
         Assert.False(s.Find<Popup>("TagsPopup").IsOpen);
+        Assert.False(s.Find<Popup>("CurrenciesPopup").IsOpen);
         Assert.Empty(s.Boxes());
         return Task.CompletedTask;
     });
@@ -1216,6 +1235,227 @@ public class ReportFiltersViewTests
         return Task.CompletedTask;
     });
 
+    // ── the currencies (#111) ───────────────────────────────────────────────────────────
+
+    private static Shown ShowWithCurrencies(int extra = 0)
+    {
+        var filters = Filters();
+        var currencies = new List<CurrencyChoice>
+        {
+            new("PLN", "Zloty"),
+            new("EUR", "Euro"),
+            new("CHF", "Swiss Franc"),
+        };
+        for (var i = 0; i < extra; i++)
+            currencies.Add(new CurrencyChoice($"X{i:00}", $"Extra {i:00}"));
+        filters.LoadCurrencies(currencies);
+        filters.IsPanelOpen = true;
+        filters.IsCurrenciesOpen = true;
+        var s = Show(filters);
+        Dispatcher.UIThread.RunJobs();
+        return s;
+    }
+
+    private static List<CheckBox> CurrencyBoxes(Shown s) =>
+        s.Screen.OfType<CheckBox>().Where(b => b.Classes.Contains("currencyBox")).ToList();
+
+    private static CheckBox CurrencyBox(Shown s, string display) => CurrencyBoxes(s).Single(b => (b.Content as string) == display);
+
+    private static string[] VisibleCurrencies(Shown s) =>
+        CurrencyBoxes(s).Where(b => b.IsEffectivelyVisible).Select(b => (string)b.Content!).ToArray();
+
+    private static void TypeCurrency(Shown s, string text)
+    {
+        s.Find<TextBox>("CurrencySearchBox").Text = text;
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    [Fact]
+    public Task ThePopupOfTheCurrencies_StandsUnderItsButton_WithTheSearchFieldAboveTheList() => UiTest.Run(() =>
+    {
+        var s   = ShowWithCurrencies();
+        var box = s.Find<TextBox>("CurrencySearchBox");
+
+        Assert.True(BoundsIn(box, s.Root).Top >= BoundsIn(s.Find<Button>("CurrenciesDropdownButton"), s.Root).Bottom, "under the button of the dropdown");
+        Assert.True(BoundsIn(box, s.Root).Bottom <= BoundsIn(CurrencyBoxes(s).First(), s.Root).Top, "above the first currency");
+        Assert.True(string.IsNullOrEmpty(box.PlaceholderText));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheCurrenciesAreListedByCode_EachWithACheckboxShowingTheCodeAndTheName() => UiTest.Run(() =>
+    {
+        var s = ShowWithCurrencies();
+
+        Assert.Equal(["CHF · Swiss Franc", "EUR · Euro", "PLN · Zloty"], CurrencyBoxes(s).Select(b => (string)b.Content!).ToArray());
+        Assert.All(CurrencyBoxes(s), b => Assert.True(b.IsEffectivelyVisible));
+        Assert.All(CurrencyBoxes(s), b => Assert.False(b.IsChecked));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ACheckbox_ChoosesTheCurrency_AndTheButtonsShowIt() => UiTest.Run(() =>
+    {
+        var s = ShowWithCurrencies();
+
+        CurrencyBox(s, "EUR · Euro").IsChecked         = true;
+        CurrencyBox(s, "CHF · Swiss Franc").IsChecked  = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(new CurrencyFilter(["EUR", "CHF"]), s.Filters.ChosenCurrencies);
+        Assert.Equal("2", s.Find<Border>("CurrenciesBadge").GetVisualDescendants().OfType<TextBlock>().Single().Text);
+        Assert.Equal("2", s.Find<Border>("FilterBadge").GetVisualDescendants().OfType<TextBlock>().Single().Text);
+        Assert.True(s.Visible("ClearFiltersButton"));
+        Assert.True(s.Filters.IsCurrenciesOpen, "choosing leaves the popup open");
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheBadgeOfTheCurrencies_IsShownOnlyWhenCurrenciesAreChosen_EvenWhenThePopupIsClosed() => UiTest.Run(() =>
+    {
+        var s = ShowWithCurrencies();
+        Assert.False(s.Visible("CurrenciesBadge"));
+
+        CurrencyBox(s, "PLN · Zloty").IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+        s.Filters.IsCurrenciesOpen = false;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(s.Visible("CurrenciesBadge"));
+        Assert.Equal("1", s.Find<Border>("CurrenciesBadge").GetVisualDescendants().OfType<TextBlock>().Single().Text);
+        Assert.False(s.Visible("CategoriesBadge"));
+        Assert.False(s.Visible("AccountsBadge"));
+        Assert.False(s.Visible("TagsBadge"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Clear_UnchecksTheCurrencies() => UiTest.Run(() =>
+    {
+        var s = ShowWithCurrencies();
+        CurrencyBox(s, "EUR · Euro").IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+
+        s.Click(s.Find<Button>("ClearFiltersButton"));
+
+        Assert.All(CurrencyBoxes(s), b => Assert.False(b.IsChecked));
+        Assert.True(s.Filters.ChosenCurrencies.IsEmpty);
+        Assert.False(s.Visible("CurrenciesBadge"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheCheckboxes_FollowTheCurrenciesThatAreChosenElsewhere() => UiTest.Run(() =>
+    {
+        var s = ShowWithCurrencies();
+
+        s.Filters.Currencies.Single(c => c.Code == "PLN").IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(CurrencyBox(s, "PLN · Zloty").IsChecked);
+        Assert.False(CurrencyBox(s, "EUR · Euro").IsChecked);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheTypedText_NarrowsTheListOfTheCurrencies_ByTheCodeAndByTheName() => UiTest.Run(() =>
+    {
+        var s = ShowWithCurrencies();
+
+        TypeCurrency(s, "pl");
+        Assert.Equal(["PLN · Zloty"], VisibleCurrencies(s));
+
+        TypeCurrency(s, "swiss");
+        Assert.Equal(["CHF · Swiss Franc"], VisibleCurrencies(s));
+        Assert.False(s.Visible("NoCurrenciesText"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task WhenNoCurrencyMatches_TheListSaysSo_AndOtherwiseDoesNot() => UiTest.Run(() =>
+    {
+        var s = ShowWithCurrencies();
+        Assert.False(s.Visible("NoCurrenciesText"));
+
+        TypeCurrency(s, "zzz");
+        Assert.True(s.Visible("NoCurrenciesText"));
+        Assert.Equal("No currencies match.", s.Find<TextBlock>("NoCurrenciesText").Text);
+        Assert.Empty(VisibleCurrencies(s));
+
+        TypeCurrency(s, "euro");
+        Assert.False(s.Visible("NoCurrenciesText"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ACurrencyThatIsHiddenBySearch_StaysChosen_AndCounted() => UiTest.Run(() =>
+    {
+        var s = ShowWithCurrencies();
+        CurrencyBox(s, "PLN · Zloty").IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+
+        TypeCurrency(s, "euro");
+
+        Assert.DoesNotContain("PLN · Zloty", VisibleCurrencies(s));
+        Assert.Equal("1", s.Find<Border>("CurrenciesBadge").GetVisualDescendants().OfType<TextBlock>().Single().Text);
+        Assert.Equal(new CurrencyFilter(["PLN"]), s.Filters.ChosenCurrencies);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ClosingThePopupOfTheCurrencies_ClearsItsField_AndTheListIsWholeWhenItOpensAgain() => UiTest.Run(() =>
+    {
+        var s = ShowWithCurrencies();
+        TypeCurrency(s, "euro");
+
+        s.Click(s.Find<Button>("CurrenciesDropdownButton"));   // closes
+        s.Click(s.Find<Button>("CurrenciesDropdownButton"));   // opens
+
+        Assert.Equal("", s.Find<TextBox>("CurrencySearchBox").Text ?? "");
+        Assert.Equal(3, VisibleCurrencies(s).Length);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task APopupOfTheCurrenciesThatIsDismissed_ClosesInTheModel_AndForgetsItsSearch() => UiTest.Run(() =>
+    {
+        var s = ShowWithCurrencies();
+        TypeCurrency(s, "euro");
+
+        s.Find<Popup>("CurrenciesPopup").IsOpen = false;   // what the light dismiss does
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.False(s.Filters.IsCurrenciesOpen);
+        Assert.Equal("", s.Filters.CurrencySearchText);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheSearchOfTheCurrencies_LeavesTheOtherListsAlone() => UiTest.Run(() =>
+    {
+        var s = ShowWithCurrencies();
+        s.Filters.IsCategoriesOpen = true;
+        Dispatcher.UIThread.RunJobs();
+
+        TypeCurrency(s, "zzz");
+
+        Assert.Equal(["No category", "Cars", "Fuel", "Food", "Old"], VisibleNames(s));
+        Assert.False(s.Visible("NoCategoriesText"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task AVeryLongListOfCurrencies_ScrollsInsteadOfGrowing() => UiTest.Run(() =>
+    {
+        var s = ShowWithCurrencies(extra: 40);
+
+        var scroll = s.Find<ItemsControl>("CurrenciesList").FindAncestorOfType<ScrollViewer>()!;
+
+        Assert.True(scroll.Bounds.Height <= 260 + 0.5, $"the list of the currencies should scroll: {scroll.Bounds.Height}");
+        Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
+        return Task.CompletedTask;
+    });
+
     // ── choosing ────────────────────────────────────────────────────────────────────────
 
     [Fact]
@@ -1444,6 +1684,35 @@ public class ReportFiltersViewTests
         Assert.Equal(3, agent.Filters.Count);
         Assert.Equal(new TagFilter([Work]), agent.Filters[1].Tags);
         Assert.Equal(new TagFilter([Work], TagMatch.All), agent.Filters[2].Tags);
+    });
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public Task ACurrencyChosenInThePanel_LoadsTheOpenReportAgain(int which) => UiTest.Run(async () =>
+    {
+        var agent   = new FakeReportAgent { Spending = [ReportsViewModelTests.Eur()] };
+        var filters = Filters();
+        filters.LoadCurrencies([new CurrencyChoice("EUR", "Euro"), new CurrencyChoice("CHF", "Franc")]);
+        filters.IsPanelOpen = true;
+        filters.IsCurrenciesOpen = true;
+        var (view, vm) = Create(which, agent, filters);
+        view.DataContext = vm;
+        var window = new Window { Content = view, Width = 1000, Height = 800 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        await vm.LoadAsync();
+        Dispatcher.UIThread.RunJobs();
+        var box = window.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Classes.Contains("currencyBox") && (b.Content as string) == "CHF · Franc");
+
+        box.IsChecked = true;
+        await vm.ReloadTask;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(2, agent.Filters.Count);
+        Assert.Equal(new CurrencyFilter(["CHF"]), agent.Filters[1].Currencies);
     });
 
     [Fact]
