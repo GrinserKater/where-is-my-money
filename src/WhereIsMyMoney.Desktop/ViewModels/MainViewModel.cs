@@ -595,6 +595,13 @@ public partial class MainViewModel(
             .Select(r => new AccountChoice(r.Id, r.Name, r.CurrencyCode, r.IsHidden, r.IsArchived))
             .ToList());
 
+        // and the currencies of those accounts (hidden and archived ones too), with their names; a currency that no account has leaves the filter
+        _reportFilters.LoadCurrencies(AllAccountRows()
+            .Select(r => r.CurrencyCode)
+            .Distinct()
+            .Select(code => new CurrencyChoice(code, _availableCurrencies.FirstOrDefault(c => c.Code == code)?.Name ?? string.Empty))
+            .ToList());
+
         if (SelectedAccount is not null && CurrentPage is TransactionListViewModel)
         {
             var id       = SelectedAccount.Id;
