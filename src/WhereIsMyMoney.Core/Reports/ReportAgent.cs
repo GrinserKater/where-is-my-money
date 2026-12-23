@@ -20,7 +20,7 @@ public class ReportAgent(
     private async Task<Result<IReadOnlyList<CurrencyFacet>>> FetchByCategoryAsync(ReportFilter filter, TransactionType type, bool groupSubcategories)
     {
         var (from, to) = UtcTicksOf(filter.Period);
-        var sums = await transactions.FetchSumsByCategoryAsync(type.ToString(), from, to, CategoriesOf(filter), AccountsOf(filter), TagsOf(filter));
+        var sums = await transactions.FetchSumsByCategoryAsync(type.ToString(), from, to, CategoriesOf(filter), AccountsOf(filter), TagsOf(filter), CurrenciesOf(filter));
         if (!sums.IsSuccess)
             return Result<IReadOnlyList<CurrencyFacet>>.Failure(sums.Error!);
 
@@ -49,7 +49,7 @@ public class ReportAgent(
     private async Task<Result<IReadOnlyList<CurrencyFacet>>> FetchByCounterpartyAsync(ReportFilter filter, TransactionType type, string noName)
     {
         var (from, to) = UtcTicksOf(filter.Period);
-        var sums = await transactions.FetchSumsByCounterpartyAsync(type.ToString(), from, to, CategoriesOf(filter), AccountsOf(filter), TagsOf(filter));
+        var sums = await transactions.FetchSumsByCounterpartyAsync(type.ToString(), from, to, CategoriesOf(filter), AccountsOf(filter), TagsOf(filter), CurrenciesOf(filter));
         if (!sums.IsSuccess)
             return Result<IReadOnlyList<CurrencyFacet>>.Failure(sums.Error!);
 
@@ -70,7 +70,7 @@ public class ReportAgent(
 
     public async Task<Result<DaySpan?>> FetchTransactionDaysAsync(TransactionType type, ReportFilter filter)
     {
-        var range = await transactions.FetchDateRangeAsync(type.ToString(), CategoriesOf(filter), AccountsOf(filter), TagsOf(filter));
+        var range = await transactions.FetchDateRangeAsync(type.ToString(), CategoriesOf(filter), AccountsOf(filter), TagsOf(filter), CurrenciesOf(filter));
         if (!range.IsSuccess)
             return Result<DaySpan?>.Failure(range.Error!);
 
@@ -129,6 +129,10 @@ public class ReportAgent(
             ? null
             : new DaySpan(spans.Min(s => s.First), spans.Max(s => s.Last)));
     }
+
+    /// <summary>The currencies of the filter as the repository takes them; nothing chosen is no filter.</summary>
+    private static IReadOnlyCollection<string>? CurrenciesOf(ReportFilter filter) =>
+        filter.Currencies.IsEmpty ? null : filter.Currencies.Codes;
 
     /// <summary>The tags of the filter as the repository takes them; nothing chosen is no filter.</summary>
     private static TransactionTagFilter? TagsOf(ReportFilter filter) =>
