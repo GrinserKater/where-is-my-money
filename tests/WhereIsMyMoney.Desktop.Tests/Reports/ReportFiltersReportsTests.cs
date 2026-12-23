@@ -876,4 +876,228 @@ public class ReportFiltersReportsTests
         await vm.ReportFiltersTask;
         Assert.Equal(["Food"], report.Filters.Categories.Select(c => c.Name));
     }
+
+    // ── the currencies (#111) ───────────────────────────────────────────────────────────
+
+    private static ReportFilters FiltersWithCurrencies()
+    {
+        var filters = Filters();
+        filters.LoadCurrencies([new CurrencyChoice("EUR", "Euro"), new CurrencyChoice("CHF", "Franc")]);
+        return filters;
+    }
+
+    [Theory]
+    [MemberData(nameof(AllReports))]
+    public async Task EveryReportAsksTheAgentForTheChosenCurrencies(Func<IReportAgent, ReportPeriodSelection, ReportFilters, ReportViewModelBase> create)
+    {
+        var agent   = new FakeReportAgent();
+        var filters = FiltersWithCurrencies();
+        filters.Currencies.Single(c => c.Code == "CHF").IsChecked = true;
+        using var vm = create(agent, Period(), filters);
+
+        await vm.LoadAsync();
+
+        var filter = Assert.Single(agent.Filters);
+        Assert.Equal(new CurrencyFilter(["CHF"]), filter.Currencies);
+        Assert.True(filter.Categories.IsEmpty);
+        Assert.True(filter.Accounts.IsEmpty);
+        Assert.True(filter.Tags.IsEmpty);
+    }
+
+    [Theory]
+    [MemberData(nameof(AllReports))]
+    public async Task WithNoCurrencyChosen_EveryReportAsksForAllTheCurrencies(Func<IReportAgent, ReportPeriodSelection, ReportFilters, ReportViewModelBase> create)
+    {
+        var agent = new FakeReportAgent();
+        using var vm = create(agent, Period(), FiltersWithCurrencies());
+
+        await vm.LoadAsync();
+
+        Assert.True(Assert.Single(agent.Filters).Currencies.IsEmpty);
+    }
+
+    [Theory]
+    [MemberData(nameof(AllReports))]
+    public async Task TheDaysOfTheFirstAndTheLastTransaction_AreAskedForTheChosenCurrenciesToo(Func<IReportAgent, ReportPeriodSelection, ReportFilters, ReportViewModelBase> create)
+    {
+        var agent  = new FakeReportAgent();
+        var period = Period();
+        period.Kind = ReportPeriodKind.AllTime;
+        var filters = FiltersWithCurrencies();
+        filters.Currencies.Single(c => c.Code == "EUR").IsChecked = true;
+        using var vm = create(agent, period, filters);
+
+        await vm.LoadAsync();
+
+        Assert.Equal(new CurrencyFilter(["EUR"]), Assert.Single(agent.DaysFilters).Currencies);
+    }
+
+    [Theory]
+    [MemberData(nameof(AllReports))]
+    public async Task AChoiceOfACurrency_LoadsTheOpenReportAgain(Func<IReportAgent, ReportPeriodSelection, ReportFilters, ReportViewModelBase> create)
+    {
+        var agent   = new FakeReportAgent();
+        var filters = FiltersWithCurrencies();
+        using var vm = create(agent, Period(), filters);
+        await vm.LoadAsync();
+
+        filters.Currencies.Single(c => c.Code == "EUR").IsChecked = true;
+        await vm.ReloadTask;
+
+        Assert.Equal(2, agent.Filters.Count);
+        Assert.Equal(new CurrencyFilter(["EUR"]), agent.Filters[1].Currencies);
+    }
+
+    [Fact]
+    public async Task DrainVsGain_AsksTheAgentForTheChosenCurrencies_AndForTheDays()
+    {
+        var agent  = new FakeReportAgent();
+        var period = Period();
+        period.Kind = ReportPeriodKind.AllTime;
+        var filters = FiltersWithCurrencies();
+        filters.Currencies.Single(c => c.Code == "CHF").IsChecked = true;
+        using var vm = new DrainVsGainViewModel(agent, period, filters);
+
+        await vm.LoadAsync();
+
+        Assert.Equal(new CurrencyFilter(["CHF"]), Assert.Single(agent.BalanceFilters).Currencies);
+        Assert.Equal(new CurrencyFilter(["CHF"]), Assert.Single(agent.BalanceDaysFilters).Currencies);
+
+        filters.Currencies.Single(c => c.Code == "EUR").IsChecked = true;
+        await vm.ReloadTask;
+
+        Assert.Equal(new CurrencyFilter(["CHF", "EUR"]), agent.BalanceFilters[1].Currencies);
+    }
+
+    [Fact]
+    public async Task TheCurrenciesTogetherWithTheOtherFilters_AreAskedForTogether()
+    {
+        var agent   = new FakeReportAgent();
+        var filters = FiltersWithCurrencies();
+        filters.Categories.Single(c => c.Id == Food).IsChecked = true;
+        filters.Currencies.Single(c => c.Code == "EUR").IsChecked = true;
+        using var vm = new DrainByPlaceViewModel(agent, Period(), filters);
+
+        await vm.LoadAsync();
+
+        var filter = Assert.Single(agent.Filters);
+        Assert.Equal(new CategoryFilter([Food], includeNone: false), filter.Categories);
+        Assert.Equal(new CurrencyFilter(["EUR"]), filter.Currencies);
+    }
+
+    [Fact]
+    public void WhenOnlyACurrencyIsChosen_TheEmptyReportSaysThatNothingMatchesTheFilters()
+    {
+        var filters = FiltersWithCurrencies();
+        using var vm = new GainByPayerViewModel(new FakeReportAgent(), Period(), filters);
+        Assert.Equal("No income in this period.", vm.EmptyText);
+
+        filters.Currencies.Single(c => c.Code == "EUR").IsChecked = true;
+
+        Assert.Equal("No income matches the filters.", vm.EmptyText);
+    }
+
+    // ── the currencies of the window (#111) ─────────────────────────────────────────────
+
+    private static async Task AddAccountAsync(TestDatabase db, string code, string name, int order, bool hidden = false, bool archived = false)
+    {
+        if (!db.Context.Set<WhereIsMyMoney.Persistence.Entities.CurrencyEntity>().Any(c => c.Code == code))
+            db.Context.Add(new WhereIsMyMoney.Persistence.Entities.CurrencyEntity { Code = code, Name = $"{code} name", Symbol = code });
+        db.Context.Add(new WhereIsMyMoney.Persistence.Entities.AccountEntity
+        {
+            Id = Guid.CreateVersion7(), Name = name, CurrencyCode = code, InitialBalance = 0m, SortOrder = order, IsHidden = hidden, IsArchived = archived,
+        });
+        await db.Context.SaveChangesAsync();
+        db.Context.ChangeTracker.Clear();
+    }
+
+    [Fact]
+    public async Task AnOpenedReport_OffersTheCurrenciesOfTheAccounts_WithTheirNames()
+    {
+        var (vm, _, db) = await CreateAsync();
+        using var _ = db;
+        await AddAccountAsync(db, "CHF", "Franc", 5);
+        await vm.LoadAsync();
+
+        await vm.OpenDrainByCategoryCommand.ExecuteAsync(null);
+
+        var report = Assert.IsType<DrainByCategoryViewModel>(vm.CurrentPage);
+        Assert.Equal(["CHF", "EUR"], report.Filters.Currencies.Select(c => c.Code));
+        Assert.Equal("CHF · CHF name", report.Filters.Currencies[0].Display);
+        Assert.Equal("EUR · Euro", report.Filters.Currencies[1].Display);
+    }
+
+    [Fact]
+    public async Task TheCurrenciesOfHiddenAndArchivedAccounts_AreOfferedToo()
+    {
+        var (vm, _, db) = await CreateAsync();
+        using var _ = db;
+        await AddAccountAsync(db, "CHF", "Franc", 5, hidden: true);
+        await AddAccountAsync(db, "PLN", "Zloty", 6, archived: true);
+        await vm.LoadAsync();
+
+        await vm.OpenGainByCategoryCommand.ExecuteAsync(null);
+
+        var report = Assert.IsType<GainByCategoryViewModel>(vm.CurrentPage);
+        Assert.Equal(["CHF", "EUR", "PLN"], report.Filters.Currencies.Select(c => c.Code));
+    }
+
+    [Fact]
+    public async Task ACurrencyThatNoAccountHas_IsNotOffered()
+    {
+        var (vm, _, db) = await CreateAsync();
+        using var _ = db;
+        db.Context.Add(new WhereIsMyMoney.Persistence.Entities.CurrencyEntity { Code = "JPY", Name = "Yen", Symbol = "¥" });
+        await db.Context.SaveChangesAsync();
+        db.Context.ChangeTracker.Clear();
+        await vm.LoadAsync();
+
+        await vm.OpenDrainByCategoryCommand.ExecuteAsync(null);
+
+        var report = Assert.IsType<DrainByCategoryViewModel>(vm.CurrentPage);
+        Assert.Equal(["EUR"], report.Filters.Currencies.Select(c => c.Code));
+    }
+
+    [Fact]
+    public async Task TheChosenCurrencies_StayWhenAnotherReportIsOpened()
+    {
+        var (vm, agent, db) = await CreateAsync();
+        using var _ = db;
+        await vm.OpenDrainByCategoryCommand.ExecuteAsync(null);
+        var first = Assert.IsType<DrainByCategoryViewModel>(vm.CurrentPage);
+        first.Filters.Currencies.Single(c => c.Code == "EUR").IsChecked = true;
+        await first.ReloadTask;
+        agent.Filters.Clear();
+
+        await vm.OpenDrainVsGainCommand.ExecuteAsync(null);
+
+        var second = Assert.IsType<DrainVsGainViewModel>(vm.CurrentPage);
+        Assert.Same(first.Filters, second.Filters);
+        Assert.Equal(new CurrencyFilter(["EUR"]), Assert.Single(agent.BalanceFilters).Currencies);
+    }
+
+    [Fact]
+    public async Task ACurrencyThatNoAccountHasAnyMore_LeavesTheFilter_AndTheOpenReportLoadsAgain()
+    {
+        var (vm, agent, db) = await CreateAsync();
+        using var _ = db;
+        await AddAccountAsync(db, "CHF", "Franc", 5);
+        await vm.LoadAsync();
+        await vm.OpenDrainByPlaceCommand.ExecuteAsync(null);
+        var report = Assert.IsType<DrainByPlaceViewModel>(vm.CurrentPage);
+        report.Filters.Currencies.Single(c => c.Code == "CHF").IsChecked = true;
+        await report.ReloadTask;
+        agent.Filters.Clear();
+
+        var chf = db.Context.Set<WhereIsMyMoney.Persistence.Entities.AccountEntity>().Single(a => a.CurrencyCode == "CHF");
+        var accounts = new AccountAgent(new AccountRepository(db.Context));
+        var account  = (await accounts.FetchAccountByIdAsync(chf.Id)).Value!;
+        Assert.True((await accounts.DeleteAccountAsync(account)).IsSuccess);
+        await vm.LoadAsync();
+        await report.ReloadTask;
+
+        Assert.Equal(["EUR"], report.Filters.Currencies.Select(c => c.Code));
+        Assert.True(report.Filters.ChosenCurrencies.IsEmpty);
+        Assert.True(agent.Filters.Last().Currencies.IsEmpty);
+    }
 }
