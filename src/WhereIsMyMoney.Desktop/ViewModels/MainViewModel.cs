@@ -49,6 +49,9 @@ public partial class MainViewModel(
     /// <summary>The filters of the reports: one for all of them, so they stay when another report is opened.</summary>
     private readonly ReportFilters _reportFilters = new();
 
+    /// <summary>How the reports show their figures, as a list or as a chart: one choice for all of them, so it stays when another report is opened.</summary>
+    private readonly ReportDisplay _reportDisplay = new();
+
     /// <summary>The last reading of the categories for the filters of the reports (to wait for it).</summary>
     public Task ReportFiltersTask { get; private set; } = Task.CompletedTask;
 
@@ -180,23 +183,23 @@ public partial class MainViewModel(
 
     /// <summary>The "Reports | Drain | By category" item of the application menu.</summary>
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
-    private Task OpenDrainByCategory() => OpenReport(new DrainByCategoryViewModel(_reportAgent, _reportPeriod, _reportFilters));
+    private Task OpenDrainByCategory() => OpenReport(new DrainByCategoryViewModel(_reportAgent, _reportPeriod, _reportFilters, _reportDisplay));
 
     /// <summary>The "Reports | Drain | By place" item of the application menu.</summary>
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
-    private Task OpenDrainByPlace() => OpenReport(new DrainByPlaceViewModel(_reportAgent, _reportPeriod, _reportFilters));
+    private Task OpenDrainByPlace() => OpenReport(new DrainByPlaceViewModel(_reportAgent, _reportPeriod, _reportFilters, _reportDisplay));
 
     /// <summary>The "Reports | Gain | By category" item of the application menu.</summary>
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
-    private Task OpenGainByCategory() => OpenReport(new GainByCategoryViewModel(_reportAgent, _reportPeriod, _reportFilters));
+    private Task OpenGainByCategory() => OpenReport(new GainByCategoryViewModel(_reportAgent, _reportPeriod, _reportFilters, _reportDisplay));
 
     /// <summary>The "Reports | Gain | By payer" item of the application menu.</summary>
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
-    private Task OpenGainByPayer() => OpenReport(new GainByPayerViewModel(_reportAgent, _reportPeriod, _reportFilters));
+    private Task OpenGainByPayer() => OpenReport(new GainByPayerViewModel(_reportAgent, _reportPeriod, _reportFilters, _reportDisplay));
 
     /// <summary>The "Reports | Drain vs Gain" item of the application menu.</summary>
     [RelayCommand(CanExecute = nameof(CanOpenOverlay))]
-    private Task OpenDrainVsGain() => OpenReport(new DrainVsGainViewModel(_reportAgent, _reportPeriod, _reportFilters));
+    private Task OpenDrainVsGain() => OpenReport(new DrainVsGainViewModel(_reportAgent, _reportPeriod, _reportFilters, _reportDisplay));
 
     /// <summary>A report takes the main area; no account is open then.</summary>
     private async Task OpenReport(ReportViewModelBase report)

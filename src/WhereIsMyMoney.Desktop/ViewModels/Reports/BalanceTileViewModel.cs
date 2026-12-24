@@ -10,6 +10,12 @@ public sealed class BalanceTileViewModel(BalanceFacet facet)
 
     public string CurrencyCode => facet.CurrencyCode;
 
+    /// <summary>What was spent, not rounded: the length of the bar of the chart.</summary>
+    public double SpentAmount => (double)facet.Spent;
+
+    /// <summary>What was received, not rounded: the length of the bar of the chart.</summary>
+    public double ReceivedAmount => (double)facet.Received;
+
     public string SpentDisplay => Money(facet.Spent);
 
     public string ReceivedDisplay => Money(facet.Received);

@@ -5,7 +5,7 @@ using WhereIsMyMoney.Shared.Results;
 namespace WhereIsMyMoney.Desktop.ViewModels.Reports;
 
 /// <summary>The report "Gain · By category": the income by category.</summary>
-public class GainByCategoryViewModel(IReportAgent reportAgent, ReportPeriodSelection? period = null, ReportFilters? filters = null) : CategoryReportViewModelBase(period, filters)
+public class GainByCategoryViewModel(IReportAgent reportAgent, ReportPeriodSelection? period = null, ReportFilters? filters = null, ReportDisplay? display = null) : CategoryReportViewModelBase(period, filters, display)
 {
     public override string Title => "Gain · By category";
 

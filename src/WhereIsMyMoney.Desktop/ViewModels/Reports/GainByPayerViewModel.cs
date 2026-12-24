@@ -5,7 +5,7 @@ using WhereIsMyMoney.Shared.Results;
 namespace WhereIsMyMoney.Desktop.ViewModels.Reports;
 
 /// <summary>The report "Gain · By payer": the income from each counterparty.</summary>
-public class GainByPayerViewModel(IReportAgent reportAgent, ReportPeriodSelection? period = null, ReportFilters? filters = null) : CurrencyReportViewModelBase(period, filters)
+public class GainByPayerViewModel(IReportAgent reportAgent, ReportPeriodSelection? period = null, ReportFilters? filters = null, ReportDisplay? display = null) : CurrencyReportViewModelBase(period, filters, display)
 {
     public override string Title => "Gain · By payer";
 

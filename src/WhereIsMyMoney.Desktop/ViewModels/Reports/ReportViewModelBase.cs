@@ -10,6 +10,9 @@ public sealed class ReportTileRowViewModel(FacetRow row)
 {
     public string Name => row.Name;
 
+    /// <summary>The amount itself, not rounded: the length of the bar of the chart.</summary>
+    public double Amount => (double)row.Amount;
+
     public string AmountDisplay => row.Amount.ToString("N2", CultureInfo.CurrentCulture);
 
     /// <summary>The share of the total of the currency with one decimal ("66.7%").</summary>
@@ -17,6 +20,9 @@ public sealed class ReportTileRowViewModel(FacetRow row)
 
     /// <summary>The share as a fraction from 0 to 1: the length of the bar.</summary>
     public double Share => (double)row.Share;
+
+    /// <summary>What the chart says at the end of the bar: the amount and the percent ("1,000.00 · 66.7%").</summary>
+    public string ChartLabel => $"{AmountDisplay} · {PercentDisplay}";
 }
 
 /// <summary>A tile of a report: one currency with its total and its rows.</summary>
@@ -42,10 +48,12 @@ public abstract partial class ReportViewModelBase : ViewModelBase, IDisposable
 
     /// <param name="period">The period that the reports count, shared by all of them; a report without one has its own, the current month.</param>
     /// <param name="filters">The filters of the reports, shared by all of them; a report without them has its own, with nothing chosen.</param>
-    protected ReportViewModelBase(ReportPeriodSelection? period, ReportFilters? filters)
+    /// <param name="display">How the reports show their figures, shared by all of them; a report without it has its own, showing the list.</param>
+    protected ReportViewModelBase(ReportPeriodSelection? period, ReportFilters? filters, ReportDisplay? display)
     {
         Period  = period ?? new ReportPeriodSelection();
         Filters = filters ?? new ReportFilters();
+        Display = display ?? new ReportDisplay();
         Period.PeriodChanged   += OnPeriodChanged;
         Filters.FiltersChanged += OnFiltersChanged;
     }
@@ -72,6 +80,9 @@ public abstract partial class ReportViewModelBase : ViewModelBase, IDisposable
 
     /// <summary>The filters that narrow what the report counts.</summary>
     public ReportFilters Filters { get; }
+
+    /// <summary>Whether the report shows its figures as a list or as a chart.</summary>
+    public ReportDisplay Display { get; }
 
     /// <summary>
     /// What the report says about the days that it counts: the period, and when it has no limit also the days of the first and the last

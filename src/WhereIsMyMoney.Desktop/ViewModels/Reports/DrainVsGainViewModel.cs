@@ -5,7 +5,7 @@ using WhereIsMyMoney.Shared.Results;
 namespace WhereIsMyMoney.Desktop.ViewModels.Reports;
 
 /// <summary>The report "Drain vs Gain": per currency the money spent, the money received and the difference.</summary>
-public class DrainVsGainViewModel(IReportAgent reportAgent, ReportPeriodSelection? period = null, ReportFilters? filters = null) : ReportViewModelBase(period, filters)
+public class DrainVsGainViewModel(IReportAgent reportAgent, ReportPeriodSelection? period = null, ReportFilters? filters = null, ReportDisplay? display = null) : ReportViewModelBase(period, filters, display)
 {
     public override string Title => "Drain vs Gain";
 

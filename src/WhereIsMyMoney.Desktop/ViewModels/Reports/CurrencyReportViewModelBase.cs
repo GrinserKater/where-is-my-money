@@ -5,7 +5,7 @@ using WhereIsMyMoney.Shared.Results;
 namespace WhereIsMyMoney.Desktop.ViewModels.Reports;
 
 /// <summary>What the reports that list rows per currency have in common: a tile per currency (the currencies are never converted).</summary>
-public abstract class CurrencyReportViewModelBase(ReportPeriodSelection? period, ReportFilters? filters) : ReportViewModelBase(period, filters)
+public abstract class CurrencyReportViewModelBase(ReportPeriodSelection? period, ReportFilters? filters, ReportDisplay? display) : ReportViewModelBase(period, filters, display)
 {
     public ObservableCollection<CurrencyTileViewModel> Currencies { get; } = [];
 
