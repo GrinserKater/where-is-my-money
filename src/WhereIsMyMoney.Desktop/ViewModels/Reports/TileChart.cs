@@ -27,7 +27,8 @@ public sealed class TileChart
     /// <summary>The scale is this many times the longest bar, which leaves the room for the label after it.</summary>
     public const double RoomForLabel = 2.1;
 
-    private const string Light = "#F0F0F5";
+    /// <summary>The colour of the texts of the charts.</summary>
+    public const string LightColor = "#F0F0F5";
 
     private readonly string[] _labels;
 
@@ -36,8 +37,8 @@ public sealed class TileChart
         _labels = rows.Select(r => r.ChartLabel).ToArray();
         Height  = rows.Count * RowHeight;
 
-        var names  = new SolidColorPaint(SKColor.Parse(Light)) { SKTypeface = ChartFonts.NewRegular() };
-        var labels = new SolidColorPaint(SKColor.Parse(Light)) { SKTypeface = ChartFonts.NewMedium() };
+        var names  = new SolidColorPaint(SKColor.Parse(LightColor)) { SKTypeface = ChartFonts.NewRegular() };
+        var labels = new SolidColorPaint(SKColor.Parse(LightColor)) { SKTypeface = ChartFonts.NewMedium() };
         Series =
         [
             new RowSeries<double>
