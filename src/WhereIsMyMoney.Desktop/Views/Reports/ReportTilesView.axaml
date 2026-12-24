@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels.Reports"
              xmlns:views="using:WhereIsMyMoney.Desktop.Views.Reports"
+             xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
@@ -49,7 +50,7 @@
                                                FontSize="18" FontWeight="Medium" Foreground="#F0F0F5" LetterSpacing="-0.3"
                                                HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                 </Grid>
-                                <ItemsControl ItemsSource="{Binding Rows}">
+                                <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding Display.IsList}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
                                             <StackPanel Spacing="10"/>
@@ -76,6 +77,19 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                                <!-- The chart is made anew every time the chart is chosen, so that it plays its animation again. -->
+                                <ContentControl Content="{Binding Chart}">
+                                    <ContentControl.ContentTemplate>
+                                        <DataTemplate DataType="{x:Type vm:TileChart}">
+                                            <lvc:CartesianChart Classes="tileChart"
+                                                                Series="{Binding Series}"
+                                                                XAxes="{Binding XAxes}"
+                                                                YAxes="{Binding YAxes}"
+                                                                DrawMargin="{Binding DrawMargin}"
+                                                                Height="{Binding Height}"/>
+                                        </DataTemplate>
+                                    </ContentControl.ContentTemplate>
+                                </ContentControl>
                             </StackPanel>
                         </Border>
                     </DataTemplate>

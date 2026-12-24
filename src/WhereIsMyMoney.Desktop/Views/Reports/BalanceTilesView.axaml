@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels.Reports"
              xmlns:views="using:WhereIsMyMoney.Desktop.Views.Reports"
+             xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
@@ -53,29 +54,45 @@
                                 <TextBlock Classes="currencyCode" Text="{Binding CurrencyCode}"
                                            FontSize="12" FontWeight="Medium" Foreground="#7A7A90" LetterSpacing="0.8"/>
 
-                                <StackPanel Spacing="4">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Classes="balanceLabel" Text="Drain"
-                                                   FontSize="13" Foreground="#F0F0F5" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="1" Classes="spentAmount" Text="{Binding SpentDisplay}"
-                                                   FontSize="13" FontWeight="SemiBold" Foreground="#F0F0F5"
-                                                   VerticalAlignment="Center"/>
-                                    </Grid>
-                                    <ProgressBar Classes="spentBar" Minimum="0" Maximum="1" Value="{Binding SpentShare}"
-                                                 Height="6" CornerRadius="3" Background="#30303E"/>
+                                <StackPanel Spacing="12" IsVisible="{Binding Display.IsList}">
+                                    <StackPanel Spacing="4">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Classes="balanceLabel" Text="Drain"
+                                                       FontSize="13" Foreground="#F0F0F5" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Classes="spentAmount" Text="{Binding SpentDisplay}"
+                                                       FontSize="13" FontWeight="SemiBold" Foreground="#F0F0F5"
+                                                       VerticalAlignment="Center"/>
+                                        </Grid>
+                                        <ProgressBar Classes="spentBar" Minimum="0" Maximum="1" Value="{Binding SpentShare}"
+                                                     Height="6" CornerRadius="3" Background="#30303E"/>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="4">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Classes="balanceLabel" Text="Gain"
+                                                       FontSize="13" Foreground="#F0F0F5" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Classes="receivedAmount" Text="{Binding ReceivedDisplay}"
+                                                       FontSize="13" FontWeight="SemiBold" Foreground="#F0F0F5"
+                                                       VerticalAlignment="Center"/>
+                                        </Grid>
+                                        <ProgressBar Classes="receivedBar" Minimum="0" Maximum="1" Value="{Binding ReceivedShare}"
+                                                     Height="6" CornerRadius="3" Background="#30303E"/>
+                                    </StackPanel>
                                 </StackPanel>
 
-                                <StackPanel Spacing="4">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Classes="balanceLabel" Text="Gain"
-                                                   FontSize="13" Foreground="#F0F0F5" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="1" Classes="receivedAmount" Text="{Binding ReceivedDisplay}"
-                                                   FontSize="13" FontWeight="SemiBold" Foreground="#F0F0F5"
-                                                   VerticalAlignment="Center"/>
-                                    </Grid>
-                                    <ProgressBar Classes="receivedBar" Minimum="0" Maximum="1" Value="{Binding ReceivedShare}"
-                                                 Height="6" CornerRadius="3" Background="#30303E"/>
-                                </StackPanel>
+                                <!-- The chart is made anew every time the chart is chosen, so that it plays its animation again. -->
+                                <ContentControl Content="{Binding Chart}">
+                                    <ContentControl.ContentTemplate>
+                                        <DataTemplate DataType="{x:Type vm:BalanceChart}">
+                                            <lvc:CartesianChart Classes="tileChart"
+                                                                Series="{Binding Series}"
+                                                                XAxes="{Binding XAxes}"
+                                                                YAxes="{Binding YAxes}"
+                                                                DrawMargin="{Binding DrawMargin}"
+                                                                Height="{Binding Height}"/>
+                                        </DataTemplate>
+                                    </ContentControl.ContentTemplate>
+                                </ContentControl>
 
                                 <Border BorderBrush="#252530" BorderThickness="0,1,0,0" Padding="0,10,0,0">
                                     <Grid ColumnDefinitions="*,Auto">

@@ -14,11 +14,14 @@
         <!-- Header -->
         <Border Grid.Row="0" Padding="28,24,28,20" BorderBrush="#252530" BorderThickness="0,0,0,1">
             <StackPanel Spacing="18">
-                <StackPanel Spacing="4">
-                    <TextBlock Text="REPORT" FontSize="10" FontWeight="Bold" Foreground="#5A5A6E" LetterSpacing="0.8"/>
-                    <TextBlock x:Name="ReportsTitle" Text="{Binding Title}"
-                               FontSize="26" FontWeight="Bold" Foreground="#F0F0F5" LetterSpacing="-0.5"/>
-                </StackPanel>
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="REPORT" FontSize="10" FontWeight="Bold" Foreground="#5A5A6E" LetterSpacing="0.8"/>
+                        <TextBlock x:Name="ReportsTitle" Text="{Binding Title}"
+                                   FontSize="26" FontWeight="Bold" Foreground="#F0F0F5" LetterSpacing="-0.5"/>
+                    </StackPanel>
+                    <views:ReportDisplayView Grid.Column="1" VerticalAlignment="Bottom"/>
+                </Grid>
                 <views:ReportPeriodView/>
                 <views:ReportFiltersView/>
             </StackPanel>
