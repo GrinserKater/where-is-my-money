@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using WhereIsMyMoney.Core.Reports;
@@ -26,13 +27,53 @@ public sealed class ReportTileRowViewModel(FacetRow row)
 }
 
 /// <summary>A tile of a report: one currency with its total and its rows.</summary>
-public sealed class CurrencyTileViewModel(CurrencyFacet facet)
+public sealed partial class CurrencyTileViewModel : ObservableObject, IDisposable
 {
-    public string CurrencyCode => facet.CurrencyCode;
+    private readonly CurrencyFacet _facet;
+    private readonly string        _barColor;
 
-    public string TotalDisplay => facet.Total.ToString("N2", CultureInfo.CurrentCulture);
+    public CurrencyTileViewModel(CurrencyFacet facet, ReportDisplay display, string barColor)
+    {
+        _facet    = facet;
+        _barColor = barColor;
+        Display   = display;
+        Rows      = facet.Rows.Select(r => new ReportTileRowViewModel(r)).ToList();
+        Chart     = display.IsChart ? new TileChart(Rows, barColor) : null;
+        display.PropertyChanged += OnDisplayChanged;
+    }
 
-    public IReadOnlyList<ReportTileRowViewModel> Rows { get; } = facet.Rows.Select(r => new ReportTileRowViewModel(r)).ToList();
+    public string CurrencyCode => _facet.CurrencyCode;
+
+    /// <summary>Whether the card shows its rows as a list or as a chart: the choice of the reports.</summary>
+    public ReportDisplay Display { get; }
+
+    public string TotalDisplay => _facet.Total.ToString("N2", CultureInfo.CurrentCulture);
+
+    public IReadOnlyList<ReportTileRowViewModel> Rows { get; }
+
+    /// <summary>
+    /// The rows as a chart, while the chart is chosen (otherwise null). Every time the chart is chosen it is a new one, so that the chart
+    /// control is drawn anew and plays its animation again, and a chart that was shown is never drawn again (the library releases what it drew
+    /// with when a chart is closed).
+    /// </summary>
+    [ObservableProperty]
+    public partial TileChart? Chart { get; private set; }
+
+    private void OnDisplayChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        // one switch tells the card twice (the chart and the list): the card changes once
+        if (Display.IsChart == (Chart is not null))
+            return;
+
+        Chart = Display.IsChart ? new TileChart(Rows, _barColor) : null;
+    }
+
+    /// <summary>The card is replaced or its report is closed: it no longer follows the choice of the reports.</summary>
+    public void Dispose()
+    {
+        Display.PropertyChanged -= OnDisplayChanged;
+        Chart = null;
+    }
 }
 
 /// <summary>What the reports have in common: the period and the filters, the days of "All time", a load that can fail, an empty state.</summary>
@@ -129,7 +170,7 @@ public abstract partial class ReportViewModelBase : ViewModelBase, IDisposable
     }
 
     /// <summary>The report is closed: it no longer follows the period and the filters.</summary>
-    public void Dispose()
+    public virtual void Dispose()
     {
         Period.PeriodChanged   -= OnPeriodChanged;
         Filters.FiltersChanged -= OnFiltersChanged;

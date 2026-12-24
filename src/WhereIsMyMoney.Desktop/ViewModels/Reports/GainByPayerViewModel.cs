@@ -11,6 +11,8 @@ public class GainByPayerViewModel(IReportAgent reportAgent, ReportPeriodSelectio
 
     protected override string Counted => "income";
 
+    protected override string BarColor => TileChart.GainColor;
+
     protected override string Matching => "matches";
 
     protected override Task<Result<IReadOnlyList<CurrencyFacet>>> FetchAsync() =>

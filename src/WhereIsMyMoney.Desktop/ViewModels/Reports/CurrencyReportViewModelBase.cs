@@ -12,13 +12,30 @@ public abstract class CurrencyReportViewModelBase(ReportPeriodSelection? period,
     /// <summary>There is nothing to report yet. The view is told when a load has changed it.</summary>
     public override bool IsEmpty => IsLoaded && Error is null && Currencies.Count == 0;
 
+    /// <summary>The colour of the bars of the chart: red for the spending, green for the income.</summary>
+    protected virtual string BarColor => TileChart.DrainColor;
+
     /// <summary>Asks the agent for the data of this report.</summary>
     protected abstract Task<Result<IReadOnlyList<CurrencyFacet>>> FetchAsync();
 
     public override Task LoadAsync() => LoadAsync(FetchAsync, facets =>
     {
-        Currencies.Clear();
+        ReleaseCards();
         foreach (var facet in facets)
-            Currencies.Add(new CurrencyTileViewModel(facet));
+            Currencies.Add(new CurrencyTileViewModel(facet, Display, BarColor));
     });
+
+    /// <summary>The report is closed: its cards no longer follow the choice of the reports.</summary>
+    public override void Dispose()
+    {
+        ReleaseCards();
+        base.Dispose();
+    }
+
+    private void ReleaseCards()
+    {
+        foreach (var card in Currencies)
+            card.Dispose();
+        Currencies.Clear();
+    }
 }

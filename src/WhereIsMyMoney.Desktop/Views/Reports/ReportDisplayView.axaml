@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels.Reports"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="200" d:DesignHeight="40"
+             x:Class="WhereIsMyMoney.Desktop.Views.Reports.ReportDisplayView"
+             x:DataType="vm:ReportViewModelBase">
+
+    <UserControl.Styles>
+        <!-- The chip that chooses whether the report shows a list or a chart. -->
+        <Style Selector="Button.modeChip">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="#3A3A4E"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#B8B8CC"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.modeChip.selected">
+            <Setter Property="Background" Value="#247C6AF7"/>
+            <Setter Property="BorderBrush" Value="#7C6AF7"/>
+            <Setter Property="Foreground" Value="#7C6AF7"/>
+        </Style>
+        <Style Selector="Button.modeChip:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.modeChip:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#14FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#5A5A6E"/>
+            <Setter Property="Foreground" Value="#F0F0F5"/>
+        </Style>
+        <Style Selector="Button.modeChip.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.modeChip.selected:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2E7C6AF7"/>
+            <Setter Property="BorderBrush" Value="#7C6AF7"/>
+            <Setter Property="Foreground" Value="#7C6AF7"/>
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel x:Name="DisplaySwitch" Orientation="Horizontal" Spacing="8">
+        <Button x:Name="ListModeButton" Classes="modeChip" Content="List"
+                Classes.selected="{Binding Display.IsList}"
+                Command="{Binding Display.ShowListCommand}"/>
+        <Button x:Name="ChartModeButton" Classes="modeChip" Content="Chart"
+                Classes.selected="{Binding Display.IsChart}"
+                Command="{Binding Display.ShowChartCommand}"/>
+    </StackPanel>
+
+</UserControl>
