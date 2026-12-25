@@ -128,6 +128,12 @@ A merged pull request that makes a release gets its tag by itself, and a GitHub 
 
 The charts in the reports will be drawn with LiveCharts2 (MIT). It was chosen over ScottPlot and OxyPlot because it binds to collections in the view models, which fits MVVM, and it runs on Avalonia 12 (checked on 12.2.1). The comparison of the three libraries is in issue #90.
 
+## License
+
+Where Is My Money is licensed under the [MIT License with the Commons Clause condition](LICENSE). You may use it, change it and share it, but the software may not be sold: the licence does not give the right to offer it, or a product whose value comes from it, for a fee (hosting and paid support included). The source is available, but this is not open source in the sense of the Open Source Initiative.
+
+The libraries and the font that the application uses keep their own licences: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
 ## Features to come later
 
 Budgets, scheduled transactions, Android app, synchronisation.
