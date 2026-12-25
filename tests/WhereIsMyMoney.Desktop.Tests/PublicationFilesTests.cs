@@ -85,6 +85,20 @@ public class PublicationFilesTests
         Assert.Contains("not open source", section);
     }
 
+    [Fact]
+    public void TheReadme_ExplainsTheReferencesOfTheOlderCommits_AndDoesNotDescribeASecondRepository()
+    {
+        var readme = Text("README.md");
+
+        Assert.DoesNotContain("## Publishing", readme);
+        Assert.DoesNotContain("publish-public.sh", readme);
+        Assert.Contains("## About the history", readme);
+        var section = readme[readme.IndexOf("## About the history", StringComparison.Ordinal)..];
+        section = section[..section.IndexOf("\n## ", 1, StringComparison.Ordinal)];
+        Assert.Contains("older commits", section);
+        Assert.Contains("which is not public", section);
+    }
+
     // ── the notices of what the application uses ────────────────────────────────────────
 
     private static IEnumerable<string> PackagesOfTheApplication() =>

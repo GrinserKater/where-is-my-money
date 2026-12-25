@@ -115,6 +115,10 @@ The title of a pull request decides when it is merged into `master`:
 
 A merged pull request that makes a release gets its tag by itself, and a GitHub release with the installer package and its checksum (GitHub Actions, `.github/workflows/release.yml`). The notes of the release are the `## Summary` section of the description of the pull request (its title when there is none) and, for a breaking change, its `## Breaking changes` section, so the summary is written for the people who use the app: short, and only what changed. A release that was missed can be made by hand: *Actions | Release | Run workflow*.
 
+## About the history
+
+The first versions of the application were developed in a private repository, together with its tracker. The references `#N` in the messages of the older commits belong to that tracker, which is not public.
+
 ## Tech Stack
 
 - .NET 10
