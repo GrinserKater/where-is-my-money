@@ -115,6 +115,10 @@ The title of a pull request decides when it is merged into `master`:
 
 A merged pull request that makes a release gets its tag by itself, and a GitHub release with the installer package and its checksum (GitHub Actions, `.github/workflows/release.yml`). The notes of the release are the `## Summary` section of the description of the pull request (its title when there is none) and, for a breaking change, its `## Breaking changes` section, so the summary is written for the people who use the app: short, and only what changed. A release that was missed can be made by hand: *Actions | Release | Run workflow*.
 
+## About the history
+
+The first versions of the application were developed in a private repository, together with its tracker. The references `#N` in the messages of the older commits belong to that tracker, which is not public.
+
 ## Tech Stack
 
 - .NET 10
@@ -127,6 +131,12 @@ A merged pull request that makes a release gets its tag by itself, and a GitHub 
 ### Chart library
 
 The charts in the reports will be drawn with LiveCharts2 (MIT). It was chosen over ScottPlot and OxyPlot because it binds to collections in the view models, which fits MVVM, and it runs on Avalonia 12 (checked on 12.2.1). The comparison of the three libraries is in issue #90.
+
+## License
+
+Where Is My Money is licensed under the [MIT License with the Commons Clause condition](LICENSE). You may use it, change it and share it, but the software may not be sold: the licence does not give the right to offer it, or a product whose value comes from it, for a fee (hosting and paid support included). The source is available, but this is not open source in the sense of the Open Source Initiative.
+
+The libraries and the font that the application uses keep their own licences: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Features to come later
 

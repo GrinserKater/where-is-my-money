@@ -469,6 +469,360 @@ else
   echo "skipped: the tests of the workflow need ruby"
 fi
 
+# ── publish-public.sh ────────────────────────────────────────────────────────────────────
+# The private repository is a bare "origin" whose name ends with -dev (as the real one will), the public one is an empty bare repository
+# with the same name without -dev. gh is replaced by a script that keeps the releases in folders; nothing here touches the network.
+
+PUBLISH="$SCRIPTS/publish-public.sh"
+PUB="$WORK/pub"
+FAKE_GH="$PUB/gh-store"
+PUB_SOURCE=""
+PUB_TARGET=""
+PRIVATE="$PUB/o/app-dev.git"
+PUBLIC="$PUB/o/app.git"
+
+# pub_commit MESSAGE AUTHOR-NAME AUTHOR-EMAIL COMMITTER-NAME COMMITTER-EMAIL: commits what is staged in the working copy of the private repository
+pub_commit() {
+  GIT_AUTHOR_NAME="$2" GIT_AUTHOR_EMAIL="$3" GIT_COMMITTER_NAME="$4" GIT_COMMITTER_EMAIL="$5" \
+    git -C "$PUB/work" commit -q --allow-empty -m "$1"
+}
+
+pub_file() { # PATH CONTENT
+  mkdir -p "$(dirname "$PUB/work/$1")"
+  printf '%s\n' "$2" > "$PUB/work/$1"
+  git -C "$PUB/work" add -- "$1"
+}
+
+# pub_release VERSION: a release of the private repository, with the package, its checksum and the notes
+pub_release() {
+  local dir="$FAKE_GH/releases/o__app-dev/v$1" name="Where-is-My-Money-$1-macos-arm64.pkg"
+  mkdir -p "$dir/assets"
+  printf 'package %s\n' "$1" > "$dir/assets/$name"
+  (cd "$dir/assets" && shasum -a 256 "$name" > "$name.sha256")
+  printf '## What changed\n\n- Version %s.\n' "$1" > "$dir/notes.md"
+  printf 'Where is My Money %s\n' "$1" > "$dir/title.txt"
+}
+
+pub_setup() {
+  rm -rf "$PUB"
+  mkdir -p "$PUB/o" "$PUB/bin" "$FAKE_GH"
+  PUB_SOURCE=""
+  PUB_TARGET=""
+  git init -q --bare -b master "$PRIVATE"
+  git init -q --bare -b master "$PUBLIC"
+  git init -q -b master "$PUB/work"
+  git -C "$PUB/work" remote add origin "$PRIVATE"
+  cat > "$PUB/bin/gh" <<'FAKE'
+#!/usr/bin/env bash
+# A stand-in for gh: a release is a folder $FAKE_GH/releases/<owner>__<repo>/<tag>; every call is written to $FAKE_GH/calls.log
+echo "$*" >> "$FAKE_GH/calls.log"
+[ "${1:-}" = release ] || { echo "fake gh: unexpected: $*" >&2; exit 2; }
+action="$2"; tag="$3"; shift 3
+repo=""; json=""; dir=""; title=""; notes=""; files=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --repo) repo="$2"; shift 2 ;;
+    --json) json="$2"; shift 2 ;;
+    --jq) shift 2 ;;
+    --dir) dir="$2"; shift 2 ;;
+    --title) title="$2"; shift 2 ;;
+    --notes-file) notes="$2"; shift 2 ;;
+    --latest|--verify-tag) shift ;;
+    -*) echo "fake gh: unexpected flag $1" >&2; exit 2 ;;
+    *) files+=("$1"); shift ;;
+  esac
+done
+release="$FAKE_GH/releases/${repo//\//__}/$tag"
+case "$action" in
+  view)
+    [ -d "$release" ] || { echo "release not found" >&2; exit 1; }
+    case "$json" in
+      "") ;;
+      body) cat "$release/notes.md" ;;
+      name) cat "$release/title.txt" ;;
+      *) echo "fake gh: unexpected json $json" >&2; exit 2 ;;
+    esac ;;
+  download)
+    [ -d "$release" ] || { echo "release not found" >&2; exit 1; }
+    mkdir -p "$dir"; cp "$release/assets/"* "$dir/" ;;
+  create)
+    mkdir -p "$release/assets"; cp "${files[@]}" "$release/assets/"; cp "$notes" "$release/notes.md"; printf '%s\n' "$title" > "$release/title.txt" ;;
+  *) echo "fake gh: unexpected action $action" >&2; exit 2 ;;
+esac
+FAKE
+  chmod +x "$PUB/bin/gh"
+  : > "$FAKE_GH/calls.log"
+
+  # 1: the rules of work, the icon and the code, by a developer with a private address, committed by GitHub
+  pub_file CLAUDE.md "rules one"
+  pub_file src/App/code.txt "one"
+  pub_file src/App/Assets/avalonia-logo.ico "icon"
+  pub_commit First Dev dev@private.example GitHub noreply@github.com
+  # an annotated tag (its tagger is the owner), the others are lightweight
+  GIT_COMMITTER_NAME=Owner GIT_COMMITTER_EMAIL=sergos@sergos.ch git -C "$PUB/work" tag -a v1.0.0 -m "Version 1.0.0"
+  # 2: only the rules (nothing is left of this commit once they are removed)
+  pub_file CLAUDE.md "rules two"
+  pub_commit "Only the rules" Dev dev@private.example Dev dev@private.example
+  # 3
+  pub_file src/App/code.txt "two"
+  pub_file src/App/Assets/other.txt "other"
+  pub_commit Second Dev dev@private.example GitHub noreply@github.com
+  git -C "$PUB/work" tag v1.1.0
+  # 4: by the owner, with another address
+  pub_file src/App/code.txt "three"
+  pub_commit Third Owner old@mail.example Owner old@mail.example
+  git -C "$PUB/work" push -q origin master --tags
+  # another branch of the private repository, with a commit and a tag of its own: they must not be published
+  git -C "$PUB/work" checkout -q -b other
+  pub_file secret.txt "secret"
+  pub_commit "Other branch" Dev dev@private.example Dev dev@private.example
+  git -C "$PUB/work" tag v0.9.0
+  git -C "$PUB/work" push -q origin other v0.9.0
+  git -C "$PUB/work" checkout -q master
+  pub_release 1.0.0
+  pub_release 1.1.0
+}
+
+# pub_add_version VERSION: two more commits and a tag with a release in the private repository
+pub_add_version() {
+  pub_file src/App/code.txt "code $1"
+  pub_commit "Change $1" Dev dev@private.example GitHub noreply@github.com
+  pub_file src/App/more.txt "more $1"
+  pub_commit "Add $1" Dev dev@private.example GitHub noreply@github.com
+  git -C "$PUB/work" tag "v$1"
+  git -C "$PUB/work" push -q origin master --tags
+  pub_release "$1"
+}
+
+# pub_run ARGS: the result is in $CODE, $WORK/out and $WORK/err
+pub_run() {
+  ( cd "$WORK" && env PATH="$PUB/bin:$PATH" FAKE_GH="$FAKE_GH" \
+      PUBLISH_SOURCE_URL="${PUB_SOURCE:-$PRIVATE}" ${PUB_TARGET:+"PUBLISH_TARGET_URL=$PUB_TARGET"} \
+      "$PUBLISH" "$@" ) >"$WORK/out" 2>"$WORK/err"
+  CODE=$?
+}
+
+pub_eq() { # EXPECTED ACTUAL WHAT
+  if [ "$1" = "$2" ]; then pass; else fail "$3: expected '$1', got '$2'"; fi
+}
+
+pub_out_has() {
+  if grep -Fq -- "$1" "$WORK/out"; then pass; else fail "the output has no '$1' (the output was: $(tr '\n' '|' < "$WORK/out"))"; fi
+}
+
+pub_target_is_empty() {
+  pub_eq "" "$(git -C "$PUBLIC" for-each-ref)" "the public repository has references: $1"
+}
+
+pub_no_release_created() {
+  if grep -q '^release create' "$FAKE_GH/calls.log"; then fail "a release was created: $(grep '^release create' "$FAKE_GH/calls.log")"; else pass; fi
+}
+
+pub_hashes() { git -C "$1" for-each-ref --format='%(refname) %(objectname)'; }
+
+if command -v git >/dev/null 2>&1; then
+  CURRENT="publish-public.sh: the first publication rewrites the addresses and removes the two files"
+  pub_setup
+  BEFORE="$(pub_hashes "$PRIVATE")"
+  pub_run v1.1.0
+  expect_code 0
+  pub_eq 4 "$(git -C "$PUBLIC" rev-list --count master)" "the number of the commits (an empty one stays)"
+  pub_eq "sergos@sergos.ch sergos@sergos.ch" "$(git -C "$PUBLIC" log master --format='%ae %ce' | sort -u)" "the addresses"
+  pub_eq "Dev Owner" "$(git -C "$PUBLIC" log master --format='%an' | sort -u | tr '\n' ' ' | sed 's/ $//')" "the names of the authors"
+  pub_eq "Dev GitHub Owner" "$(git -C "$PUBLIC" log master --format='%cn' | sort -u | tr '\n' ' ' | sed 's/ $//')" "the names of the committers"
+  pub_eq "Third|Second|Only the rules|First" "$(git -C "$PUBLIC" log master --format='%s' | tr '\n' '|' | sed 's/|$//')" "the messages"
+  pub_eq 0 "$(git -C "$PUBLIC" log --all --format= --name-only | grep -c 'CLAUDE.md')" "CLAUDE.md in the history"
+  pub_eq 0 "$(git -C "$PUBLIC" log --all --format= --name-only | grep -c 'avalonia-logo.ico')" "the icon in the history"
+  pub_eq 0 "$(git -C "$PUBLIC" rev-list --objects --all | grep -c -E 'CLAUDE|avalonia-logo')" "the two files among the objects"
+  pub_eq 0 "$(git -C "$PUBLIC" rev-list --objects --all | grep -c 'secret')" "the other branch of the private repository"
+  pub_eq "three" "$(git -C "$PUBLIC" show master:src/App/code.txt)" "the code"
+  pub_eq "other" "$(git -C "$PUBLIC" show master:src/App/Assets/other.txt)" "the other file of the same folder"
+  pub_eq "v1.0.0 v1.1.0" "$(git -C "$PUBLIC" tag | sort | tr '\n' ' ' | sed 's/ $//')" "the tags"
+  pub_eq "First" "$(git -C "$PUBLIC" log -1 --format=%s v1.0.0)" "the commit of v1.0.0"
+  pub_eq "Second" "$(git -C "$PUBLIC" log -1 --format=%s v1.1.0)" "the commit of v1.1.0"
+  pub_eq "$BEFORE" "$(pub_hashes "$PRIVATE")" "the private repository"
+  pub_eq 2 "$(git -C "$PRIVATE" rev-list --objects --all | grep -c 'CLAUDE.md')" "the two versions of CLAUDE.md in the private repository"
+  pub_eq "dev@private.example noreply@github.com old@mail.example" "$(git -C "$PRIVATE" log master --format='%ae %ce' | tr ' ' '\n' | sort -u | tr '\n' ' ' | sed 's/ $//')" "the addresses of the private repository"
+  pub_out_has "new commits on master: 4"
+  pub_out_has "new tags: v1.0.0 v1.1.0"
+
+  CURRENT="publish-public.sh: the release of the tag is copied, the others are not"
+  pub_eq 1 "$(grep -c '^release create' "$FAKE_GH/calls.log")" "the number of the releases that were created"
+  RELEASE="$FAKE_GH/releases/o__app/v1.1.0"
+  NAME="Where-is-My-Money-1.1.0-macos-arm64.pkg"
+  pub_eq "$(cat "$FAKE_GH/releases/o__app-dev/v1.1.0/assets/$NAME")" "$(cat "$RELEASE/assets/$NAME" 2>/dev/null)" "the package"
+  pub_eq "$(cat "$FAKE_GH/releases/o__app-dev/v1.1.0/assets/$NAME.sha256")" "$(cat "$RELEASE/assets/$NAME.sha256" 2>/dev/null)" "the checksum"
+  pub_eq "$(cat "$FAKE_GH/releases/o__app-dev/v1.1.0/notes.md")" "$(cat "$RELEASE/notes.md" 2>/dev/null)" "the notes"
+  pub_eq "Where is My Money 1.1.0" "$(cat "$RELEASE/title.txt" 2>/dev/null)" "the title"
+  if [ ! -e "$FAKE_GH/releases/o__app/v1.0.0" ]; then pass; else fail "the release of the older version was copied too"; fi
+  CREATE="$(grep '^release create' "$FAKE_GH/calls.log")"
+  case "$CREATE" in *"--verify-tag"*) pass ;; *) fail "the release is not made with --verify-tag: $CREATE" ;; esac
+  case "$CREATE" in *"--latest"*) pass ;; *) fail "the release is not made with --latest: $CREATE" ;; esac
+  case "$CREATE" in *"--repo o/app "*) pass ;; *) fail "the release is not made in the public repository: $CREATE" ;; esac
+
+  CURRENT="publish-public.sh: a second publication adds only the new commits"
+  pub_setup
+  pub_run v1.1.0
+  OLD_COMMITS="$(git -C "$PUBLIC" rev-list --reverse master)"
+  OLD_TAGS="$(git -C "$PUBLIC" for-each-ref refs/tags --format='%(refname) %(objectname)')"
+  pub_add_version 1.2.0
+  pub_run v1.2.0
+  expect_code 0
+  pub_eq 6 "$(git -C "$PUBLIC" rev-list --count master)" "the number of the commits"
+  pub_eq "$OLD_COMMITS" "$(git -C "$PUBLIC" rev-list --reverse master | head -4)" "the old commits"
+  pub_eq "$OLD_TAGS" "$(git -C "$PUBLIC" for-each-ref refs/tags --format='%(refname) %(objectname)' | grep -v 'v1.2.0')" "the old tags"
+  pub_eq "Add 1.2.0" "$(git -C "$PUBLIC" log -1 --format=%s v1.2.0)" "the commit of v1.2.0"
+  pub_eq "sergos@sergos.ch sergos@sergos.ch" "$(git -C "$PUBLIC" log master --format='%ae %ce' | sort -u)" "the addresses"
+  pub_out_has "new commits on master: 2"
+  pub_out_has "new tags: v1.2.0"
+  if [ -d "$FAKE_GH/releases/o__app/v1.2.0" ]; then pass; else fail "the release v1.2.0 was not copied"; fi
+
+  CURRENT="publish-public.sh: a publication with nothing new changes nothing"
+  HASHES="$(pub_hashes "$PUBLIC")"
+  : > "$FAKE_GH/calls.log"
+  pub_run v1.2.0
+  expect_code 0
+  pub_eq "$HASHES" "$(pub_hashes "$PUBLIC")" "the public repository"
+  pub_out_has "new commits on master: 0"
+  pub_out_has "new tags: none"
+  pub_out_has "already"
+  pub_no_release_created
+
+  CURRENT="publish-public.sh: the history of the public repository is never forced"
+  pub_setup
+  pub_run v1.1.0
+  git clone -q "$PUBLIC" "$PUB/foreign" 2>/dev/null
+  GIT_AUTHOR_NAME=X GIT_AUTHOR_EMAIL=x@x.example GIT_COMMITTER_NAME=X GIT_COMMITTER_EMAIL=x@x.example git -C "$PUB/foreign" commit -q --allow-empty -m "Foreign"
+  git -C "$PUB/foreign" push -q origin master
+  FOREIGN="$(git -C "$PUBLIC" rev-parse master)"
+  pub_add_version 1.2.0
+  pub_run v1.2.0
+  if [ "$CODE" -ne 0 ]; then pass; else fail "the exit code is 0"; fi
+  expect_error_mentions "force"
+  pub_eq "$FOREIGN" "$(git -C "$PUBLIC" rev-parse master)" "master of the public repository"
+  if ! git -C "$PUBLIC" rev-parse -q --verify refs/tags/v1.2.0 >/dev/null; then pass; else fail "the tag v1.2.0 was pushed"; fi
+  if [ ! -e "$FAKE_GH/releases/o__app/v1.2.0" ]; then pass; else fail "the release v1.2.0 was copied"; fi
+
+  CURRENT="publish-public.sh: a tag of the public repository that points elsewhere is not moved, and then nothing is pushed"
+  pub_setup
+  git clone -q "$PUBLIC" "$PUB/foreign" 2>/dev/null
+  GIT_AUTHOR_NAME=X GIT_AUTHOR_EMAIL=x@x.example GIT_COMMITTER_NAME=X GIT_COMMITTER_EMAIL=x@x.example git -C "$PUB/foreign" commit -q --allow-empty -m "Foreign"
+  git -C "$PUB/foreign" push -q origin HEAD:refs/tags/v1.0.0
+  pub_run v1.1.0
+  if [ "$CODE" -ne 0 ]; then pass; else fail "the exit code is 0"; fi
+  pub_eq "refs/tags/v1.0.0 $(git -C "$PUB/foreign" rev-parse HEAD)" "$(pub_hashes "$PUBLIC")" "the public repository (only the foreign tag may be there)"
+  pub_no_release_created
+
+  CURRENT="publish-public.sh: --dry-run changes nothing and says what it would do"
+  pub_setup
+  BEFORE="$(pub_hashes "$PRIVATE")"
+  pub_run v1.1.0 --dry-run
+  expect_code 0
+  pub_target_is_empty "after the dry run"
+  pub_no_release_created
+  pub_eq "$BEFORE" "$(pub_hashes "$PRIVATE")" "the private repository"
+  pub_out_has "new commits on master: 4"
+  pub_out_has "new tags: v1.0.0 v1.1.0"
+  pub_out_has "dry run"
+  pub_out_has "would be copied"
+  pub_run --dry-run v1.1.0
+  expect_code 0
+  pub_target_is_empty "after the dry run with the option first"
+
+  CURRENT="publish-public.sh: a package that does not match its checksum stops everything"
+  pub_setup
+  printf 'more\n' >> "$FAKE_GH/releases/o__app-dev/v1.1.0/assets/Where-is-My-Money-1.1.0-macos-arm64.pkg"
+  pub_run v1.1.0
+  if [ "$CODE" -ne 0 ]; then pass; else fail "the exit code is 0"; fi
+  expect_error_mentions "checksum"
+  pub_target_is_empty "after the bad checksum"
+  pub_no_release_created
+  pub_run v1.1.0 --dry-run
+  if [ "$CODE" -ne 0 ]; then pass; else fail "the dry run does not check the checksum"; fi
+
+  CURRENT="publish-public.sh: a release without its checksum file stops everything"
+  pub_setup
+  rm -f "$FAKE_GH/releases/o__app-dev/v1.1.0/assets/"*.sha256
+  pub_run v1.1.0
+  if [ "$CODE" -ne 0 ]; then pass; else fail "the exit code is 0"; fi
+  expect_error_mentions "checksum"
+  pub_target_is_empty "after the release without the checksum file"
+  pub_setup
+  printf 'x\n' > "$FAKE_GH/releases/o__app-dev/v1.1.0/assets/second.pkg"
+  pub_run v1.1.0
+  if [ "$CODE" -ne 0 ]; then pass; else fail "two packages: the exit code is 0"; fi
+  pub_target_is_empty "after the release with two packages"
+  pub_setup
+  rm -f "$FAKE_GH/releases/o__app-dev/v1.1.0/assets/"*.pkg
+  pub_run v1.1.0
+  if [ "$CODE" -ne 0 ]; then pass; else fail "no package: the exit code is 0"; fi
+  pub_target_is_empty "after the release without the package"
+
+  CURRENT="publish-public.sh: a tag without a release stops everything"
+  pub_setup
+  rm -rf "$FAKE_GH/releases/o__app-dev/v1.1.0"
+  pub_run v1.1.0
+  if [ "$CODE" -ne 0 ]; then pass; else fail "the exit code is 0"; fi
+  expect_error_mentions "v1.1.0"
+  pub_target_is_empty "after the missing release"
+
+  CURRENT="publish-public.sh: the arguments are checked"
+  pub_setup
+  pub_run
+  if [ "$CODE" -ne 0 ]; then pass; else fail "no tag: the exit code is 0"; fi
+  expect_error_mentions "usage"
+  pub_run 1.1.0
+  if [ "$CODE" -ne 0 ]; then pass; else fail "a tag without v: the exit code is 0"; fi
+  pub_run v1.1
+  if [ "$CODE" -ne 0 ]; then pass; else fail "a tag without the patch number: the exit code is 0"; fi
+  pub_run v1.1.0-rc.1
+  if [ "$CODE" -ne 0 ]; then pass; else fail "a pre-release tag: the exit code is 0"; fi
+  expect_error_mentions "is not vX.Y.Z"
+  pub_run --bogus v1.1.0
+  if [ "$CODE" -ne 0 ]; then pass; else fail "an unknown option: the exit code is 0"; fi
+  expect_error_mentions "usage"
+  pub_run v1.0.0 v1.1.0
+  if [ "$CODE" -ne 0 ]; then pass; else fail "two tags: the exit code is 0"; fi
+  pub_run v9.9.9
+  if [ "$CODE" -ne 0 ]; then pass; else fail "a tag that does not exist: the exit code is 0"; fi
+  expect_error_mentions "v9.9.9 is not in master"
+  pub_target_is_empty "after the wrong arguments"
+
+  CURRENT="publish-public.sh: the private and the public repository must not be the same"
+  pub_setup
+  PUB_TARGET="$PRIVATE"
+  BEFORE="$(pub_hashes "$PRIVATE")"
+  pub_run v1.1.0
+  if [ "$CODE" -ne 0 ]; then pass; else fail "the exit code is 0"; fi
+  expect_error_mentions "same"
+  pub_eq "$BEFORE" "$(pub_hashes "$PRIVATE")" "the private repository"
+  PUB_TARGET=""
+  PUB_SOURCE="$PUBLIC"
+  pub_run v1.1.0
+  if [ "$CODE" -ne 0 ]; then pass; else fail "a private repository without -dev in its name: the exit code is 0"; fi
+  expect_error_mentions "-dev"
+
+  CURRENT="publish-public.sh: an annotated tag with the address of somebody else stops everything"
+  pub_setup
+  GIT_COMMITTER_NAME=Dev GIT_COMMITTER_EMAIL=dev@private.example git -C "$PUB/work" tag -a v1.1.1 -m "Version 1.1.1"
+  git -C "$PUB/work" push -q origin v1.1.1
+  pub_run v1.1.0
+  if [ "$CODE" -ne 0 ]; then pass; else fail "the exit code is 0"; fi
+  expect_error_mentions "tagger"
+  pub_target_is_empty "after the annotated tag with a private address"
+
+  CURRENT="publish-public.sh: a release that the public repository has is not made again"
+  pub_setup
+  mkdir -p "$FAKE_GH/releases/o__app/v1.1.0/assets"
+  pub_run v1.1.0
+  expect_code 0
+  pub_out_has "already"
+  pub_no_release_created
+  pub_eq 4 "$(git -C "$PUBLIC" rev-list --count master)" "the number of the commits (the history is published all the same)"
+else
+  echo "skipped: the tests of publish-public.sh need git"
+fi
+
 echo
 echo "passed: $PASSED, failed: $FAILED"
 [ "$FAILED" -eq 0 ]

@@ -21,14 +21,14 @@ namespace WhereIsMyMoney.Desktop.Controls;
 /// </summary>
 public class SuggestComboBox : ComboBox
 {
-    // Avalonia: zmiana SelectedIndex w edytowalnym ComboBox synchronicznie nadpisuje Text nazwą itemu
-    // (UpdateInputTextFromSelection), co przycina kursor i psuje tekst wpisany przez użytkownika.
-    // Przy włączonym prywatnym polu _skipNextTextChanged ta aktualizacja jest pomijana, więc podczas
-    // nawigacji strzałkami ustawiamy je na true wokół zmiany SelectedIndex.
-    // Ryzyko: pole jest prywatne — jeśli Avalonia zmieni jego nazwę, reflection zwróci null,
-    // a nawigacja strzałkami znowu będzie zmieniać tekst w polu i przesuwać kursor.
-    // Naprawa: odczytać nową nazwę pola ze źródeł Avalonii
-    // (GitHub: src/Avalonia.Controls/ComboBox.cs) i zaktualizować string poniżej.
+    // Avalonia: changing SelectedIndex of an editable ComboBox synchronously overwrites Text with the name of the item
+    // (UpdateInputTextFromSelection), which cuts the cursor and spoils the text that the user typed.
+    // While the private field _skipNextTextChanged is on, this update is skipped, so during
+    // the navigation with the arrows we set it to true around the change of SelectedIndex.
+    // Risk: the field is private. If Avalonia renames it, the reflection returns null,
+    // and the navigation with the arrows changes the text in the box again and moves the cursor.
+    // Fix: read the new name of the field from the sources of Avalonia
+    // (GitHub: src/Avalonia.Controls/ComboBox.cs) and update the string below.
     private static readonly FieldInfo? SkipNextTextChangedField =
         typeof(ComboBox).GetField("_skipNextTextChanged", BindingFlags.NonPublic | BindingFlags.Instance);
 
@@ -233,7 +233,7 @@ public class SuggestComboBox : ComboBox
         var savedItem = _navigationSavedItem;
         EndPreview();
 
-        // ComboBox po zamknięciu popupu robi Focus() + SelectAll() i dopiero potem zgłasza to zdarzenie.
+        // After the popup closes, the ComboBox does Focus() + SelectAll() and only then raises this event.
         Dispatcher.UIThread.Post(CollapseSelection);
 
         Dispatcher.UIThread.Post(() =>
