@@ -119,6 +119,10 @@ A merged pull request that makes a release gets its tag by itself, and a GitHub 
 
 Every pull request into `master` is built and tested by GitHub Actions (`.github/workflows/ci.yml`): the build must have no warning, and all the tests must pass: the test projects in `tests/` and the tests of the scripts of the release (`tests/release-scripts/run-tests.sh`). The check only reads the repository: it has no write permission and no secret.
 
+## Contributing
+
+How to report a vulnerability, and which versions get fixes, is in [SECURITY.md](SECURITY.md).
+
 ## About the history
 
 The first versions of the application were developed in a private repository, together with its tracker. The references `#N` in the messages of the older commits belong to that tracker, which is not public.
