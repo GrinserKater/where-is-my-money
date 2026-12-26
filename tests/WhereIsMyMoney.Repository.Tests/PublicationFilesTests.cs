@@ -195,6 +195,57 @@ public class PublicationFilesTests
     }
 
     [Fact]
+    public void TheGuideForContributors_SaysHowToBuildAndTest()
+    {
+        var guide = Text("CONTRIBUTING.md");
+
+        Assert.Contains("# Contributing", guide);
+        Assert.Contains("## Building and testing", guide);
+        Assert.Contains(".NET 10 SDK", guide);
+        Assert.Contains("dotnet build -c Release -warnaserror -warnnotaserror:NU1901,NU1902,NU1903,NU1904", guide);
+        Assert.Contains("dotnet test -c Release", guide);
+        Assert.Contains("tests/release-scripts/run-tests.sh", guide);
+    }
+
+    [Fact]
+    public void TheGuideForContributors_SaysHowToProposeAChange_AndWhichPrefixOfTheTitleMakesARelease()
+    {
+        var guide = Text("CONTRIBUTING.md");
+
+        Assert.Contains("## Proposing a change", guide);
+        Assert.Contains("open an issue first", guide);
+        Assert.Contains("pull request into `master`", guide);
+        Assert.Contains("`feat!:`", guide);
+        Assert.Contains("`feat:`", guide);
+        Assert.Contains("`fix:`", guide);
+        Assert.Contains("`perf:`", guide);
+        Assert.Contains("no release", guide);
+        Assert.Contains("`## Summary`", guide);
+        Assert.Contains("check of GitHub Actions must pass", guide);
+        Assert.Contains("only the owner merges", guide);
+    }
+
+    [Fact]
+    public void TheGuideForContributors_SaysThatAContributionIsUnderTheLicenceOfTheProject()
+    {
+        var guide = Text("CONTRIBUTING.md");
+
+        Assert.Contains("## Licence of a contribution", guide);
+        Assert.Contains("MIT License with the Commons Clause condition", guide);
+        Assert.Contains("(LICENSE)", guide);
+    }
+
+    [Fact]
+    public void TheReadme_LinksTheGuideForContributors()
+    {
+        var readme = Text("README.md");
+
+        var section = readme[readme.IndexOf("## Contributing", StringComparison.Ordinal)..];
+        section = section[..section.IndexOf("\n## ", 1, StringComparison.Ordinal)];
+        Assert.Contains("(CONTRIBUTING.md)", section);
+    }
+
+    [Fact]
     public void TheReadme_LinksTheSecurityPolicy()
     {
         var readme = Text("README.md");
