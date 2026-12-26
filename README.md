@@ -115,6 +115,10 @@ The title of a pull request decides when it is merged into `master`:
 
 A merged pull request that makes a release gets its tag by itself, and a GitHub release with the installer package and its checksum (GitHub Actions, `.github/workflows/release.yml`). The notes of the release are the `## Summary` section of the description of the pull request (its title when there is none) and, for a breaking change, its `## Breaking changes` section, so the summary is written for the people who use the app: short, and only what changed. A release that was missed can be made by hand: *Actions | Release | Run workflow*.
 
+## Checks
+
+Every pull request into `master` is built and tested by GitHub Actions (`.github/workflows/ci.yml`): the build must have no warning, and all the tests must pass: the test projects in `tests/` and the tests of the scripts of the release (`tests/release-scripts/run-tests.sh`). The check only reads the repository: it has no write permission and no secret.
+
 ## About the history
 
 The first versions of the application were developed in a private repository, together with its tracker. The references `#N` in the messages of the older commits belong to that tracker, which is not public.
