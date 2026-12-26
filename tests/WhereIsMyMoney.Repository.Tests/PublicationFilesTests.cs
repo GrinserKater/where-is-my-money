@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-namespace WhereIsMyMoney.Desktop.Tests;
+namespace WhereIsMyMoney.Repository.Tests;
 
 /// <summary>The files that the code needs to be published (#117): the licence, the notices of what it uses, nothing that is not meant for the public.</summary>
 public class PublicationFilesTests

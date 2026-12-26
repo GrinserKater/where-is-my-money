@@ -9,5 +9,6 @@
     <Project Path="tests/WhereIsMyMoney.Core.Tests/WhereIsMyMoney.Core.Tests.csproj" />
     <Project Path="tests/WhereIsMyMoney.Desktop.Tests/WhereIsMyMoney.Desktop.Tests.csproj" />
     <Project Path="tests/WhereIsMyMoney.Persistence.Tests/WhereIsMyMoney.Persistence.Tests.csproj" />
+    <Project Path="tests/WhereIsMyMoney.Repository.Tests/WhereIsMyMoney.Repository.Tests.csproj" />
   </Folder>
 </Solution>
