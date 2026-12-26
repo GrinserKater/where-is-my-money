@@ -99,6 +99,19 @@ public class PublicationFilesTests
         Assert.Contains("which is not public", section);
     }
 
+    [Fact]
+    public void TheReadme_SaysThatEveryPullRequestIsBuiltAndTested()
+    {
+        var readme = Text("README.md");
+
+        Assert.Contains("## Checks", readme);
+        var section = readme[readme.IndexOf("## Checks", StringComparison.Ordinal)..];
+        section = section[..section.IndexOf("\n## ", 1, StringComparison.Ordinal)];
+        Assert.Contains("Every pull request into `master` is built and tested", section);
+        Assert.Contains(".github/workflows/ci.yml", section);
+        Assert.True(File.Exists(RootPath(".github/workflows/ci.yml")));
+    }
+
     // ── the notices of what the application uses ────────────────────────────────────────
 
     private static IEnumerable<string> PackagesOfTheApplication() =>
