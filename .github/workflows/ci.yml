@@ -1,0 +1,47 @@
+name: CI
+
+# Every pull request into master is built and tested here (README.md, "Checks"). The workflow only reads the repository: no write
+# permission and no secret. A pull request from a fork runs with a read-only token too, and only after the owner has approved it.
+
+on:
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+# A newer push to a pull request cancels the run of the same pull request that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # The whole history and the tags: MinVer works the version out from them, and on a shallow clone it warns.
+      - name: Check out the code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # A warning fails the build. The warnings of NuGet about a vulnerability of a package (NU1901 to NU1904) stay warnings: a new
+      # advisory should not break every pull request, and Dependabot reports it anyway.
+      - name: Build
+        run: dotnet build -c Release -warnaserror -warnnotaserror:NU1901,NU1902,NU1903,NU1904
+
+      - name: Test the app
+        run: dotnet test --nologo -c Release --no-build
+
+      - name: Test the scripts of the release
+        run: tests/release-scripts/run-tests.sh
