@@ -465,6 +465,102 @@ RUBY
   if printf '%s\n' "$USES" | grep -vqE '^[a-z]+\.uses=actions/(checkout|setup-dotnet|upload-artifact)@v[0-9]+$'; then
     fail "an action is not an official one at a major version: $(printf '%s\n' "$USES" | grep -vE '^[a-z]+\.uses=actions/(checkout|setup-dotnet|upload-artifact)@v[0-9]+$' | head -2 | tr '\n' '|')"
   else pass; fi
+  # ── the workflow of the checks (.github/workflows/ci.yml) ──────────────────────────────────────────────────────────
+  CI_WORKFLOW="$HERE/../../.github/workflows/ci.yml"
+  FACTS="$WORK/ci-facts"
+
+  CURRENT="ci: it can be read"
+  cat > "$WORK/ci-facts.rb" <<'RUBY'
+require 'yaml'
+text = File.read(ARGV[0])
+wf = YAML.load(text)
+on = wf['on'] || wf[true]
+perms = ->(h) { (h || {}).map { |k, v| "#{k}:#{v}" }.sort.join(',') }
+puts "name=#{wf['name']}"
+puts "triggers=#{on.keys.sort.join(',')}"
+puts "trigger.pull_request.branches=#{Array(on['pull_request'] && on['pull_request']['branches']).join(',')}"
+puts "permissions=#{perms.call(wf['permissions'])}"
+puts "writes" if text =~ /:\s*write\b/
+puts "uses-secrets" if text.include?('secrets.')
+puts "concurrency.group=#{wf['concurrency'] && wf['concurrency']['group']}"
+puts "concurrency.cancel=#{wf['concurrency'] && wf['concurrency']['cancel-in-progress']}"
+puts "shell=#{wf.dig('defaults', 'run', 'shell')}"
+puts "jobs=#{wf['jobs'].keys.join(',')}"
+wf['jobs'].each do |name, job|
+  puts "#{name}.runs-on=#{job['runs-on']}"
+  puts "#{name}.permissions=#{perms.call(job['permissions'])}"
+  puts "#{name}.timeout=#{job['timeout-minutes']}"
+  order = []
+  (job['steps'] || []).each do |step|
+    with = step['with'] || {}
+    uses = step['uses'].to_s
+    run = step['run'].to_s
+    puts "#{name}.uses=#{uses}" unless uses.empty?
+    puts "#{name}.run-has-expression" if run.include?('${{')
+    if uses.start_with?('actions/checkout')
+      order << 'checkout'
+      puts "#{name}.checkout-fetch-depth=#{with['fetch-depth']}"
+    end
+    if uses.start_with?('actions/setup-dotnet')
+      order << 'setup-dotnet'
+      puts "#{name}.dotnet-version=#{with['dotnet-version']}"
+    end
+    if run.include?('dotnet build')
+      order << 'build'
+      puts "#{name}.builds-with=#{run.strip}"
+    end
+    if run.include?('dotnet test')
+      order << 'test'
+      puts "#{name}.tests-with=#{run.strip}"
+    end
+    if run.include?('run-tests.sh')
+      order << 'scripts'
+      puts "#{name}.tests-scripts-with=#{run.strip}"
+    end
+  end
+  puts "#{name}.order=#{order.join(',')}"
+end
+RUBY
+  if [ -f "$CI_WORKFLOW" ] && ruby "$WORK/ci-facts.rb" "$CI_WORKFLOW" > "$FACTS" 2>"$WORK/facts.err"; then pass; else fail "the workflow is missing or no YAML: $(cat "$WORK/facts.err" 2>&1)"; : > "$FACTS"; fi
+
+  CURRENT="ci: it starts on a pull request into master, and on nothing else"
+  expect_fact "name=CI"
+  expect_fact "triggers=pull_request"
+  expect_fact "trigger.pull_request.branches=master"
+
+  CURRENT="ci: it can only read, uses no secret, and puts no text of a pull request into a script"
+  expect_fact "permissions=contents:read"
+  expect_fact "build-and-test.permissions="
+  expect_no_fact '^writes$'
+  expect_no_fact '^uses-secrets$'
+  expect_no_fact '\.run-has-expression$'
+
+  CURRENT="ci: one job on Linux that cannot run for ever, and a newer push to a pull request cancels the older run"
+  expect_fact "jobs=build-and-test"
+  expect_fact "build-and-test.runs-on=ubuntu-24.04"
+  expect_fact "build-and-test.timeout=20"
+  expect_fact 'concurrency.group=ci-${{ github.ref }}'
+  expect_fact "concurrency.cancel=true"
+  expect_fact "shell=bash"
+
+  CURRENT="ci: the whole history is fetched (MinVer needs the tags), then .NET 10, the build, the tests of the app and of the scripts, in this order"
+  expect_fact "build-and-test.checkout-fetch-depth=0"
+  expect_fact "build-and-test.dotnet-version=10.0.x"
+  expect_fact "build-and-test.order=checkout,setup-dotnet,build,test,scripts"
+
+  CURRENT="ci: a warning fails the build (but not the warnings of NuGet about vulnerabilities), and the tests run on what was built"
+  expect_fact "build-and-test.builds-with=dotnet build -c Release -warnaserror -warnnotaserror:NU1901,NU1902,NU1903,NU1904"
+  expect_fact "build-and-test.tests-with=dotnet test --nologo -c Release --no-build"
+  expect_fact "build-and-test.tests-scripts-with=tests/release-scripts/run-tests.sh"
+
+  CURRENT="ci: only the official actions, each pinned to a major version"
+  CI_USES="$(grep -E '\.uses=' "$FACTS" || true)"
+  for pinned in 'actions/checkout@v7' 'actions/setup-dotnet@v6'; do
+    if grep -Fxq -- "build-and-test.uses=$pinned" "$FACTS"; then pass; else fail "the workflow does not use $pinned"; fi
+  done
+  if printf '%s\n' "$CI_USES" | grep -vqE '^[a-z-]+\.uses=actions/(checkout@v7|setup-dotnet@v6)$'; then
+    fail "an action is not one of the two official ones at the expected major version: $(printf '%s\n' "$CI_USES" | grep -vE '^[a-z-]+\.uses=actions/(checkout@v7|setup-dotnet@v6)$' | head -2 | tr '\n' '|')"
+  else pass; fi
 else
   echo "skipped: the tests of the workflow need ruby"
 fi
