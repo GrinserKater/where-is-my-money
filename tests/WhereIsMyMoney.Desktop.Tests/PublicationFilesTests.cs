@@ -158,6 +158,21 @@ public class PublicationFilesTests
         Assert.NotEmpty(Directory.GetFiles(RootPath("src/WhereIsMyMoney.Desktop/Assets/Fonts"), "Manrope-*.ttf"));
     }
 
+    // ── the owner of the code ───────────────────────────────────────────────────────────
+
+    [Fact]
+    public void TheCodeowners_NameTheOwnerForTheWholeRepository()
+    {
+        Assert.True(File.Exists(RootPath(".github/CODEOWNERS")));
+
+        var rules = Text(".github/CODEOWNERS")
+            .Split('\n')
+            .Select(line => line.Trim())
+            .Where(line => line.Length > 0 && !line.StartsWith('#'));
+
+        Assert.Contains("* @GrinserKater", rules);
+    }
+
     // ── what is not published ───────────────────────────────────────────────────────────
 
     [Fact]
