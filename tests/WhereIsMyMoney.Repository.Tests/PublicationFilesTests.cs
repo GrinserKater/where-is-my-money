@@ -171,6 +171,40 @@ public class PublicationFilesTests
         Assert.NotEmpty(Directory.GetFiles(RootPath("src/WhereIsMyMoney.Desktop/Assets/Fonts"), "Manrope-*.ttf"));
     }
 
+    // ── the files for the people who use the project and help with it (#2) ─────────────────────────
+
+    [Fact]
+    public void TheSecurityPolicy_SaysHowToReportAVulnerabilityPrivately()
+    {
+        var policy = Text("SECURITY.md");
+
+        Assert.Contains("# Security policy", policy);
+        Assert.Contains("[Report a vulnerability](https://github.com/GrinserKater/where-is-my-money/security/advisories/new)", policy);
+        Assert.Contains("privately", policy);
+        Assert.DoesNotContain("@", policy);
+    }
+
+    [Fact]
+    public void TheSecurityPolicy_SaysThatOnlyTheLatestReleaseGetsFixes()
+    {
+        var policy = Text("SECURITY.md");
+
+        Assert.Contains("## Supported versions", policy);
+        Assert.Contains("Only the latest release gets fixes", policy);
+        Assert.Contains("https://github.com/GrinserKater/where-is-my-money/releases/latest", policy);
+    }
+
+    [Fact]
+    public void TheReadme_LinksTheSecurityPolicy()
+    {
+        var readme = Text("README.md");
+
+        Assert.Contains("## Contributing", readme);
+        var section = readme[readme.IndexOf("## Contributing", StringComparison.Ordinal)..];
+        section = section[..section.IndexOf("\n## ", 1, StringComparison.Ordinal)];
+        Assert.Contains("(SECURITY.md)", section);
+    }
+
     // ── the owner of the code ───────────────────────────────────────────────────────────
 
     [Fact]
