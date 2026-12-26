@@ -121,7 +121,7 @@ Every pull request into `master` is built and tested by GitHub Actions (`.github
 
 ## Contributing
 
-How to report a vulnerability, and which versions get fixes, is in [SECURITY.md](SECURITY.md).
+How to build the application and to propose a change is in [CONTRIBUTING.md](CONTRIBUTING.md). How to report a vulnerability, and which versions get fixes, is in [SECURITY.md](SECURITY.md).
 
 ## About the history
 
