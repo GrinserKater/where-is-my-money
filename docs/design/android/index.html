@@ -11,11 +11,11 @@
 @font-face { font-family: Manrope; font-weight: 700; src: url("../../../src/WhereIsMyMoney.Desktop/Assets/Fonts/Manrope-Bold.ttf"); }
 
 :root {
-  --bg: #141417; --surface: #1A1A24; --popup: #1C1C28;
+  --bg: #141417; --surface: #1A1A24; --popup: #1C1C28; --dialog: #252530;
   --line: #252530; --line2: #2E2E3E; --line3: #30303E;
   --text: #F0F0F5; --text2: #B8B8CC; --muted: #7A7A90; --label: #5A5A6E; --dim: #3A3A4E;
   --accent: #7C6AF7; --accent-line: #3A3265;
-  --income: #4CAF50; --expense: #EF5350; --transfer: #7C6AF7; --adjust: #FF9800;
+  --income: #4CAF50; --expense: #EF5350; --transfer: #7C6AF7; --adjust: #FF9800; --warn: #F5C542;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; }
@@ -28,8 +28,17 @@ input { font: inherit; }
 .statusbar { height: 28px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 22px; font-size: 12px; font-weight: 600; color: var(--text2); }
 .gesture { height: 22px; flex: none; display: flex; justify-content: center; align-items: center; }
 .gesture i { width: 120px; height: 4px; border-radius: 2px; background: var(--dim); }
-.viewport { position: relative; flex: 1; min-height: 0; }
-.screen { position: absolute; inset: 0; display: none; flex-direction: column; }
+.navbar { display: none; height: 48px; flex: none; justify-content: space-around; align-items: center; padding: 0 28px; }
+.phone.nav3 .navbar { display: flex; }
+.phone.nav3 .gesture { display: none; }
+.navkey { width: 72px; height: 44px; border-radius: 22px; display: grid; place-items: center; }
+.navkey:active { background: #ffffff14; }
+.navkey svg { width: 22px; height: 22px; stroke: var(--text2); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.seg { display: flex; border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; margin-bottom: 8px; }
+.seg button { flex: 1; padding: 10px 8px; font-size: 12px; color: var(--text2); }
+.seg button.on { background: #7C6AF724; color: var(--text); }
+.viewport { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.screen { position: absolute; inset: 0; display: none; flex-direction: column; background: var(--bg); }
 .screen.active { display: flex; }
 .scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
 .scroll::-webkit-scrollbar { display: none; }
@@ -38,8 +47,9 @@ input { font: inherit; }
 .appbar { height: 56px; flex: none; display: flex; align-items: center; padding: 0 4px 0 16px; gap: 10px; }
 .appbar.back { padding-left: 4px; }
 .appbar .title { font-size: 14px; font-weight: 700; letter-spacing: -0.2px; flex: 1; }
+.appbar.back .title { font-size: 16px; padding-left: 4px; }
 .appbar img { width: 36px; height: 36px; margin: -3px; margin-right: 0; }
-.iconbtn { width: 48px; height: 48px; border-radius: 24px; display: grid; place-items: center; }
+.iconbtn { width: 48px; height: 48px; border-radius: 24px; display: grid; place-items: center; flex: none; }
 .iconbtn:active { background: #ffffff14; }
 .iconbtn svg { width: 22px; height: 22px; stroke: var(--text2); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -57,39 +67,62 @@ input { font: inherit; }
 /* Accounts */
 .section { margin: 0 16px 4px; color: var(--dim); }
 .group { margin-top: 6px; }
-.grouphead { display: flex; align-items: center; gap: 6px; min-height: 44px; width: 100%; padding: 0 16px 0 10px; }
+.grouprow { display: flex; align-items: center; }
+.grouphead { display: flex; align-items: center; gap: 6px; min-height: 44px; flex: 1; padding: 0 16px 0 10px; text-align: left; }
 .grouphead svg { width: 14px; height: 14px; stroke: var(--label); fill: none; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
 .group.collapsed .grouphead svg { transform: rotate(-90deg); }
 .grouphead span { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; color: var(--label); text-transform: uppercase; }
+.grouprow .iconbtn { width: 44px; height: 44px; margin-right: 4px; }
+.grouprow .iconbtn svg { width: 18px; height: 18px; stroke: var(--label); }
 .group.collapsed .rows { display: none; }
-.acc { display: flex; align-items: center; gap: 12px; width: calc(100% - 16px); margin: 1px 8px; padding: 10px 12px; min-height: 64px; border-radius: 8px; text-align: left; position: relative; }
+.emptygroup { margin: 2px 20px 6px; font-size: 13px; color: var(--dim); min-height: 36px; display: flex; align-items: center; }
+.acc { display: flex; align-items: center; gap: 12px; width: calc(100% - 16px); margin: 1px 8px; padding: 10px 12px; min-height: 64px; border-radius: 8px; text-align: left; position: relative; user-select: none; -webkit-user-select: none; }
 .acc::before { content: ""; position: absolute; inset: 0; border-radius: 8px; background: var(--tint); opacity: .10; }
 .acc:active::after { content: ""; position: absolute; inset: 0; border-radius: 8px; background: #ffffff14; }
 .acc > * { position: relative; }
 .acc .emoji { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 22px; background: color-mix(in srgb, var(--tint) 22%, transparent); flex: none; }
+.acc .emoji svg { width: 24px; height: 24px; }
 .acc .name { font-size: 15px; font-weight: 600; color: var(--text); }
 .acc .cur { font-size: 11px; font-weight: 600; letter-spacing: 0.4px; color: var(--label); margin-top: 2px; }
 .acc .mid { flex: 1; min-width: 0; }
 .acc .bal { font-size: 15px; font-weight: 700; letter-spacing: -0.3px; }
+.acc.muted .name, .acc.muted .bal { color: var(--text2); }
 
-/* FAB, sheets, menu, toast */
+/* FAB, sheets, menu, dialogs, toast */
 .fab { position: absolute; right: 16px; bottom: 16px; width: 56px; height: 56px; border-radius: 16px; background: var(--accent); display: grid; place-items: center; box-shadow: 0 6px 18px #00000080; z-index: 5; }
 .fab svg { width: 24px; height: 24px; stroke: var(--bg); stroke-width: 2.2; stroke-linecap: round; fill: none; }
 .overlay { position: absolute; inset: 0; background: #00000080; display: none; z-index: 20; }
 .overlay.open { display: block; }
-.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--popup); border-top: 1px solid var(--line2); border-radius: 20px 20px 0 0; padding: 8px 8px 16px; }
-.sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--dim); margin: 4px auto 8px; }
-.sheetitem { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 0 14px; border-radius: 8px; font-size: 15px; font-weight: 500; color: var(--text2); text-align: left; }
+.overlay.center.open { display: flex; align-items: center; justify-content: center; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--popup); border-top: 1px solid var(--line2); border-radius: 20px 20px 0 0; padding: 8px 8px 16px; max-height: 80%; display: flex; flex-direction: column; }
+.sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--dim); margin: 4px auto 8px; flex: none; }
+.sheet .sheettitle { display: flex; align-items: center; gap: 10px; padding: 4px 14px 10px; font-size: 13px; font-weight: 600; color: var(--label); flex: none; }
+.sheetitem { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 0 14px; border-radius: 8px; font-size: 15px; font-weight: 500; color: var(--text2); text-align: left; }
 .sheetitem:active { background: #25253E; }
-.menu { position: absolute; top: 8px; right: 8px; min-width: 220px; background: var(--popup); border: 1px solid var(--line2); border-radius: 8px; padding: 4px; }
+.sheetitem.danger { color: var(--expense); }
+.sheetitem .ic { width: 20px; text-align: center; color: var(--label); }
+.sheetitem.danger .ic { color: var(--expense); }
+.menu { position: absolute; top: 8px; right: 8px; min-width: 240px; background: var(--popup); border: 1px solid var(--line2); border-radius: 8px; padding: 4px; }
 .menu .sheetitem { min-height: 48px; font-size: 14px; }
+.dialog { width: calc(100% - 40px); max-width: 360px; background: var(--dialog); border-radius: 14px; padding: 24px 22px 20px; box-shadow: 0 8px 40px #50000000; }
+.dialog h3 { margin: 0 0 10px; font-size: 16px; font-weight: 700; }
+.dialog p { margin: 0 0 10px; font-size: 13px; line-height: 20px; color: #B0B0C8; }
+.dialog p.warn { color: var(--warn); }
+.dialog .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.btn { height: 48px; border-radius: 8px; border: 1px solid var(--line3); color: #B0B0C8; font-size: 14px; font-weight: 500; display: grid; place-items: center; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn.danger { background: var(--expense); border-color: var(--expense); color: #fff; font-weight: 600; }
+.btn[disabled] { opacity: .4; pointer-events: none; }
 .toast { position: absolute; left: 16px; right: 16px; bottom: 90px; background: var(--popup); border: 1px solid var(--accent-line); border-radius: 10px; padding: 12px 14px; font-size: 13px; color: var(--text2); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 30; }
 .toast.show { opacity: 1; }
 
 /* Account screen */
 .acchead { padding: 4px 20px 16px; border-bottom: 1px solid var(--line); }
 .acchead .who { font-size: 13px; font-weight: 600; color: var(--label); letter-spacing: 0.2px; display: flex; align-items: center; gap: 8px; }
+.acchead .who svg { width: 16px; height: 16px; }
 .acchead .balance { font-size: 32px; font-weight: 700; letter-spacing: -0.8px; margin-top: 4px; }
+.chipro { display: none; margin-top: 8px; width: fit-content; padding: 3px 8px; border: 1px solid var(--line2); border-radius: 4px; background: var(--popup); font-size: 10px; font-weight: 700; letter-spacing: 0.8px; color: var(--label); }
+.chipro.show { display: block; }
 .tools { padding: 12px 16px 6px; display: grid; gap: 10px; }
 .toolrow { display: flex; gap: 10px; }
 .search { flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: var(--surface); border: 1px solid var(--line2); border-radius: 8px; }
@@ -104,7 +137,7 @@ input { font: inherit; }
 .panel.open { display: grid; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .chip { height: 40px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--text2); }
-.chip.on { border-color: var(--accent); background: #247C6AF7; color: var(--text); }
+.chip.on { border-color: var(--accent); background: #7C6AF724; color: var(--text); }
 .datefields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
 .datefield { height: 44px; display: flex; align-items: center; padding: 0 12px; background: var(--bg); border: 1px solid var(--line2); border-radius: 8px; font-size: 14px; color: #404055; }
 .resultline { display: none; align-items: center; justify-content: space-between; padding: 0 2px; font-size: 12px; color: var(--muted); min-height: 32px; }
@@ -132,6 +165,41 @@ input { font: inherit; }
 .empty b { display: block; font-size: 16px; font-weight: 600; color: var(--dim); }
 .empty span { display: block; margin-top: 8px; font-size: 13px; color: #2A2A3A; }
 
+/* Account form */
+.form { padding: 8px 20px 24px; display: grid; gap: 20px; }
+.flabel { display: flex; gap: 5px; align-items: baseline; font-size: 12px; font-weight: 700; letter-spacing: 0.8px; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+.flabel .req { color: var(--accent); }
+.flabel .opt { font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--label); text-transform: none; }
+.input { width: 100%; height: 48px; padding: 0 12px; background: var(--popup); border: 1px solid var(--line3); border-radius: 8px; color: var(--text); font-size: 15px; outline: 0; text-align: left; display: flex; align-items: center; }
+.input:focus { border-color: var(--accent); }
+.input.ph { color: #404055; }
+.input.bad { border-color: var(--expense); }
+.icons { display: flex; gap: 10px; flex-wrap: wrap; }
+.icontile { width: 48px; height: 48px; border-radius: 8px; background: #191920; border: 1px solid #2E2E3A; display: grid; place-items: center; font-size: 22px; }
+.icontile svg { width: 24px; height: 24px; stroke: var(--label); fill: none; stroke-width: 1.3; }
+.icontile.plus { background: none; border-style: dashed; }
+.icontile.plus svg { stroke-width: 1.6; stroke-linecap: round; width: 16px; height: 16px; }
+.icontile.on { background: #1E1A3A; border: 1.5px solid var(--accent); }
+.icontile.on svg { stroke: var(--accent); }
+.swatches { display: flex; gap: 12px; flex-wrap: wrap; }
+.swatch { width: 40px; height: 40px; border-radius: 20px; background: var(--c); position: relative; }
+.swatch.on::after { content: ""; position: absolute; inset: -5px; border-radius: 25px; border: 2px solid var(--c); }
+.swatch.on::before { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--bg); font-weight: 700; }
+.err { font-size: 12px; color: var(--expense); margin-top: 6px; display: none; }
+.err.show { display: block; }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line2); border-bottom: 1px solid var(--line2); min-height: 64px; width: 100%; text-align: left; }
+.toggle b { display: block; font-size: 14px; font-weight: 600; }
+.toggle small { display: block; font-size: 12px; color: var(--label); margin-top: 3px; }
+.switch { width: 46px; height: 26px; border-radius: 13px; background: var(--dim); position: relative; flex: none; transition: background .15s; }
+.switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 10px; background: var(--text2); transition: transform .15s; }
+.switch.on { background: var(--accent); }
+.switch.on::after { transform: translateX(20px); background: #fff; }
+.bottombar { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 20px 12px; border-top: 1px solid var(--line); background: var(--bg); }
+.curlist { overflow-y: auto; scrollbar-width: none; }
+.curitem { display: flex; align-items: center; min-height: 52px; padding: 0 14px; width: 100%; border-radius: 8px; font-size: 15px; text-align: left; color: var(--text); }
+.curitem:active { background: #25253E; }
+.curitem.on { background: #2D2A50; }
+
 /* Notes next to the phone */
 .notes { width: 300px; font-size: 13px; line-height: 1.5; color: var(--text2); }
 .notes h1 { font-size: 18px; margin: 0 0 4px; color: var(--text); }
@@ -142,21 +210,27 @@ input { font: inherit; }
 .notes .jump.on { border-color: var(--accent); color: var(--text); }
 
 @media (max-width: 820px) {
+  html, body { height: auto; min-height: 100%; }
+  body { flex-direction: column; justify-content: flex-start; }
+  .notes { width: 390px; max-width: 100%; }
+}
+@media (max-width: 820px) and (pointer: coarse) {
+  html, body { height: 100%; }
   body { padding: 0; display: block; }
   .notes { display: none; }
   .phone { width: 100vw; height: 100dvh; border-radius: 0; border: 0; }
-  .statusbar, .gesture { display: none; }
+  .statusbar, .gesture, .navbar { display: none !important; }
 }
 </style>
 </head>
 <body>
 
-<div class="phone" id="phone">
+<div class="phone nav3 samsung" id="phone">
   <div class="statusbar"><span>9:41</span><span>▮▮▮ 100%</span></div>
   <div class="viewport">
 
     <!-- Screen: Accounts -->
-    <section class="screen active" id="accounts" data-title="Accounts">
+    <section class="screen active" id="accounts">
       <div class="appbar">
         <img src="../../../src/WhereIsMyMoney.Desktop/Assets/AppIcon/app-icon-1024.png" alt="">
         <div class="title">Where is My Money</div>
@@ -172,22 +246,25 @@ input { font: inherit; }
         </div>
         <div class="label section">Accounts</div>
         <div id="groups"></div>
+        <div id="hiddenSection"></div>
+        <div id="archivedSection"></div>
         <div style="height:96px"></div>
       </div>
       <button class="fab" id="fabAccounts" aria-label="Add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     </section>
 
     <!-- Screen: Account -->
-    <section class="screen" id="account" data-title="Account">
+    <section class="screen" id="account">
       <div class="appbar back">
         <button class="iconbtn" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
         <div class="title"></div>
-        <button class="iconbtn" data-toast="The actions of an account are not designed yet" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg></button>
+        <button class="iconbtn" id="accMenuBtn" aria-label="Account actions"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg></button>
       </div>
       <div class="scroll" id="accScroll">
         <div class="acchead">
           <div class="who"><span id="accEmoji"></span><span id="accName"></span></div>
           <div class="balance" id="accBalance"></div>
+          <div class="chipro" id="accRO">ARCHIVED · READ ONLY</div>
         </div>
         <div class="tools">
           <div class="toolrow">
@@ -223,9 +300,60 @@ input { font: inherit; }
       <button class="fab" id="fabAccount" aria-label="Add transaction"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     </section>
 
+    <!-- Screen: New / edit account -->
+    <section class="screen" id="accountForm">
+      <div class="appbar back">
+        <button class="iconbtn" data-back aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <div class="title" id="formTitle">New account</div>
+      </div>
+      <div class="scroll">
+        <div class="form">
+          <div>
+            <div class="flabel">Name <span class="req">*</span></div>
+            <input class="input" id="fName" placeholder="Account name" autocomplete="off">
+          </div>
+          <div>
+            <div class="flabel">Currency <span class="req">*</span></div>
+            <button class="input ph" id="fCur">Search currency…</button>
+          </div>
+          <div>
+            <div class="flabel" id="fBalLabel">Initial balance</div>
+            <input class="input" id="fBal" placeholder="0.00" inputmode="decimal" autocomplete="off">
+            <div class="err" id="fBalErr">Enter a number, for example 1250.00</div>
+          </div>
+          <div>
+            <div class="flabel">Icon <span class="opt">(optional)</span></div>
+            <div class="icons" id="fIcons"></div>
+            <div id="fEmojiWrap" style="display:none; margin-top:10px">
+              <input class="input" id="fEmoji" placeholder="Paste any emoji here" autocomplete="off">
+              <div class="err" id="fEmojiErr">That is not an emoji.</div>
+            </div>
+          </div>
+          <div>
+            <div class="flabel">Colour <span class="opt">(optional)</span></div>
+            <div class="swatches" id="fSwatches"></div>
+          </div>
+          <div>
+            <div class="flabel">Group</div>
+            <input class="input" id="fGroup" placeholder="No group (or type new name…)" autocomplete="off">
+            <div class="chips" id="fGroupChips"></div>
+          </div>
+          <button class="toggle" id="fHidden">
+            <span><b>Hidden account</b><small>Not shown in the main account list</small></span>
+            <span class="switch" id="fHiddenSwitch"></span>
+          </button>
+        </div>
+      </div>
+      <div class="bottombar">
+        <button class="btn" data-back>Cancel</button>
+        <button class="btn primary" id="fSave" disabled>Save</button>
+      </div>
+    </section>
+
     <!-- Overlays -->
     <div class="overlay" id="menuOverlay">
       <div class="menu">
+        <button class="sheetitem" data-act="newGroup">New group…</button>
         <button class="sheetitem" data-toast="The import from JSON is not designed yet">Import from JSON</button>
         <button class="sheetitem" data-toast="The About screen is not designed yet">About Where is My Money</button>
       </div>
@@ -233,13 +361,52 @@ input { font: inherit; }
     <div class="overlay" id="addOverlay">
       <div class="sheet">
         <div class="grab"></div>
-        <button class="sheetitem" data-toast="The form of a transaction is not designed yet"><span>＋</span> New transaction</button>
-        <button class="sheetitem" data-toast="The form of an account is not designed yet"><span>＋</span> New account</button>
+        <button class="sheetitem" data-toast="The form of a transaction is not designed yet"><span class="ic">＋</span> New transaction</button>
+        <button class="sheetitem" data-act="newAccount"><span class="ic">＋</span> New account</button>
+      </div>
+    </div>
+    <div class="overlay" id="actionsOverlay"><div class="sheet" id="actionsSheet"></div></div>
+    <div class="overlay" id="groupOverlay">
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sheettitle" id="groupSheetTitle"></div>
+        <button class="sheetitem" data-act="newGroup"><span class="ic">＋</span> New group…</button>
+        <button class="sheetitem" data-act="renameGroup"><span class="ic">✎</span> Rename…</button>
+        <button class="sheetitem danger" data-act="deleteGroup"><span class="ic">🗑</span> Delete</button>
+      </div>
+    </div>
+    <div class="overlay" id="currencyOverlay">
+      <div class="sheet" style="height:70%">
+        <div class="grab"></div>
+        <div style="padding:0 6px 8px"><input class="input" id="curSearch" placeholder="Search currency…" autocomplete="off"></div>
+        <div class="curlist" id="curList"></div>
+      </div>
+    </div>
+    <div class="overlay center" id="deleteOverlay">
+      <div class="dialog">
+        <h3>Delete Account</h3>
+        <p id="delMsg"></p>
+        <p class="warn" id="delTransfers"></p>
+        <div class="btns">
+          <button class="btn" data-close>Cancel</button>
+          <button class="btn danger" id="delConfirm">Delete</button>
+        </div>
+      </div>
+    </div>
+    <div class="overlay center" id="groupNameOverlay">
+      <div class="dialog">
+        <h3 id="gnTitle">New group</h3>
+        <input class="input" id="gnInput" placeholder="Group name…" autocomplete="off">
+        <div class="btns">
+          <button class="btn" data-close>Cancel</button>
+          <button class="btn primary" id="gnSave" disabled>Save</button>
+        </div>
       </div>
     </div>
     <div class="toast" id="toast"></div>
   </div>
   <div class="gesture"><i></i></div>
+  <div class="navbar" id="navbar"></div>
 </div>
 
 <aside class="notes">
@@ -249,25 +416,45 @@ input { font: inherit; }
   <button class="jump on" data-go="accounts">Accounts</button>
   <button class="jump" data-go="account:main">Account with transactions</button>
   <button class="jump" data-go="account:trip">Account without transactions</button>
+  <button class="jump" data-go="account:old">Archived account</button>
+  <button class="jump" data-go="actions:main">Actions of an account</button>
+  <button class="jump" data-go="new">New account</button>
+  <button class="jump" data-go="edit:main">Edit account</button>
+  <button class="jump" data-go="delete:main">Delete account with transfers</button>
+  <button class="jump" data-go="delete:trip">Delete account without transactions</button>
+  <h2>System navigation</h2>
+  <div class="seg"><button data-navmode="g">Gestures</button><button data-navmode="3">3 buttons</button></div>
+  <div class="seg"><button data-navorder="samsung">Samsung order</button><button data-navorder="android">Android order</button></div>
+  <p>With 3 buttons the bar is 48 px high, so the screen is about 26 px lower than with gestures. The back button closes an open sheet or dialog first, then goes one screen up.</p>
   <h2>Notes</h2>
   <ul>
     <li>Dark look only, the colours and Manrope are taken from the desktop app.</li>
     <li>Touch targets are at least 48 px high.</li>
     <li>The system back gesture goes one screen up.</li>
+    <li>The actions of an account open from a long press on its row (a right click here) or from the ⋮ on the account screen.</li>
+    <li>The actions of a group open from the ⋮ at its header.</li>
     <li>The list of transactions loads more rows while it is scrolled.</li>
-    <li>Try the search and the filters on the account screen.</li>
   </ul>
 </aside>
 
 <script>
-const ACCOUNTS = [
-  { group: "Daily", items: [
-    { id: "main", emoji: "🏦", name: "Main account", cur: "PLN", bal: 8420.35, tint: "#7C6AF7" },
-    { id: "cash", emoji: "💵", name: "Cash", cur: "PLN", bal: 312.00, tint: "#4CAF50" },
-    { id: "card", emoji: "💳", name: "Credit card", cur: "PLN", bal: -1240.80, tint: "#EF5350" } ] },
-  { group: "Savings", items: [
-    { id: "eur", emoji: "🐷", name: "Savings EUR", cur: "EUR", bal: 3204.10, tint: "#3ECFB2" },
-    { id: "trip", emoji: "✈️", name: "Trip fund", cur: "EUR", bal: 0, tint: "#F5C542" } ] }
+const GROUPS = ["Daily", "Savings"];
+const SWATCHES = ["#7C6AF7", "#5B8CF5", "#3ECFB2", "#4CAF50", "#F5C542", "#F5822A", "#EF5350", "#C96FDD"];
+const CURRENCIES = [["Euro", "EUR"], ["Polish złoty", "PLN"], ["US dollar", "USD"], ["British pound", "GBP"], ["Swiss franc", "CHF"], ["Czech koruna", "CZK"], ["Japanese yen", "JPY"], ["Ukrainian hryvnia", "UAH"]];
+const ICONS = {
+  card: '<rect x="2" y="5" width="13" height="8" rx="2"/><line x1="2" y1="7.5" x2="15" y2="7.5"/>',
+  house: '<path d="M2.5,8 L8.5,3 L14.5,8 M4,7.5 V14 H13 V7.5"/>',
+  person: '<circle cx="8.5" cy="6" r="2.5"/><path d="M3.5,14 C3.5,10.5 13.5,10.5 13.5,14"/>',
+  apps: '<rect x="2.5" y="2.5" width="5" height="5" rx="1.5"/><rect x="9.5" y="2.5" width="5" height="5" rx="1.5"/><rect x="2.5" y="9.5" width="5" height="5" rx="1.5"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.5"/>'
+};
+const ACC = [
+  { id: "main", icon: { emoji: "🏦" }, name: "Main account", cur: "PLN", bal: 8420.35, tint: "#7C6AF7", group: "Daily", state: "active" },
+  { id: "cash", icon: { emoji: "💵" }, name: "Cash", cur: "PLN", bal: 312.00, tint: "#4CAF50", group: "Daily", state: "active" },
+  { id: "card", icon: { builtin: "card" }, name: "Credit card", cur: "PLN", bal: -1240.80, tint: "#EF5350", group: "Daily", state: "active" },
+  { id: "eur", icon: { emoji: "🐷" }, name: "Savings EUR", cur: "EUR", bal: 3204.10, tint: "#3ECFB2", group: "Savings", state: "active" },
+  { id: "trip", icon: { emoji: "✈️" }, name: "Trip fund", cur: "EUR", bal: 0, tint: "#F5C542", group: "Savings", state: "active" },
+  { id: "joint", icon: { builtin: "person" }, name: "Joint account", cur: "PLN", bal: 1500.00, tint: "#C96FDD", group: "Daily", state: "hidden" },
+  { id: "old", icon: { emoji: "🗄️" }, name: "Old savings", cur: "PLN", bal: 0, tint: "#5B8CF5", group: null, state: "archived" }
 ];
 const TX = {
   main: [
@@ -296,51 +483,86 @@ const TX = {
     { d: "26 Dec", t: "TRF", main: "", detail: "From Main account", amt: 93.00 },
     { d: "01 Dec", t: "INC", main: "Interest", detail: "Income", amt: 4.10 }
   ],
+  joint: [{ d: "02 Dec", t: "INC", main: "Contribution", detail: "Income", amt: 1500.00 }],
+  old: [{ d: "05 Mar", t: "EXP", main: "Closing fee", detail: "Bills", amt: -12.00 }],
   trip: []
 };
+const TRANSFER_LEGS = { main: [["Savings EUR", 1]], eur: [["Main account", 1]] };
 const TYPE = { INC: ["Income", "var(--income)", "#4CAF5022"], EXP: ["Expense", "var(--expense)", "#EF535022"], TRF: ["Transfer", "var(--transfer)", "#7C6AF722"], BAL: ["Balance", "var(--adjust)", "#FF980022"] };
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const fmt = (n, cur) => (n < 0 ? "−" : "") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + cur;
-const sfmt = (n, cur) => (n > 0 ? "+" : "") + fmt(n, cur);
-const flat = ACCOUNTS.flatMap(g => g.items);
+const num = (n, cur) => (n < 0 ? "−" : "") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (cur ? " " + cur : "");
+const fmt = num;
+const sfmt = (n, cur) => (n > 0 ? "+" : "") + num(n, cur);
+const byId = id => ACC.find(a => a.id === id);
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 let toastTimer;
 function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
 }
+const closeOverlays = () => $$(".overlay").forEach(o => o.classList.remove("open"));
+const openOverlay = id => { closeOverlays(); $("#" + id).classList.add("open"); };
+
+/* Icons of accounts */
+function iconHtml(a, color) {
+  if (a.icon && a.icon.builtin) return `<svg viewBox="0 0 17 17" fill="none" stroke="${color || "var(--text2)"}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${ICONS[a.icon.builtin]}</svg>`;
+  if (a.icon && a.icon.emoji) return a.icon.emoji;
+  return esc(a.name.charAt(0).toUpperCase());
+}
 
 /* Accounts screen */
+function accRow(a) {
+  return `<button class="acc ${a.state === "archived" ? "muted" : ""}" data-open="${a.id}" style="--tint:${a.tint || "#5A5A6E"}">
+    <span class="emoji">${iconHtml(a)}</span>
+    <span class="mid"><div class="name">${esc(a.name)}</div><div class="cur">${a.cur}</div></span>
+    <span class="bal">${fmt(a.bal, a.cur)}</span></button>`;
+}
+const dots = '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg>';
+const chev = '<svg viewBox="0 0 14 14"><path d="M2.5,5 L7,9 L11.5,5"/></svg>';
+const collapsed = new Set();
+function sectionHtml(key, title, rows, menuName) {
+  return `<div class="group ${collapsed.has(key) ? "collapsed" : ""}" data-key="${key}">
+    <div class="grouprow"><button class="grouphead" data-toggle="${key}">${chev}<span>${title}</span></button>${menuName ? `<button class="iconbtn" data-groupmenu="${esc(menuName)}" aria-label="Group actions">${dots}</button>` : ""}</div>
+    <div class="rows">${rows}</div></div>`;
+}
 function renderAccounts() {
   const totals = {};
-  flat.forEach(a => totals[a.cur] = (totals[a.cur] || 0) + a.bal);
-  $("#totalLines").innerHTML = Object.entries(totals).map(([c, v]) =>
-    `<div class="line"><span class="cur">${c}</span><span class="sum">${fmt(v, "").trim()}</span></div>`).join("");
-  $("#groups").innerHTML = ACCOUNTS.map(g => `
-    <div class="group">
-      <button class="grouphead"><svg viewBox="0 0 14 14"><path d="M2.5,5 L7,9 L11.5,5"/></svg><span>${g.group}</span></button>
-      <div class="rows">${g.items.map(a => `
-        <button class="acc" data-open="${a.id}" style="--tint:${a.tint}">
-          <span class="emoji">${a.emoji}</span>
-          <span class="mid"><div class="name">${a.name}</div><div class="cur">${a.cur}</div></span>
-          <span class="bal">${fmt(a.bal, a.cur)}</span>
-        </button>`).join("")}</div>
-    </div>`).join("");
+  ACC.filter(a => a.state !== "archived").forEach(a => totals[a.cur] = (totals[a.cur] || 0) + a.bal);
+  $("#totalLines").innerHTML = Object.entries(totals)
+    .sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]) || (x[0] < y[0] ? -1 : 1))
+    .map(([c, v]) => `<div class="line"><span class="cur">${c}</span><span class="sum">${num(v)}</span></div>`).join("");
+  const active = a => a.state === "active";
+  let html = GROUPS.map(g => {
+    const rows = ACC.filter(a => active(a) && a.group === g).map(accRow).join("");
+    return sectionHtml("g:" + g, esc(g), rows || '<div class="emptygroup">No accounts yet</div>', g);
+  }).join("");
+  const ungrouped = ACC.filter(a => active(a) && !a.group);
+  if (ungrouped.length) html += sectionHtml("g:", "Ungrouped", ungrouped.map(accRow).join(""), null);
+  $("#groups").innerHTML = html;
+  const hid = ACC.filter(a => a.state === "hidden"), arc = ACC.filter(a => a.state === "archived");
+  $("#hiddenSection").innerHTML = hid.length ? sectionHtml("hidden", "Hidden", hid.map(accRow).join(""), null) : "";
+  $("#archivedSection").innerHTML = arc.length ? sectionHtml("archived", "Archived", arc.map(accRow).join(""), null) : "";
 }
 
 /* Account screen */
 let current = null, selTypes = new Set();
+function fillAccount() {
+  const a = current;
+  $("#accEmoji").innerHTML = iconHtml(a);
+  $("#accName").textContent = a.name;
+  $("#accBalance").textContent = fmt(a.bal, a.cur);
+  const ro = a.state === "archived";
+  $("#accRO").classList.toggle("show", ro);
+  $("#fabAccount").style.display = ro ? "none" : "";
+}
 function openAccount(id) {
-  current = flat.find(a => a.id === id);
-  $("#account .title").textContent = "";
-  $("#accEmoji").textContent = current.emoji;
-  $("#accName").textContent = current.name;
-  $("#accBalance").textContent = fmt(current.bal, current.cur);
-  $("#q").value = ""; selTypes.clear(); $$(".chip").forEach(c => c.classList.remove("on"));
+  current = byId(id);
+  $("#q").value = ""; selTypes.clear(); $$(".chip[data-type]").forEach(c => c.classList.remove("on"));
   $("#filterPanel").classList.remove("open");
-  renderTx(); show("account");
+  fillAccount(); renderTx(); show("account");
   $("#accScroll").scrollTop = 0;
 }
 function matches(t, q) {
@@ -370,6 +592,110 @@ function renderTx() {
   $(".tools").style.display = all.length === 0 ? "none" : "";
 }
 
+/* Actions of an account */
+function openActions(id) {
+  const a = byId(id);
+  const item = (act, ic, label, danger) => `<button class="sheetitem ${danger ? "danger" : ""}" data-act="${act}" data-id="${id}"><span class="ic">${ic}</span> ${label}</button>`;
+  let items;
+  if (a.state === "archived") items = item("unarchive", "↺", "Unarchive");
+  else items = item("addTx", "＋", "Add transaction…") + item("importTx", "⇪", "Import transactions from JSON…") + item("edit", "✎", "Edit account…")
+    + (a.state === "hidden" ? item("unhide", "◉", "Unhide") : item("hide", "◌", "Hide") + item("archive", "▤", "Archive")) + item("delete", "🗑", "Delete account", true);
+  $("#actionsSheet").innerHTML = `<div class="grab"></div><div class="sheettitle"><span>${iconHtml(a)}</span><span>${esc(a.name)}</span></div>${items}`;
+  openOverlay("actionsOverlay");
+}
+function doAct(act, id) {
+  const a = id ? byId(id) : null;
+  closeOverlays();
+  const leaveAccount = () => { if (stack[stack.length - 1] === "account") back(); };
+  switch (act) {
+    case "addTx": return toast("The form of a transaction is not designed yet");
+    case "importTx": return toast("The import from JSON is not designed yet");
+    case "edit": return openForm(id);
+    case "hide": a.state = "hidden"; leaveAccount(); renderAccounts(); return toast("Account hidden");
+    case "unhide": a.state = "active"; renderAccounts(); if (current === a) fillAccount(); return toast("Account unhidden");
+    case "archive": a.state = "archived"; leaveAccount(); renderAccounts(); return toast("Account archived");
+    case "unarchive": a.state = "active"; renderAccounts(); if (current === a) { fillAccount(); renderTx(); } return toast("Account unarchived");
+    case "delete": return openDelete(id);
+    case "newAccount": return openForm(null);
+    case "newGroup": return openGroupName(null);
+    case "renameGroup": return openGroupName(groupTarget);
+    case "deleteGroup": {
+      const i = GROUPS.indexOf(groupTarget); if (i >= 0) GROUPS.splice(i, 1);
+      ACC.forEach(x => { if (x.group === groupTarget) x.group = null; });
+      renderAccounts(); return toast("Group deleted, its accounts are in Ungrouped");
+    }
+  }
+}
+
+/* Delete an account */
+let deleting = null;
+function openDelete(id) {
+  const a = byId(id); deleting = id;
+  const txs = TX[id] || [], n = txs.length;
+  $("#delMsg").textContent = n === 0
+    ? `Delete the account "${a.name}"? It has no transactions. This cannot be undone.`
+    : `Delete the account "${a.name}" and its ${n} transaction${n === 1 ? "" : "s"}? This cannot be undone.`;
+  const legs = TRANSFER_LEGS[id], tr = txs.filter(t => t.t === "TRF").length;
+  let msg = "";
+  if (tr && legs) {
+    const names = legs.map(([x, c]) => `${x} (${c})`), one = names.length === 1;
+    const list = one ? names[0] : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+    msg = `${tr === 1 ? "1 of them is a transfer: its other leg" : tr + " of them are transfers: their other legs"} in ${one ? "the account" : "the accounts"} ${list} ${tr === 1 ? "is" : "are"} deleted too, and ${one ? "the balance of that account changes" : "the balances of those accounts change"}.`;
+  }
+  $("#delTransfers").textContent = msg; $("#delTransfers").style.display = msg ? "" : "none";
+  openOverlay("deleteOverlay");
+}
+
+/* Groups */
+let groupTarget = null, groupNameMode = "new";
+function openGroupName(name) {
+  groupNameMode = name ? "rename" : "new"; groupTarget = name;
+  $("#gnTitle").textContent = name ? "Rename group" : "New group";
+  $("#gnInput").value = name || ""; $("#gnSave").disabled = !name;
+  openOverlay("groupNameOverlay"); setTimeout(() => $("#gnInput").focus(), 0);
+}
+
+/* New / edit account */
+let form = null;
+function openForm(id) {
+  const a = id ? byId(id) : null;
+  form = { id, cur: a ? a.cur : null, icon: a ? { ...a.icon } : {}, tint: a ? a.tint : null, hidden: a ? a.state === "hidden" : false };
+  $("#formTitle").textContent = a ? "Edit account" : "New account";
+  $("#fBalLabel").textContent = a ? "Balance" : "Initial balance";
+  $("#fName").value = a ? a.name : "";
+  $("#fBal").value = a ? a.bal.toFixed(2) : "";
+  $("#fGroup").value = a && a.group ? a.group : "";
+  $("#fEmoji").value = ""; $("#fEmojiWrap").style.display = "none"; $("#fBalErr").classList.remove("show"); $("#fBal").classList.remove("bad");
+  renderFormParts(); show("accountForm");
+}
+function renderFormParts() {
+  const f = form;
+  const cur = CURRENCIES.find(c => c[1] === f.cur);
+  $("#fCur").textContent = cur ? `${cur[0]} — ${cur[1]}` : "Search currency…"; $("#fCur").classList.toggle("ph", !cur);
+  const tiles = ["card", "house", "person", "apps"].map(k => `<button class="icontile ${f.icon.builtin === k ? "on" : ""}" data-icon="${k}" aria-label="${k}"><svg viewBox="0 0 17 17" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg></button>`).join("");
+  const emojiOn = !!f.icon.emoji;
+  $("#fIcons").innerHTML = tiles + `<button class="icontile plus ${emojiOn ? "on" : ""}" data-icon="emoji" aria-label="Emoji">${emojiOn ? f.icon.emoji : '<svg viewBox="0 0 13 13" fill="none"><path d="M6.5,1.5 V11.5 M1.5,6.5 H11.5"/></svg>'}</button>`;
+  $("#fSwatches").innerHTML = SWATCHES.map(c => `<button class="swatch ${f.tint === c ? "on" : ""}" data-swatch="${c}" style="--c:${c}" aria-label="${c}"></button>`).join("");
+  $("#fGroupChips").innerHTML = GROUPS.map(g => `<button class="chip ${$("#fGroup").value.trim() === g ? "on" : ""}" data-group="${esc(g)}">${esc(g)}</button>`).join("");
+  $("#fHiddenSwitch").classList.toggle("on", f.hidden);
+  $("#fSave").disabled = !($("#fName").value.trim() && f.cur);
+}
+function saveForm() {
+  const f = form, name = $("#fName").value.trim();
+  const raw = $("#fBal").value.trim().replace(",", "."), bal = raw === "" ? 0 : Number(raw);
+  if (Number.isNaN(bal)) { $("#fBal").classList.add("bad"); $("#fBalErr").classList.add("show"); return; }
+  const group = $("#fGroup").value.trim() || null;
+  if (group && !GROUPS.includes(group)) GROUPS.push(group);
+  let a = f.id ? byId(f.id) : null;
+  if (!a) { a = { id: "n" + Date.now(), state: "active" }; ACC.push(a); TX[a.id] = []; }
+  Object.assign(a, { name, cur: f.cur, bal, icon: f.icon, tint: f.tint, group });
+  if (f.hidden && a.state === "active") a.state = "hidden";
+  if (!f.hidden && a.state === "hidden") a.state = "active";
+  renderAccounts(); back();
+  if (stack[stack.length - 1] === "account") { current = a; fillAccount(); }
+  toast("Account saved");
+}
+
 /* Navigation */
 const stack = ["accounts"];
 function show(id) {
@@ -377,32 +703,124 @@ function show(id) {
   if (stack[stack.length - 1] !== id) stack.push(id);
   syncJump();
 }
-function back() { if (stack.length > 1) { stack.pop(); const id = stack[stack.length - 1]; $$(".screen").forEach(s => s.classList.toggle("active", s.id === id)); syncJump(); } }
+function back() {
+  if (stack.length > 1) { stack.pop(); const id = stack[stack.length - 1]; $$(".screen").forEach(s => s.classList.toggle("active", s.id === id)); syncJump(); }
+}
 function syncJump() {
   const id = stack[stack.length - 1];
   $$(".jump").forEach(j => j.classList.toggle("on", j.dataset.go === id || (id === "account" && current && j.dataset.go === "account:" + current.id)));
 }
+function go(spec) {
+  const [s, id] = spec.split(":");
+  closeOverlays(); stack.length = 1; show("accounts"); renderAccounts();
+  if (s === "account") openAccount(id);
+  else if (s === "actions") { openAccount(id); openActions(id); }
+  else if (s === "new") openForm(null);
+  else if (s === "edit") openForm(id);
+  else if (s === "delete") { openAccount(id); openDelete(id); }
+}
+
+/* Events */
+let lpTimer = null, lpFired = false, lpStart = null;
+const clearLp = () => { clearTimeout(lpTimer); lpTimer = null; };
+document.addEventListener("pointerdown", e => {
+  const r = e.target.closest(".acc"); if (!r) return;
+  lpFired = false; lpStart = [e.clientX, e.clientY];
+  lpTimer = setTimeout(() => { lpFired = true; openActions(r.dataset.open); }, 450);
+});
+document.addEventListener("pointermove", e => { if (lpTimer && Math.hypot(e.clientX - lpStart[0], e.clientY - lpStart[1]) > 8) clearLp(); });
+["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, clearLp));
+document.addEventListener("scroll", clearLp, true);
+document.addEventListener("contextmenu", e => { const r = e.target.closest(".acc"); if (r) { e.preventDefault(); clearLp(); lpFired = true; openActions(r.dataset.open); } });
 
 document.addEventListener("click", e => {
-  const t = e.target.closest("button, .overlay"); if (!t) return;
+  if (e.target.classList.contains("overlay")) return e.target.classList.remove("open");
+  const t = e.target.closest("button"); if (!t) return;
+  if (lpFired && t.classList.contains("acc")) { lpFired = false; return; }
   if (t.dataset.open) return openAccount(t.dataset.open);
   if (t.hasAttribute("data-back")) return back();
-  if (t.dataset.toast) { $$(".overlay").forEach(o => o.classList.remove("open")); return toast(t.dataset.toast); }
-  if (t.dataset.go) { const [s, id] = t.dataset.go.split(":"); stack.length = 1; return s === "account" ? openAccount(id) : (show("accounts")); }
-  if (t.classList.contains("grouphead")) return t.parentElement.classList.toggle("collapsed");
-  if (t.id === "menuBtn") return $("#menuOverlay").classList.add("open");
-  if (t.id === "fabAccounts") return $("#addOverlay").classList.add("open");
+  if (t.hasAttribute("data-close")) return closeOverlays();
+  if (t.dataset.nav) {
+    if (t.dataset.nav === "back") return systemBack();
+    return toast(t.dataset.nav === "home" ? "Home: the app goes to the background" : "Recents: the list of the apps");
+  }
+  if (t.dataset.navmode) { $("#phone").classList.toggle("nav3", t.dataset.navmode === "3"); return renderNav(); }
+  if (t.dataset.navorder) { $("#phone").classList.toggle("samsung", t.dataset.navorder === "samsung"); return renderNav(); }
+  if (t.dataset.act) return doAct(t.dataset.act, t.dataset.id);
+  if (t.dataset.toast) { closeOverlays(); return toast(t.dataset.toast); }
+  if (t.dataset.go) return go(t.dataset.go);
+  if (t.dataset.toggle) { const k = t.dataset.toggle; collapsed.has(k) ? collapsed.delete(k) : collapsed.add(k); return t.closest(".group").classList.toggle("collapsed"); }
+  if (t.dataset.groupmenu) { groupTarget = t.dataset.groupmenu; $("#groupSheetTitle").textContent = groupTarget; return openOverlay("groupOverlay"); }
+  if (t.id === "menuBtn") return openOverlay("menuOverlay");
+  if (t.id === "accMenuBtn") return openActions(current.id);
+  if (t.id === "fabAccounts") return openOverlay("addOverlay");
   if (t.id === "fabAccount") return toast("The form of a transaction is not designed yet");
   if (t.id === "eyeBtn") { const l = $("#totalLines"); l.style.display = l.style.display === "none" ? "" : "none"; return; }
   if (t.id === "filterBtn") return $("#filterPanel").classList.toggle("open");
-  if (t.id === "clearBtn") { $("#q").value = ""; selTypes.clear(); $$(".chip").forEach(c => c.classList.remove("on")); return renderTx(); }
-  if (t.classList.contains("chip")) { const k = t.dataset.type; selTypes.has(k) ? selTypes.delete(k) : selTypes.add(k); t.classList.toggle("on"); return renderTx(); }
-  if (t.classList.contains("overlay")) t.classList.remove("open");
+  if (t.id === "clearBtn") { $("#q").value = ""; selTypes.clear(); $$(".chip[data-type]").forEach(c => c.classList.remove("on")); return renderTx(); }
+  if (t.dataset.type) { const k = t.dataset.type; selTypes.has(k) ? selTypes.delete(k) : selTypes.add(k); t.classList.toggle("on"); return renderTx(); }
+  if (t.id === "delConfirm") {
+    const a = byId(deleting); ACC.splice(ACC.indexOf(a), 1); delete TX[deleting];
+    closeOverlays(); stack.length = 1; show("accounts"); renderAccounts(); return toast("Account deleted");
+  }
+  if (t.id === "gnSave") {
+    const v = $("#gnInput").value.trim(); if (!v) return;
+    if (groupNameMode === "rename") { const i = GROUPS.indexOf(groupTarget); GROUPS[i] = v; ACC.forEach(a => { if (a.group === groupTarget) a.group = v; }); }
+    else if (!GROUPS.includes(v)) GROUPS.push(v);
+    closeOverlays(); renderAccounts(); return toast(groupNameMode === "rename" ? "Group renamed" : "Group created");
+  }
+  /* Form */
+  if (t.id === "fCur") { $("#curSearch").value = ""; renderCur(""); openOverlay("currencyOverlay"); return setTimeout(() => $("#curSearch").focus(), 0); }
+  if (t.dataset.cur) { form.cur = t.dataset.cur; closeOverlays(); return renderFormParts(); }
+  if (t.dataset.icon) {
+    const k = t.dataset.icon;
+    if (k === "emoji") { $("#fEmojiWrap").style.display = ""; $("#fEmoji").focus(); return; }
+    form.icon = form.icon.builtin === k ? {} : { builtin: k }; $("#fEmojiWrap").style.display = "none"; return renderFormParts();
+  }
+  if (t.dataset.swatch) { form.tint = form.tint === t.dataset.swatch ? null : t.dataset.swatch; return renderFormParts(); }
+  if (t.dataset.group) { $("#fGroup").value = $("#fGroup").value.trim() === t.dataset.group ? "" : t.dataset.group; return renderFormParts(); }
+  if (t.id === "fHidden") { form.hidden = !form.hidden; return renderFormParts(); }
+  if (t.id === "fSave") return saveForm();
 });
+function renderCur(q) {
+  const s = q.trim().toLowerCase();
+  $("#curList").innerHTML = CURRENCIES.filter(c => !s || (c[0] + " " + c[1]).toLowerCase().includes(s))
+    .map(c => `<button class="curitem ${form && form.cur === c[1] ? "on" : ""}" data-cur="${c[1]}">${c[0]} — ${c[1]}</button>`).join("");
+}
 $("#q").addEventListener("input", renderTx);
-document.addEventListener("keydown", e => { if (e.key === "Escape") { $$(".overlay").forEach(o => o.classList.remove("open")); back(); } });
+$("#curSearch").addEventListener("input", e => renderCur(e.target.value));
+$("#fName").addEventListener("input", renderFormParts);
+$("#fGroup").addEventListener("input", renderFormParts);
+$("#fBal").addEventListener("input", () => { $("#fBal").classList.remove("bad"); $("#fBalErr").classList.remove("show"); });
+$("#gnInput").addEventListener("input", e => { $("#gnSave").disabled = !e.target.value.trim(); });
+$("#fEmoji").addEventListener("input", e => {
+  const v = e.target.value.trim(); if (!v) { form.icon = {}; $("#fEmojiErr").classList.remove("show"); return renderFormParts(); }
+  const first = (window.Intl && Intl.Segmenter) ? [...new Intl.Segmenter().segment(v)][0].segment : [...v][0];
+  if (/\p{Extended_Pictographic}/u.test(first)) { form.icon = { emoji: first }; $("#fEmojiErr").classList.remove("show"); renderFormParts(); }
+  else $("#fEmojiErr").classList.add("show");
+});
+/* System navigation: the back button closes a sheet or a dialog first, then goes one screen up */
+function systemBack() {
+  if ($$(".overlay.open").length) return closeOverlays();
+  if (stack.length > 1) return back();
+  toast("Back on the first screen closes the app");
+}
+const NAV_ICONS = {
+  samsung: { recents: '<path d="M7 6v12M12 6v12M17 6v12"/>', home: '<rect x="9" y="5" width="6" height="14" rx="3"/>', back: '<path d="M15 5l-7 7 7 7"/>' },
+  android: { recents: '<rect x="6" y="6" width="12" height="12" rx="2"/>', home: '<circle cx="12" cy="12" r="7"/>', back: '<path d="M16 5L7 12l9 7z"/>' }
+};
+const NAV_LABELS = { recents: "Recents", home: "Home", back: "Back" };
+function renderNav() {
+  const p = $("#phone"), samsung = p.classList.contains("samsung"), three = p.classList.contains("nav3");
+  const order = samsung ? ["recents", "home", "back"] : ["back", "home", "recents"];
+  $("#navbar").innerHTML = order.map(k => `<button class="navkey" data-nav="${k}" aria-label="${NAV_LABELS[k]}"><svg viewBox="0 0 24 24">${NAV_ICONS[samsung ? "samsung" : "android"][k]}</svg></button>`).join("");
+  $$("[data-navmode]").forEach(b => b.classList.toggle("on", (b.dataset.navmode === "3") === three));
+  $$("[data-navorder]").forEach(b => { b.classList.toggle("on", (b.dataset.navorder === "samsung") === samsung); b.style.opacity = three ? "" : ".4"; });
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape") systemBack(); });
 
 renderAccounts();
+renderNav();
 </script>
 </body>
 </html>
