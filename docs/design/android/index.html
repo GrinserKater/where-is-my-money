@@ -145,7 +145,7 @@ input { font: inherit; }
 .clear { height: 36px; padding: 0 12px; border: 1px solid var(--dim); border-radius: 8px; font-size: 12px; font-weight: 500; color: var(--text2); }
 
 .list { padding: 8px 16px 96px; }
-.tx { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center; margin: 2px 0; padding: 12px 14px; border-radius: 10px; background: var(--surface); text-align: left; width: 100%; min-height: 64px; }
+.tx { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; margin: 2px 0; padding: 12px 14px; border-radius: 10px; background: var(--surface); text-align: left; width: 100%; min-height: 64px; }
 .tx:active { background: #22222E; }
 .tx .typ { display: grid; gap: 5px; justify-items: center; }
 .tx .badge { position: relative; width: 100%; padding: 3px 0; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.6px; text-align: center; }
@@ -199,6 +199,44 @@ input { font: inherit; }
 .curitem { display: flex; align-items: center; min-height: 52px; padding: 0 14px; width: 100%; border-radius: 8px; font-size: 15px; text-align: left; color: var(--text); }
 .curitem:active { background: #25253E; }
 .curitem.on { background: #2D2A50; }
+
+/* Transaction form */
+:root { color-scheme: dark; }
+.seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.typebtn { height: 48px; border: 1.5px solid var(--line3); border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.typebtn .g { font-size: 16px; }
+.typebtn.on.INC { border-color: var(--income); background: #4CAF5022; color: var(--income); }
+.typebtn.on.EXP { border-color: var(--expense); background: #EF535022; color: var(--expense); }
+.typebtn.on.TRF { border-color: var(--transfer); background: #7C6AF722; color: var(--transfer); }
+.typebtn:disabled { opacity: .4; pointer-events: none; }
+.grid20 { display: grid; gap: 20px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row2.dt { grid-template-columns: 1.5fr 1fr; }
+.hint { font-size: 11px; color: var(--muted); text-align: right; margin-top: 6px; }
+.hint.dim { color: var(--label); }
+.hint.left { text-align: left; }
+.morebtn { display: flex; align-items: center; gap: 6px; min-height: 44px; font-size: 12px; font-weight: 500; color: var(--label); width: fit-content; }
+.morebtn svg { width: 12px; height: 12px; stroke: var(--label); fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.morebtn.open svg { transform: rotate(180deg); }
+.sugg { position: relative; }
+.suggl { display: none; margin-top: 6px; background: var(--popup); border: 1px solid var(--line2); border-radius: 8px; padding: 4px; }
+.suggl.open { display: block; }
+.suggitem { display: block; width: 100%; text-align: left; min-height: 44px; padding: 6px 10px; border-radius: 5px; font-size: 13px; color: var(--text); }
+.suggitem small { display: block; font-size: 11px; color: var(--muted); }
+.suggitem small.inl { display: inline; color: var(--label); }
+.suggitem:active { background: #25253E; }
+.tagchips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.tagchips:empty { display: none; }
+.tagchip { display: flex; align-items: center; gap: 4px; height: 36px; padding: 0 4px 0 12px; border: 1px solid var(--accent-line); background: #1E1A3A; border-radius: 8px; font-size: 13px; }
+.tagchip button { width: 28px; height: 28px; border-radius: 14px; color: var(--muted); }
+textarea.input { height: 88px; padding: 10px 12px; resize: none; line-height: 1.4; }
+.input:disabled { opacity: .35; }
+.input::placeholder { color: #404055; }
+.pickwrap { position: relative; }
+.nat { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.curitem svg { width: 20px; height: 20px; }
+.curitem .tile { width: 34px; flex: none; display: grid; place-items: center; font-size: 18px; }
+.curitem .side { margin-left: auto; color: var(--label); font-size: 12px; }
 
 /* Notes next to the phone */
 .notes { width: 300px; font-size: 13px; line-height: 1.5; color: var(--text2); }
@@ -350,6 +388,105 @@ input { font: inherit; }
       </div>
     </section>
 
+    <!-- Screen: New / edit transaction -->
+    <section class="screen" id="txForm">
+      <div class="appbar back">
+        <button class="iconbtn" data-back aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <div class="title" id="tfTitle">New Transaction</div>
+        <button class="iconbtn" id="tfDelete" aria-label="Delete" style="display:none"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
+      </div>
+      <div class="scroll" id="tfScroll">
+        <div class="form">
+          <div>
+            <div class="flabel">Type</div>
+            <div class="seg3" id="tfType">
+              <button class="typebtn INC" data-ttype="INC"><span class="g">+</span>Income</button>
+              <button class="typebtn EXP" data-ttype="EXP"><span class="g">−</span>Expense</button>
+              <button class="typebtn TRF" data-ttype="TRF"><span class="g">⇄</span>Transfer</button>
+            </div>
+          </div>
+          <div id="tfAccWrap">
+            <div class="flabel">Account <span class="req">*</span></div>
+            <button class="input ph" id="tfAcc">Account</button>
+          </div>
+          <div class="grid20" id="tfTrfAccounts" style="display:none">
+            <div><div class="flabel">From account <span class="req">*</span></div><button class="input ph" id="tfFrom">Source account</button></div>
+            <div><div class="flabel">To account <span class="req">*</span></div><button class="input ph" id="tfTo">Target account</button></div>
+          </div>
+          <div>
+            <div class="flabel"><span id="tfAmountLabel">Amount</span> <span class="req">*</span></div>
+            <input class="input" id="tfAmount" inputmode="decimal" placeholder="0.00" autocomplete="off">
+          </div>
+          <div id="tfConv" style="display:none">
+            <div class="row2">
+              <div><div class="flabel"><span id="tfTargetLabel">Amount</span> <span class="req">*</span></div><input class="input" id="tfTarget" inputmode="decimal" placeholder="0.00" autocomplete="off"></div>
+              <div><div class="flabel">Exchange rate <span class="req">*</span></div><input class="input" id="tfRateT" inputmode="decimal" autocomplete="off"></div>
+            </div>
+            <div class="hint" id="tfRateHint"></div>
+          </div>
+          <div>
+            <div class="flabel">Date &amp; time <span class="req">*</span></div>
+            <div class="row2 dt pickwrap">
+              <button class="input" id="tfDateBtn"></button>
+              <button class="input" id="tfTimeBtn"></button>
+              <input class="nat" type="date" id="tfDate" tabindex="-1">
+              <input class="nat" type="time" id="tfTime" tabindex="-1">
+            </div>
+          </div>
+          <div id="tfCurBlock">
+            <div class="row2">
+              <div><div class="flabel">Currency <span class="req">*</span></div><button class="input ph" id="tfCurBtn">Search currency…</button></div>
+              <div id="tfRateWrap"><div class="flabel">Exchange rate</div><input class="input" id="tfRate" inputmode="decimal" autocomplete="off"></div>
+            </div>
+            <div class="hint dim" id="tfAccAmt"></div>
+          </div>
+          <button class="morebtn" id="tfMoreBtn"><svg viewBox="0 0 12 12"><path d="M2,4 L6,8 L10,4"/></svg><span>More details</span></button>
+          <div class="grid20" id="tfDetails" style="display:none">
+            <div>
+              <div class="flabel">Description <span class="opt">(optional)</span></div>
+              <input class="input" id="tfDesc" placeholder="e.g. Grocery shopping" autocomplete="off">
+            </div>
+            <div class="sugg" id="tfPayeeWrap">
+              <div class="flabel"><span id="tfPayeeLabel">Payee</span> <span class="opt">(optional)</span></div>
+              <input class="input sugginput" id="tfPayee" placeholder="None or type to add…" autocomplete="off">
+              <div class="suggl" id="tfPayeeL"></div>
+              <div class="hint dim left" id="tfPayeeHint"></div>
+            </div>
+            <div class="sugg" id="tfCatWrap">
+              <div class="flabel">Category <span class="opt">(optional)</span></div>
+              <input class="input sugginput" id="tfCat" placeholder="None or type to add…" autocomplete="off">
+              <div class="suggl" id="tfCatL"></div>
+              <div class="hint dim left" id="tfCatHint"></div>
+            </div>
+            <div class="sugg" id="tfTagsWrap">
+              <div class="flabel" style="justify-content:space-between"><span>Tags <span class="opt">(optional)</span></span><span class="opt" id="tfTagCount">0/5</span></div>
+              <div class="tagchips" id="tfChips"></div>
+              <input class="input sugginput" id="tfTagIn" placeholder="None or type to add…" autocomplete="off">
+              <div class="suggl" id="tfTagInL"></div>
+              <div class="hint dim left" id="tfTagNote"></div>
+            </div>
+            <div>
+              <div class="flabel">Note <span class="opt">(optional)</span></div>
+              <textarea class="input" id="tfNote" placeholder="Additional notes…"></textarea>
+            </div>
+            <div>
+              <div class="flabel">Colour <span class="opt">(optional)</span></div>
+              <div class="swatches" id="tfSwatches"></div>
+            </div>
+            <div>
+              <div class="flabel">Attachments <span class="opt">(optional)</span></div>
+              <input class="input" placeholder="Attach files or images…" disabled>
+              <div class="hint dim left">Coming in a future version</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="bottombar">
+        <button class="btn" data-back>Cancel</button>
+        <button class="btn primary" id="tfSave" disabled>Save</button>
+      </div>
+    </section>
+
     <!-- Overlays -->
     <div class="overlay" id="menuOverlay">
       <div class="menu">
@@ -361,7 +498,7 @@ input { font: inherit; }
     <div class="overlay" id="addOverlay">
       <div class="sheet">
         <div class="grab"></div>
-        <button class="sheetitem" data-toast="The form of a transaction is not designed yet"><span class="ic">＋</span> New transaction</button>
+        <button class="sheetitem" data-act="newTx"><span class="ic">＋</span> New transaction</button>
         <button class="sheetitem" data-act="newAccount"><span class="ic">＋</span> New account</button>
       </div>
     </div>
@@ -403,6 +540,23 @@ input { font: inherit; }
         </div>
       </div>
     </div>
+    <div class="overlay" id="pickOverlay">
+      <div class="sheet" style="max-height:70%">
+        <div class="grab"></div>
+        <div class="sheettitle" id="pickTitle"></div>
+        <div class="curlist" id="pickList"></div>
+      </div>
+    </div>
+    <div class="overlay center" id="delTxOverlay">
+      <div class="dialog">
+        <h3 id="dtTitle">Delete Transaction</h3>
+        <p id="dtMsg"></p>
+        <div class="btns">
+          <button class="btn" data-close>Cancel</button>
+          <button class="btn danger" id="delTxConfirm">Delete</button>
+        </div>
+      </div>
+    </div>
     <div class="toast" id="toast"></div>
   </div>
   <div class="gesture"><i></i></div>
@@ -422,6 +576,13 @@ input { font: inherit; }
   <button class="jump" data-go="edit:main">Edit account</button>
   <button class="jump" data-go="delete:main">Delete account with transfers</button>
   <button class="jump" data-go="delete:trip">Delete account without transactions</button>
+  <button class="jump" data-go="txnew:main">New transaction (from an account)</button>
+  <button class="jump" data-go="txquick:">New transaction (quick add from the list)</button>
+  <button class="jump" data-go="txtrf:main">New transfer</button>
+  <button class="jump" data-go="txedit:main">Edit transaction</button>
+  <button class="jump" data-go="txedittrf:main">Edit transfer (two currencies)</button>
+  <button class="jump" data-go="txdel:main">Delete transaction</button>
+  <button class="jump" data-go="txdeltrf:main">Delete transfer</button>
   <h2>System navigation</h2>
   <div class="seg"><button data-navmode="g">Gestures</button><button data-navmode="3">3 buttons</button></div>
   <div class="seg"><button data-navorder="samsung">Samsung order</button><button data-navorder="android">Android order</button></div>
@@ -461,7 +622,7 @@ const TX = {
     { d: "28 Dec", t: "EXP", main: "Groceries", detail: "Food · Market Fresh", amt: -86.40 },
     { d: "27 Dec", t: "EXP", main: "Public transport", detail: "Transport · City Transit", amt: -110.00 },
     { d: "27 Dec", t: "INC", main: "Salary", detail: "Income · Acme Ltd", amt: 5200.00 },
-    { d: "26 Dec", t: "TRF", main: "", detail: "To Savings EUR", amt: -400.00 },
+    { d: "26 Dec", t: "TRF", main: "", detail: "To Savings EUR", amt: -400.00, lid: "t1" },
     { d: "25 Dec", t: "EXP", main: "Dinner with friends", detail: "Restaurants · Blue Door Restaurant and Wine Bar", amt: -142.50, edited: true },
     { d: "24 Dec", t: "EXP", main: "Gifts", detail: "Family", amt: -230.00 },
     { d: "22 Dec", t: "BAL", main: "Balance adjustment", detail: "", amt: 12.35 },
@@ -480,7 +641,7 @@ const TX = {
     { d: "15 Dec", t: "EXP", main: "Train tickets", detail: "Transport", amt: -820.80 }
   ],
   eur: [
-    { d: "26 Dec", t: "TRF", main: "", detail: "From Main account", amt: 93.00 },
+    { d: "26 Dec", t: "TRF", main: "", detail: "From Main account", amt: 93.00, lid: "t1" },
     { d: "01 Dec", t: "INC", main: "Interest", detail: "Income", amt: 4.10 }
   ],
   joint: [{ d: "02 Dec", t: "INC", main: "Contribution", detail: "Income", amt: 1500.00 }],
@@ -578,8 +739,8 @@ function renderTx() {
     const [label, color, bg] = TYPE[t.t];
     const main = t.main ? `<div class="main">${t.main}</div>` : "";
     const detail = t.detail ? `<div class="detail">${t.detail}</div>` : "";
-    return `<button class="tx" data-toast="The form of a transaction is not designed yet">
-      <span class="typ"><span class="badge" style="background:${bg};color:${color}">${t.t}${t.edited ? '<span class="dot"></span>' : ""}</span><span class="date">${t.d}</span></span>
+    return `<button class="tx" data-txi="${all.indexOf(t)}">
+      <span class="typ"><span class="badge" style="background:${bg};color:${color}">${t.t}${t.edited ? '<span class="dot"></span>' : ""}</span><span class="date">${toDisp(tsOf(t).slice(0, 10))}</span></span>
       <span class="mid">${main}${detail}</span>
       <span class="right">${t.imported ? '<span class="imp">i</span>' : ""}<span class="amt" style="color:${t.amt < 0 ? "var(--expense)" : "var(--income)"}">${sfmt(t.amt, current.cur)}</span></span>
     </button>`;
@@ -608,7 +769,10 @@ function doAct(act, id) {
   closeOverlays();
   const leaveAccount = () => { if (stack[stack.length - 1] === "account") back(); };
   switch (act) {
-    case "addTx": return toast("The form of a transaction is not designed yet");
+    case "addTx": return openTxForm({ accId: id });
+    case "newTx": return openTxForm({});
+    case "txEdit": return openTxForm({ edit: true, accId: current.id, idx: Number(id) });
+    case "txDelete": return openDelTx(current.id, Number(id));
     case "importTx": return toast("The import from JSON is not designed yet");
     case "edit": return openForm(id);
     case "hide": a.state = "hidden"; leaveAccount(); renderAccounts(); return toast("Account hidden");
@@ -718,26 +882,35 @@ function go(spec) {
   else if (s === "new") openForm(null);
   else if (s === "edit") openForm(id);
   else if (s === "delete") { openAccount(id); openDelete(id); }
+  else if (s === "txnew") openTxForm({ accId: id });
+  else if (s === "txtrf") openTxForm({ accId: id, type: "TRF" });
+  else if (s === "txquick") openTxForm({});
+  else if (s === "txedit") { openAccount(id); openTxForm({ edit: true, accId: id, idx: 0 }); }
+  else if (s === "txedittrf") { openAccount(id); openTxForm({ edit: true, accId: id, idx: TX[id].findIndex(x => x.t === "TRF") }); }
+  else if (s === "txdel") { openAccount(id); openDelTx(id, 0); }
+  else if (s === "txdeltrf") { openAccount(id); openDelTx(id, TX[id].findIndex(x => x.t === "TRF")); }
 }
 
 /* Events */
 let lpTimer = null, lpFired = false, lpStart = null;
 const clearLp = () => { clearTimeout(lpTimer); lpTimer = null; };
 document.addEventListener("pointerdown", e => {
-  const r = e.target.closest(".acc"); if (!r) return;
+  const r = e.target.closest(".acc, .tx"); if (!r) return;
   lpFired = false; lpStart = [e.clientX, e.clientY];
-  lpTimer = setTimeout(() => { lpFired = true; openActions(r.dataset.open); }, 450);
+  lpTimer = setTimeout(() => { lpFired = true; lpOpen(r); }, 450);
 });
 document.addEventListener("pointermove", e => { if (lpTimer && Math.hypot(e.clientX - lpStart[0], e.clientY - lpStart[1]) > 8) clearLp(); });
 ["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, clearLp));
 document.addEventListener("scroll", clearLp, true);
-document.addEventListener("contextmenu", e => { const r = e.target.closest(".acc"); if (r) { e.preventDefault(); clearLp(); lpFired = true; openActions(r.dataset.open); } });
+document.addEventListener("contextmenu", e => { const r = e.target.closest(".acc, .tx"); if (r) { e.preventDefault(); clearLp(); lpFired = true; lpOpen(r); } });
+function lpOpen(r) { if (r.classList.contains("acc")) openActions(r.dataset.open); else openTxActions(Number(r.dataset.txi)); }
 
 document.addEventListener("click", e => {
   if (e.target.classList.contains("overlay")) return e.target.classList.remove("open");
   const t = e.target.closest("button"); if (!t) return;
-  if (lpFired && t.classList.contains("acc")) { lpFired = false; return; }
+  if (lpFired && (t.classList.contains("acc") || t.classList.contains("tx"))) { lpFired = false; return; }
   if (t.dataset.open) return openAccount(t.dataset.open);
+  if (t.dataset.txi !== undefined) return onTxRow(Number(t.dataset.txi));
   if (t.hasAttribute("data-back")) return back();
   if (t.hasAttribute("data-close")) return closeOverlays();
   if (t.dataset.nav) {
@@ -754,7 +927,7 @@ document.addEventListener("click", e => {
   if (t.id === "menuBtn") return openOverlay("menuOverlay");
   if (t.id === "accMenuBtn") return openActions(current.id);
   if (t.id === "fabAccounts") return openOverlay("addOverlay");
-  if (t.id === "fabAccount") return toast("The form of a transaction is not designed yet");
+  if (t.id === "fabAccount") return openTxForm({ accId: current.id });
   if (t.id === "eyeBtn") { const l = $("#totalLines"); l.style.display = l.style.display === "none" ? "" : "none"; return; }
   if (t.id === "filterBtn") return $("#filterPanel").classList.toggle("open");
   if (t.id === "clearBtn") { $("#q").value = ""; selTypes.clear(); $$(".chip[data-type]").forEach(c => c.classList.remove("on")); return renderTx(); }
@@ -770,8 +943,8 @@ document.addEventListener("click", e => {
     closeOverlays(); renderAccounts(); return toast(groupNameMode === "rename" ? "Group renamed" : "Group created");
   }
   /* Form */
-  if (t.id === "fCur") { $("#curSearch").value = ""; renderCur(""); openOverlay("currencyOverlay"); return setTimeout(() => $("#curSearch").focus(), 0); }
-  if (t.dataset.cur) { form.cur = t.dataset.cur; closeOverlays(); return renderFormParts(); }
+  if (t.id === "fCur") return openCurrency("account");
+  if (t.dataset.cur) return pickCurrency(t.dataset.cur);
   if (t.dataset.icon) {
     const k = t.dataset.icon;
     if (k === "emoji") { $("#fEmojiWrap").style.display = ""; $("#fEmoji").focus(); return; }
@@ -782,10 +955,20 @@ document.addEventListener("click", e => {
   if (t.id === "fHidden") { form.hidden = !form.hidden; return renderFormParts(); }
   if (t.id === "fSave") return saveForm();
 });
+let curCtx = "account";
 function renderCur(q) {
-  const s = q.trim().toLowerCase();
+  const s = q.trim().toLowerCase(), sel = curCtx === "account" ? (form && form.cur) : (tf && tf.cur);
   $("#curList").innerHTML = CURRENCIES.filter(c => !s || (c[0] + " " + c[1]).toLowerCase().includes(s))
-    .map(c => `<button class="curitem ${form && form.cur === c[1] ? "on" : ""}" data-cur="${c[1]}">${c[0]} — ${c[1]}</button>`).join("");
+    .map(c => `<button class="curitem ${sel === c[1] ? "on" : ""}" data-cur="${c[1]}">${curCtx === "account" ? c[0] + " — " + c[1] : c[1] + " — " + c[0]}</button>`).join("");
+}
+function openCurrency(ctx) {
+  curCtx = ctx; $("#curSearch").value = ""; renderCur(""); openOverlay("currencyOverlay");
+  setTimeout(() => $("#curSearch").focus(), 0);
+}
+function pickCurrency(code) {
+  if (curCtx === "account") { form.cur = code; closeOverlays(); return renderFormParts(); }
+  tf.cur = code; const acc = byId(tf.from); tf.rate = acc ? rateOf(code, acc.cur) : 1; setRate();
+  closeOverlays(); syncTx();
 }
 $("#q").addEventListener("input", renderTx);
 $("#curSearch").addEventListener("input", e => renderCur(e.target.value));
@@ -799,6 +982,243 @@ $("#fEmoji").addEventListener("input", e => {
   if (/\p{Extended_Pictographic}/u.test(first)) { form.icon = { emoji: first }; $("#fEmojiErr").classList.remove("show"); renderFormParts(); }
   else $("#fEmojiErr").classList.add("show");
 });
+/* ---------- Transactions ---------- */
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const pad = n => String(n).padStart(2, "0");
+const PER_EUR = { EUR: 1, PLN: 4.3, USD: 1.08, GBP: 0.85, CHF: 0.95, CZK: 25, JPY: 160, UAH: 42 };
+const rateOf = (from, to) => from === to ? 1 : PER_EUR[to] / PER_EUR[from];
+const fmtRate = r => String(Number(Number(r).toFixed(4)));
+const toDisp = iso => iso.slice(8, 10) + "." + iso.slice(5, 7) + "." + iso.slice(0, 4);
+const shortDate = iso => iso.slice(8, 10) + " " + MONTHS[Number(iso.slice(5, 7)) - 1];
+const parseNum = s => { const x = String(s).trim().replace(",", "."); const v = Number(x); return x !== "" && Number.isFinite(v) ? v : NaN; };
+const round2 = n => Math.round(n * 100) / 100;
+const activeAccs = () => ACC.filter(a => a.state !== "archived");
+function tsOf(t) { if (!t.ts) { const [dd, mon] = t.d.split(" "); t.ts = `2026-${pad(MONTHS.indexOf(mon) + 1)}-${dd} 12:00`; } return t.ts; }
+function legOf(t) {
+  if (!t.lid) return null;
+  for (const a of ACC) { const i = (TX[a.id] || []).findIndex(x => x.lid === t.lid && x !== t); if (i >= 0) return { acc: a, idx: i, tx: TX[a.id][i] }; }
+  return null;
+}
+const PAYEES = [{ name: "Market Fresh" }, { name: "City Transit" }, { name: "Acme Ltd" }, { name: "Blue Door Restaurant and Wine Bar" }, { name: "Power Co" }, { name: "Online Shop" }, { name: "Paper Corner" }, { name: "Old Bakery", archived: true }];
+const CATS = [{ name: "Food" }, { name: "Groceries", parent: "Food" }, { name: "Restaurants", parent: "Food" }, { name: "Transport" }, { name: "Income" }, { name: "Bills" }, { name: "Health" }, { name: "Leisure" }, { name: "Family" }, { name: "Electronics" }, { name: "Old category", archived: true }];
+const TAGS = ["holiday", "work", "gift", "monthly", "tax", "urgent"];
+const MAX_TAGS = 5;
+
+let tf = null;
+function openTxForm(o = {}) {
+  const now = new Date();
+  tf = { edit: !!o.edit, ctx: !!o.accId, accId: o.accId || null, type: o.type || "EXP", amount: "", from: o.accId || null, to: null, target: "", rate: 1, cur: null,
+    date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, time: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
+    desc: "", payee: "", cat: "", tags: [], note: "", color: null, more: false, orig: null };
+  if (tf.edit) {
+    const acc = byId(o.accId), t = TX[o.accId][o.idx];
+    tf.orig = t; tf.type = t.t;
+    const [d, tm] = tsOf(t).split(" "); tf.date = d; tf.time = tm;
+    tf.desc = t.main || ""; tf.note = t.note || ""; tf.color = t.color || null;
+    if (t.t === "TRF") {
+      const leg = legOf(t), mine = Math.abs(t.amt), other = leg ? Math.abs(leg.tx.amt) : mine;
+      if (t.amt < 0) { tf.from = acc.id; tf.to = leg ? leg.acc.id : null; tf.amount = mine.toFixed(2); tf.target = other.toFixed(2); }
+      else { tf.to = acc.id; tf.from = leg ? leg.acc.id : null; tf.amount = other.toFixed(2); tf.target = mine.toFixed(2); }
+      tf.rate = Number(tf.amount) > 0 ? Number(tf.target) / Number(tf.amount) : 1;
+    } else {
+      tf.cur = t.cur || acc.cur; tf.rate = t.rate || 1; tf.amount = (Math.abs(t.amt) / tf.rate).toFixed(2);
+      const parts = (t.detail || "").split(" · ");
+      tf.cat = t.cat !== undefined ? t.cat : (parts[0] || ""); tf.payee = t.payee !== undefined ? t.payee : (parts[1] || "");
+      tf.tags = (t.tags || []).slice();
+    }
+    tf.more = !!(tf.desc || tf.cat || tf.payee || tf.tags.length || tf.note || tf.color);
+  }
+  if (tf.type !== "TRF" && tf.from && !tf.cur) tf.cur = byId(tf.from).cur;
+  if (tf.type === "TRF" && !tf.edit) tf.rate = 1;
+  $("#tfAmount").value = tf.amount; $("#tfTarget").value = tf.target; setRate();
+  $("#tfDesc").value = tf.desc; $("#tfPayee").value = tf.payee; $("#tfCat").value = tf.cat; $("#tfTagIn").value = ""; $("#tfNote").value = tf.note;
+  $$(".suggl").forEach(l => l.classList.remove("open"));
+  syncTx(); show("txForm"); $("#tfScroll").scrollTop = 0;
+}
+function setRate() { $("#tfRate").value = fmtRate(tf.rate); $("#tfRateT").value = fmtRate(tf.rate); }
+function recalcTarget() { const a = parseNum(tf.amount); tf.target = a > 0 ? round2(a * tf.rate).toFixed(2) : ""; $("#tfTarget").value = tf.target; setRate(); }
+function hasTwo() { return tf.type === "TRF" && tf.from && tf.to && byId(tf.from).cur !== byId(tf.to).cur; }
+function onAccountsChanged() {
+  if (tf.type === "TRF") { if (tf.from && tf.to) { tf.rate = rateOf(byId(tf.from).cur, byId(tf.to).cur); recalcTarget(); } }
+  else if (tf.from) { tf.cur = byId(tf.from).cur; tf.rate = 1; setRate(); }
+  syncTx();
+}
+function txValid() {
+  const a = parseNum(tf.amount); if (!(a > 0)) return false;
+  if (tf.type === "TRF") { if (!tf.from || !tf.to) return false; if (hasTwo() && !(parseNum(tf.target) > 0)) return false; return true; }
+  if (!tf.from || !tf.cur) return false;
+  return byId(tf.from).cur === tf.cur || tf.rate > 0;
+}
+function syncTx() {
+  const f = tf, trf = f.type === "TRF", src = f.from && byId(f.from), dst = f.to && byId(f.to);
+  $("#tfTitle").textContent = !f.edit ? "New Transaction" : trf ? "Edit Transfer" : "Edit Transaction";
+  $("#tfDelete").style.display = f.edit ? "" : "none";
+  $$("#tfType .typebtn").forEach(b => b.classList.toggle("on", b.dataset.ttype === f.type));
+  $$("#tfType .typebtn").forEach(b => { b.disabled = f.edit && (f.orig.t === "TRF" || b.dataset.ttype === "TRF"); });
+  $("#tfTrfAccounts").style.display = trf ? "" : "none";
+  $("#tfFrom").textContent = src ? `${src.name} · ${src.cur}` : "Source account"; $("#tfFrom").classList.toggle("ph", !src);
+  $("#tfTo").textContent = dst ? `${dst.name} · ${dst.cur}` : "Target account"; $("#tfTo").classList.toggle("ph", !dst);
+  $("#tfAccWrap").style.display = (!trf && !f.ctx && !f.edit) ? "" : "none";
+  $("#tfAcc").textContent = src ? `${src.name} · ${src.cur}` : "Account"; $("#tfAcc").classList.toggle("ph", !src);
+  $("#tfAmountLabel").textContent = trf && src ? `Amount (${src.cur})` : "Amount";
+  const two = hasTwo();
+  $("#tfConv").style.display = two ? "" : "none";
+  $("#tfTargetLabel").textContent = dst ? `Amount (${dst.cur})` : "Amount";
+  $("#tfRateHint").textContent = two && f.rate > 0 ? `1 ${src.cur} = ${fmtRate(f.rate)} ${dst.cur}` : "";
+  $("#tfCurBlock").style.display = trf ? "none" : "";
+  const cur = CURRENCIES.find(c => c[1] === f.cur), accCur = src ? src.cur : null, diff = !!(f.cur && accCur && f.cur !== accCur);
+  $("#tfCurBtn").textContent = cur ? `${cur[1]} — ${cur[0]}` : "Search currency…"; $("#tfCurBtn").classList.toggle("ph", !cur);
+  $("#tfRate").disabled = !diff;
+  const a = parseNum(f.amount);
+  $("#tfAccAmt").textContent = `${num(a > 0 ? round2(a * (diff ? f.rate : 1)) : 0)} ${accCur || ""}`.trim();
+  $("#tfDateBtn").textContent = toDisp(f.date); $("#tfTimeBtn").textContent = f.time;
+  $("#tfMoreBtn").classList.toggle("open", f.more); $("#tfDetails").style.display = f.more ? "" : "none";
+  $("#tfPayeeWrap").style.display = $("#tfCatWrap").style.display = $("#tfTagsWrap").style.display = trf ? "none" : "";
+  $("#tfPayeeLabel").textContent = f.type === "INC" ? "Payer" : "Payee";
+  const arch = (list, v) => list.some(i => i.archived && i.name.toLowerCase() === v.trim().toLowerCase());
+  $("#tfPayeeHint").textContent = arch(PAYEES, f.payee) ? (f.type === "INC" ? "Archived payer" : "Archived payee") : "";
+  $("#tfCatHint").textContent = arch(CATS, f.cat) ? "Archived category" : "";
+  $("#tfChips").innerHTML = f.tags.map((n, i) => `<span class="tagchip">${esc(n)}<button data-rmtag="${i}" aria-label="Remove">✕</button></span>`).join("");
+  $("#tfTagCount").textContent = `${f.tags.length}/${MAX_TAGS}`;
+  $("#tfTagIn").disabled = f.tags.length >= MAX_TAGS; $("#tfTagNote").textContent = f.tags.length >= MAX_TAGS ? `Maximum of ${MAX_TAGS} tags.` : "";
+  $("#tfSwatches").innerHTML = SWATCHES.map(c => `<button class="swatch ${f.color === c ? "on" : ""}" data-tcolor="${c}" style="--c:${c}" aria-label="${c}"></button>`).join("");
+  $("#tfSave").disabled = !txValid();
+}
+function setType(k) {
+  const keepCurrency = tf.type !== "TRF" && k !== "TRF";
+  tf.type = k;
+  if (keepCurrency) return syncTx();
+  onAccountsChanged();
+}
+
+/* Suggestions of the payee, the category and the tags */
+function suggItems(kind, q) {
+  const s = q.trim().toLowerCase();
+  let items = kind === "payee" ? PAYEES : kind === "cat" ? CATS : TAGS.filter(n => !tf.tags.includes(n)).map(n => ({ name: n }));
+  items = items.filter(i => !s || i.name.toLowerCase().includes(s)).slice(0, 6);
+  let html = items.map(i => `<button class="suggitem" data-sugg="${kind}" data-v="${esc(i.name)}">${esc(i.name)}${i.archived ? ' <small class="inl">(archived)</small>' : ""}${i.parent ? `<small>${esc(i.parent)}</small>` : ""}</button>`).join("");
+  if (s && !items.some(i => i.name.toLowerCase() === s)) html += `<button class="suggitem" data-sugg="${kind}" data-v="${esc(q.trim())}">Add "${esc(q.trim())}"</button>`;
+  return html;
+}
+const SUGG_IDS = { payee: "#tfPayee", cat: "#tfCat", tag: "#tfTagIn" };
+function showSugg(kind) { const id = SUGG_IDS[kind], list = $(id + "L"); list.innerHTML = suggItems(kind, $(id).value); list.classList.toggle("open", !!list.innerHTML); }
+function addTag(name) {
+  name = name.trim();
+  if (!name || tf.tags.length >= MAX_TAGS || tf.tags.some(x => x.toLowerCase() === name.toLowerCase())) return;
+  tf.tags.push(name); $("#tfTagIn").value = ""; syncTx(); showSugg("tag");
+}
+Object.entries(SUGG_IDS).forEach(([k, id]) => {
+  $(id).addEventListener("focus", () => showSugg(k));
+  $(id).addEventListener("blur", () => setTimeout(() => $(id + "L").classList.remove("open"), 150));
+  $(id).addEventListener("input", () => { if (k === "payee") tf.payee = $(id).value; if (k === "cat") tf.cat = $(id).value; showSugg(k); syncTx(); });
+});
+$("#tfTagIn").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addTag($("#tfTagIn").value); } });
+document.addEventListener("pointerdown", e => { if (e.target.closest(".suggl")) e.preventDefault(); }, true);
+
+/* Fields of the form */
+$("#tfAmount").addEventListener("input", e => { tf.amount = e.target.value; if (hasTwo()) recalcTarget(); syncTx(); });
+$("#tfTarget").addEventListener("input", e => {
+  tf.target = e.target.value; const a = parseNum(tf.amount), g = parseNum(tf.target);
+  if (a > 0 && g > 0) { tf.rate = g / a; setRate(); }
+  syncTx();
+});
+$("#tfRateT").addEventListener("input", e => {
+  const r = parseNum(e.target.value); tf.rate = r > 0 ? r : 0; $("#tfRate").value = e.target.value;
+  const a = parseNum(tf.amount); if (r > 0 && a > 0) { tf.target = round2(a * r).toFixed(2); $("#tfTarget").value = tf.target; }
+  syncTx();
+});
+$("#tfRate").addEventListener("input", e => { const r = parseNum(e.target.value); tf.rate = r > 0 ? r : 0; $("#tfRateT").value = e.target.value; syncTx(); });
+$("#tfDesc").addEventListener("input", e => { tf.desc = e.target.value; });
+$("#tfNote").addEventListener("input", e => { tf.note = e.target.value; });
+$("#tfDate").addEventListener("change", e => { if (e.target.value) { tf.date = e.target.value; syncTx(); } });
+$("#tfTime").addEventListener("change", e => { if (e.target.value) { tf.time = e.target.value; syncTx(); } });
+function openNative(sel, v) { const el = $(sel); el.value = v; try { el.showPicker(); } catch (_) { el.focus(); } }
+
+/* Pick an account */
+let pickCb = null;
+function openPick(title, items, cb) {
+  pickCb = cb; $("#pickTitle").textContent = title;
+  $("#pickList").innerHTML = items.map(a => `<button class="curitem" data-pick="${a.id}"><span class="tile">${iconHtml(a)}</span>${esc(a.name)}<span class="side">${a.cur}</span></button>`).join("");
+  openOverlay("pickOverlay");
+}
+
+/* Save, edit and delete */
+function removeTx(accId, t) { const arr = TX[accId], i = arr.indexOf(t); if (i >= 0) { arr.splice(i, 1); byId(accId).bal = round2(byId(accId).bal - t.amt); } }
+function insertTx(accId, t) {
+  const arr = TX[accId]; arr.push(t);
+  arr.sort((x, y) => tsOf(y) < tsOf(x) ? -1 : tsOf(y) > tsOf(x) ? 1 : 0);
+  byId(accId).bal = round2(byId(accId).bal + t.amt);
+}
+function refreshAfterTx() { renderAccounts(); if (stack[stack.length - 1] === "account") { fillAccount(); renderTx(); } }
+function saveTx() {
+  if (!txValid()) return;
+  const f = tf, a = parseNum(f.amount), ts = `${f.date} ${f.time}`;
+  const common = { ts, d: shortDate(f.date), main: f.desc.trim(), note: f.note, color: f.color, edited: f.edit || undefined };
+  let lid = null;
+  if (f.edit) { const leg = legOf(f.orig); lid = f.orig.lid || null; if (leg) removeTx(leg.acc.id, leg.tx); removeTx(f.accId, f.orig); }
+  if (f.type === "TRF") {
+    const src = byId(f.from), dst = byId(f.to), tgt = src.cur === dst.cur ? a : parseNum(f.target);
+    lid = lid || "l" + Date.now();
+    insertTx(src.id, { ...common, t: "TRF", detail: "To " + dst.name, amt: -a, lid });
+    insertTx(dst.id, { ...common, t: "TRF", detail: "From " + src.name, amt: tgt, lid });
+  } else {
+    const acc = byId(f.from), accAmt = round2(a * (f.cur === acc.cur ? 1 : f.rate));
+    insertTx(acc.id, { ...common, t: f.type, detail: [f.cat.trim(), f.payee.trim()].filter(Boolean).join(" · "), cat: f.cat.trim(), payee: f.payee.trim(), tags: f.tags.slice(), amt: f.type === "INC" ? accAmt : -accAmt, cur: f.cur, rate: f.rate });
+  }
+  back(); refreshAfterTx(); toast(f.type === "TRF" ? "Transfer saved" : "Transaction saved");
+}
+function onTxRow(idx) {
+  const t = TX[current.id][idx];
+  if (t.t === "BAL") return toast("A balance adjustment is not edited here");
+  openTxForm({ edit: true, accId: current.id, idx });
+}
+function openTxActions(idx) {
+  const t = TX[current.id][idx], label = t.t === "TRF" ? "transfer" : "transaction";
+  const item = (act, ic, text, danger) => `<button class="sheetitem ${danger ? "danger" : ""}" data-act="${act}" data-id="${idx}"><span class="ic">${ic}</span> ${text}</button>`;
+  $("#actionsSheet").innerHTML = `<div class="grab"></div><div class="sheettitle"><span>${esc(t.main || (t.t === "TRF" ? t.detail : TYPE[t.t][0]))}</span></div>`
+    + (t.t === "BAL" ? "" : item("txEdit", "✎", `Edit ${label}`)) + item("txDelete", "🗑", `Delete ${label}`, true);
+  openOverlay("actionsOverlay");
+}
+let delTx = null;
+function openDelTx(accId, idx) {
+  const acc = byId(accId), t = TX[accId][idx]; delTx = { accId, t };
+  const date = toDisp(tsOf(t).slice(0, 10)), amount = sfmt(t.amt, acc.cur), trf = t.t === "TRF", leg = trf ? legOf(t) : null;
+  $("#dtTitle").textContent = trf ? "Delete Transfer" : "Delete Transaction";
+  $("#dtMsg").textContent = trf
+    ? `Delete transfer: ${amount} from ${date}? ` + (leg ? `The other leg on ${leg.acc.name} will be deleted too.` : "The other leg of the transfer will be deleted too.")
+    : `Delete transaction: ${amount} from ${date}?`;
+  openOverlay("delTxOverlay");
+}
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.id === "delTxConfirm") {
+    const trf = delTx.t.t === "TRF", leg = legOf(delTx.t);
+    removeTx(delTx.accId, delTx.t); if (leg) removeTx(leg.acc.id, leg.tx);
+    closeOverlays(); if (stack[stack.length - 1] === "txForm") back();
+    refreshAfterTx(); return toast(trf ? "Transfer deleted" : "Transaction deleted");
+  }
+  if (!tf) return;
+  if (t.dataset.ttype) return setType(t.dataset.ttype);
+  if (t.id === "tfFrom") return openPick("From account", activeAccs(), id => { tf.from = id; if (tf.to === id) tf.to = null; closeOverlays(); onAccountsChanged(); });
+  if (t.id === "tfTo") return openPick("To account", activeAccs().filter(a => a.id !== tf.from), id => { tf.to = id; closeOverlays(); onAccountsChanged(); });
+  if (t.id === "tfAcc") return openPick("Account", activeAccs(), id => { tf.from = id; closeOverlays(); onAccountsChanged(); });
+  if (t.dataset.pick) return pickCb && pickCb(t.dataset.pick);
+  if (t.id === "tfCurBtn") return openCurrency("tx");
+  if (t.id === "tfDateBtn") return openNative("#tfDate", tf.date);
+  if (t.id === "tfTimeBtn") return openNative("#tfTime", tf.time);
+  if (t.id === "tfMoreBtn") { tf.more = !tf.more; return syncTx(); }
+  if (t.dataset.tcolor) { tf.color = tf.color === t.dataset.tcolor ? null : t.dataset.tcolor; return syncTx(); }
+  if (t.dataset.rmtag) { tf.tags.splice(Number(t.dataset.rmtag), 1); return syncTx(); }
+  if (t.dataset.sugg) {
+    const k = t.dataset.sugg, v = t.dataset.v;
+    if (k === "tag") return addTag(v);
+    tf[k === "cat" ? "cat" : "payee"] = v; $(SUGG_IDS[k]).value = v; $(SUGG_IDS[k] + "L").classList.remove("open"); return syncTx();
+  }
+  if (t.id === "tfSave") return saveTx();
+  if (t.id === "tfDelete") return openDelTx(tf.accId, TX[tf.accId].indexOf(tf.orig));
+});
+
 /* System navigation: the back button closes a sheet or a dialog first, then goes one screen up */
 function systemBack() {
   if ($$(".overlay.open").length) return closeOverlays();
