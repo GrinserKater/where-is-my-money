@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Where is My Money: Android mockups</title>
+<style>
+@font-face { font-family: Manrope; font-weight: 400; src: url("../../../src/WhereIsMyMoney.Desktop/Assets/Fonts/Manrope-Regular.ttf"); }
+@font-face { font-family: Manrope; font-weight: 500; src: url("../../../src/WhereIsMyMoney.Desktop/Assets/Fonts/Manrope-Medium.ttf"); }
+@font-face { font-family: Manrope; font-weight: 600; src: url("../../../src/WhereIsMyMoney.Desktop/Assets/Fonts/Manrope-SemiBold.ttf"); }
+@font-face { font-family: Manrope; font-weight: 700; src: url("../../../src/WhereIsMyMoney.Desktop/Assets/Fonts/Manrope-Bold.ttf"); }
+
+:root {
+  --bg: #141417; --surface: #1A1A24; --popup: #1C1C28;
+  --line: #252530; --line2: #2E2E3E; --line3: #30303E;
+  --text: #F0F0F5; --text2: #B8B8CC; --muted: #7A7A90; --label: #5A5A6E; --dim: #3A3A4E;
+  --accent: #7C6AF7; --accent-line: #3A3265;
+  --income: #4CAF50; --expense: #EF5350; --transfer: #7C6AF7; --adjust: #FF9800;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body { background: #0B0B0D; color: var(--text); font-family: Manrope, system-ui, sans-serif; display: flex; gap: 40px; align-items: center; justify-content: center; padding: 24px; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+input { font: inherit; }
+
+/* The phone */
+.phone { width: 390px; height: 844px; background: var(--bg); border-radius: 38px; border: 1px solid #2A2A35; overflow: hidden; position: relative; flex: none; display: flex; flex-direction: column; }
+.statusbar { height: 28px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 22px; font-size: 12px; font-weight: 600; color: var(--text2); }
+.gesture { height: 22px; flex: none; display: flex; justify-content: center; align-items: center; }
+.gesture i { width: 120px; height: 4px; border-radius: 2px; background: var(--dim); }
+.viewport { position: relative; flex: 1; min-height: 0; }
+.screen { position: absolute; inset: 0; display: none; flex-direction: column; }
+.screen.active { display: flex; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.scroll::-webkit-scrollbar { display: none; }
+
+/* App bar */
+.appbar { height: 56px; flex: none; display: flex; align-items: center; padding: 0 4px 0 16px; gap: 10px; }
+.appbar.back { padding-left: 4px; }
+.appbar .title { font-size: 14px; font-weight: 700; letter-spacing: -0.2px; flex: 1; }
+.appbar img { width: 36px; height: 36px; margin: -3px; margin-right: 0; }
+.iconbtn { width: 48px; height: 48px; border-radius: 24px; display: grid; place-items: center; }
+.iconbtn:active { background: #ffffff14; }
+.iconbtn svg { width: 22px; height: 22px; stroke: var(--text2); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.label { font-size: 10px; font-weight: 700; letter-spacing: 0.8px; color: var(--label); text-transform: uppercase; }
+
+/* Totals */
+.totals { margin: 0 12px 14px; padding: 12px 14px 10px 14px; background: #141417; border: 1px solid var(--line); border-radius: 10px; }
+.totals .head { display: flex; justify-content: space-between; align-items: center; min-height: 24px; }
+.totals .eye { width: 40px; height: 32px; margin: -6px -8px -6px 0; display: grid; place-items: center; }
+.totals .eye svg { width: 16px; height: 16px; stroke: var(--dim); fill: none; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.totals .line { display: flex; justify-content: space-between; align-items: center; height: 28px; }
+.totals .cur { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; color: var(--label); }
+.totals .sum { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+
+/* Accounts */
+.section { margin: 0 16px 4px; color: var(--dim); }
+.group { margin-top: 6px; }
+.grouphead { display: flex; align-items: center; gap: 6px; min-height: 44px; width: 100%; padding: 0 16px 0 10px; }
+.grouphead svg { width: 14px; height: 14px; stroke: var(--label); fill: none; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+.group.collapsed .grouphead svg { transform: rotate(-90deg); }
+.grouphead span { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; color: var(--label); text-transform: uppercase; }
+.group.collapsed .rows { display: none; }
+.acc { display: flex; align-items: center; gap: 12px; width: calc(100% - 16px); margin: 1px 8px; padding: 10px 12px; min-height: 64px; border-radius: 8px; text-align: left; position: relative; }
+.acc::before { content: ""; position: absolute; inset: 0; border-radius: 8px; background: var(--tint); opacity: .10; }
+.acc:active::after { content: ""; position: absolute; inset: 0; border-radius: 8px; background: #ffffff14; }
+.acc > * { position: relative; }
+.acc .emoji { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 22px; background: color-mix(in srgb, var(--tint) 22%, transparent); flex: none; }
+.acc .name { font-size: 15px; font-weight: 600; color: var(--text); }
+.acc .cur { font-size: 11px; font-weight: 600; letter-spacing: 0.4px; color: var(--label); margin-top: 2px; }
+.acc .mid { flex: 1; min-width: 0; }
+.acc .bal { font-size: 15px; font-weight: 700; letter-spacing: -0.3px; }
+
+/* FAB, sheets, menu, toast */
+.fab { position: absolute; right: 16px; bottom: 16px; width: 56px; height: 56px; border-radius: 16px; background: var(--accent); display: grid; place-items: center; box-shadow: 0 6px 18px #00000080; z-index: 5; }
+.fab svg { width: 24px; height: 24px; stroke: var(--bg); stroke-width: 2.2; stroke-linecap: round; fill: none; }
+.overlay { position: absolute; inset: 0; background: #00000080; display: none; z-index: 20; }
+.overlay.open { display: block; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--popup); border-top: 1px solid var(--line2); border-radius: 20px 20px 0 0; padding: 8px 8px 16px; }
+.sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--dim); margin: 4px auto 8px; }
+.sheetitem { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 0 14px; border-radius: 8px; font-size: 15px; font-weight: 500; color: var(--text2); text-align: left; }
+.sheetitem:active { background: #25253E; }
+.menu { position: absolute; top: 8px; right: 8px; min-width: 220px; background: var(--popup); border: 1px solid var(--line2); border-radius: 8px; padding: 4px; }
+.menu .sheetitem { min-height: 48px; font-size: 14px; }
+.toast { position: absolute; left: 16px; right: 16px; bottom: 90px; background: var(--popup); border: 1px solid var(--accent-line); border-radius: 10px; padding: 12px 14px; font-size: 13px; color: var(--text2); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 30; }
+.toast.show { opacity: 1; }
+
+/* Account screen */
+.acchead { padding: 4px 20px 16px; border-bottom: 1px solid var(--line); }
+.acchead .who { font-size: 13px; font-weight: 600; color: var(--label); letter-spacing: 0.2px; display: flex; align-items: center; gap: 8px; }
+.acchead .balance { font-size: 32px; font-weight: 700; letter-spacing: -0.8px; margin-top: 4px; }
+.tools { padding: 12px 16px 6px; display: grid; gap: 10px; }
+.toolrow { display: flex; gap: 10px; }
+.search { flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: var(--surface); border: 1px solid var(--line2); border-radius: 8px; }
+.search svg { width: 16px; height: 16px; stroke: var(--label); fill: none; stroke-width: 1.5; stroke-linecap: round; flex: none; }
+.search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--text); font-size: 15px; }
+.search input::placeholder { color: #404055; }
+.filterbtn { height: 44px; padding: 0 12px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--accent-line); border-radius: 8px; color: var(--accent); font-size: 12px; font-weight: 500; }
+.filterbtn svg { width: 14px; height: 14px; stroke: var(--accent); fill: none; stroke-width: 1.4; stroke-linejoin: round; }
+.filterbtn .badge { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--accent); color: var(--bg); font-size: 10px; font-weight: 700; display: none; place-items: center; }
+.filterbtn.has .badge { display: grid; }
+.panel { display: none; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; gap: 12px; }
+.panel.open { display: grid; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.chip { height: 40px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--text2); }
+.chip.on { border-color: var(--accent); background: #247C6AF7; color: var(--text); }
+.datefields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+.datefield { height: 44px; display: flex; align-items: center; padding: 0 12px; background: var(--bg); border: 1px solid var(--line2); border-radius: 8px; font-size: 14px; color: #404055; }
+.resultline { display: none; align-items: center; justify-content: space-between; padding: 0 2px; font-size: 12px; color: var(--muted); min-height: 32px; }
+.resultline.show { display: flex; }
+.clear { height: 36px; padding: 0 12px; border: 1px solid var(--dim); border-radius: 8px; font-size: 12px; font-weight: 500; color: var(--text2); }
+
+.list { padding: 8px 16px 96px; }
+.tx { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center; margin: 2px 0; padding: 12px 14px; border-radius: 10px; background: var(--surface); text-align: left; width: 100%; min-height: 64px; }
+.tx:active { background: #22222E; }
+.tx .typ { display: grid; gap: 5px; justify-items: center; }
+.tx .badge { position: relative; width: 100%; padding: 3px 0; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.6px; text-align: center; }
+.tx .badge .dot { position: absolute; left: -2px; top: -2px; width: 6px; height: 6px; border-radius: 3px; background: #6A6A80; }
+.tx .date { font-size: 10.5px; color: #4A4A5E; }
+.tx .main { font-size: 13.5px; font-weight: 500; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tx .detail { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.tx .mid { min-width: 0; }
+.tx .right { display: flex; align-items: center; gap: 8px; }
+.tx .amt { font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+.tx .imp { width: 16px; height: 16px; border-radius: 8px; border: 1px solid #6A6A80; color: #6A6A80; font-size: 10px; font-weight: 700; display: grid; place-items: center; }
+.more { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px; font-size: 12px; color: var(--label); }
+.spin { width: 14px; height: 14px; border: 2px solid var(--dim); border-top-color: var(--accent); border-radius: 50%; animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.empty { display: none; text-align: center; padding: 64px 24px; }
+.empty.show { display: block; }
+.empty b { display: block; font-size: 16px; font-weight: 600; color: var(--dim); }
+.empty span { display: block; margin-top: 8px; font-size: 13px; color: #2A2A3A; }
+
+/* Notes next to the phone */
+.notes { width: 300px; font-size: 13px; line-height: 1.5; color: var(--text2); }
+.notes h1 { font-size: 18px; margin: 0 0 4px; color: var(--text); }
+.notes h2 { font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--label); margin: 22px 0 8px; }
+.notes p { margin: 0 0 8px; color: var(--muted); }
+.notes ul { margin: 0; padding-left: 18px; color: var(--muted); }
+.notes .jump { display: block; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 6px; border: 1px solid var(--line2); border-radius: 8px; color: var(--text2); }
+.notes .jump.on { border-color: var(--accent); color: var(--text); }
+
+@media (max-width: 820px) {
+  body { padding: 0; display: block; }
+  .notes { display: none; }
+  .phone { width: 100vw; height: 100dvh; border-radius: 0; border: 0; }
+  .statusbar, .gesture { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone">
+  <div class="statusbar"><span>9:41</span><span>▮▮▮ 100%</span></div>
+  <div class="viewport">
+
+    <!-- Screen: Accounts -->
+    <section class="screen active" id="accounts" data-title="Accounts">
+      <div class="appbar">
+        <img src="../../../src/WhereIsMyMoney.Desktop/Assets/AppIcon/app-icon-1024.png" alt="">
+        <div class="title">Where is My Money</div>
+        <button class="iconbtn" id="menuBtn" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg></button>
+      </div>
+      <div class="scroll">
+        <div class="totals">
+          <div class="head">
+            <div class="label">Total by currency</div>
+            <button class="eye" id="eyeBtn" aria-label="Show or hide totals"><svg viewBox="0 0 14 14"><path d="M1,7 C2.5,4 4.5,3 7,3 C9.5,3 11.5,4 13,7 C11.5,10 9.5,11 7,11 C4.5,11 2.5,10 1,7 Z"/><circle cx="7" cy="7" r="2"/></svg></button>
+          </div>
+          <div id="totalLines"></div>
+        </div>
+        <div class="label section">Accounts</div>
+        <div id="groups"></div>
+        <div style="height:96px"></div>
+      </div>
+      <button class="fab" id="fabAccounts" aria-label="Add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    </section>
+
+    <!-- Screen: Account -->
+    <section class="screen" id="account" data-title="Account">
+      <div class="appbar back">
+        <button class="iconbtn" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="title"></div>
+        <button class="iconbtn" data-toast="The actions of an account are not designed yet" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg></button>
+      </div>
+      <div class="scroll" id="accScroll">
+        <div class="acchead">
+          <div class="who"><span id="accEmoji"></span><span id="accName"></span></div>
+          <div class="balance" id="accBalance"></div>
+        </div>
+        <div class="tools">
+          <div class="toolrow">
+            <label class="search">
+              <svg viewBox="0 0 14 14"><path d="M5.5,1 A4.5,4.5 0 1 0 5.5,10 A4.5,4.5 0 1 0 5.5,1 M9,9 L13,13"/></svg>
+              <input id="q" type="search" placeholder="Search text, tags or amounts" autocomplete="off">
+            </label>
+            <button class="filterbtn" id="filterBtn">
+              <svg viewBox="0 0 14 14"><path d="M1,2 L13,2 L8,8 L8,12 L6,13 L6,8 Z"/></svg>
+              Filters<span class="badge" id="filterBadge">0</span>
+            </button>
+          </div>
+          <div class="panel" id="filterPanel">
+            <div><div class="label">Type</div>
+              <div class="chips" id="typeChips">
+                <button class="chip" data-type="INC">Income</button>
+                <button class="chip" data-type="EXP">Expense</button>
+                <button class="chip" data-type="TRF">Transfer</button>
+                <button class="chip" data-type="BAL">Balance adjustment</button>
+              </div>
+            </div>
+            <div class="datefields">
+              <div><div class="label">From</div><div class="datefield">Any date</div></div>
+              <div><div class="label">To</div><div class="datefield">Any date</div></div>
+            </div>
+          </div>
+          <div class="resultline" id="resultLine"><span id="resultText"></span><button class="clear" id="clearBtn">Clear</button></div>
+        </div>
+        <div class="list" id="txList"></div>
+        <div class="empty" id="emptyState"><b>No transactions yet</b><span>Add your first transaction to get started</span></div>
+        <div class="empty" id="noMatch"><b>No matching transactions</b><span>Change the search or clear the filters</span></div>
+      </div>
+      <button class="fab" id="fabAccount" aria-label="Add transaction"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    </section>
+
+    <!-- Overlays -->
+    <div class="overlay" id="menuOverlay">
+      <div class="menu">
+        <button class="sheetitem" data-toast="The import from JSON is not designed yet">Import from JSON</button>
+        <button class="sheetitem" data-toast="The About screen is not designed yet">About Where is My Money</button>
+      </div>
+    </div>
+    <div class="overlay" id="addOverlay">
+      <div class="sheet">
+        <div class="grab"></div>
+        <button class="sheetitem" data-toast="The form of a transaction is not designed yet"><span>＋</span> New transaction</button>
+        <button class="sheetitem" data-toast="The form of an account is not designed yet"><span>＋</span> New account</button>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+  <div class="gesture"><i></i></div>
+</div>
+
+<aside class="notes">
+  <h1>Android mockups</h1>
+  <p>Mockup with synthetic data. A part of the screens is clickable.</p>
+  <h2>Screens</h2>
+  <button class="jump on" data-go="accounts">Accounts</button>
+  <button class="jump" data-go="account:main">Account with transactions</button>
+  <button class="jump" data-go="account:trip">Account without transactions</button>
+  <h2>Notes</h2>
+  <ul>
+    <li>Dark look only, the colours and Manrope are taken from the desktop app.</li>
+    <li>Touch targets are at least 48 px high.</li>
+    <li>The system back gesture goes one screen up.</li>
+    <li>The list of transactions loads more rows while it is scrolled.</li>
+    <li>Try the search and the filters on the account screen.</li>
+  </ul>
+</aside>
+
+<script>
+const ACCOUNTS = [
+  { group: "Daily", items: [
+    { id: "main", emoji: "🏦", name: "Main account", cur: "PLN", bal: 8420.35, tint: "#7C6AF7" },
+    { id: "cash", emoji: "💵", name: "Cash", cur: "PLN", bal: 312.00, tint: "#4CAF50" },
+    { id: "card", emoji: "💳", name: "Credit card", cur: "PLN", bal: -1240.80, tint: "#EF5350" } ] },
+  { group: "Savings", items: [
+    { id: "eur", emoji: "🐷", name: "Savings EUR", cur: "EUR", bal: 3204.10, tint: "#3ECFB2" },
+    { id: "trip", emoji: "✈️", name: "Trip fund", cur: "EUR", bal: 0, tint: "#F5C542" } ] }
+];
+const TX = {
+  main: [
+    { d: "28 Dec", t: "EXP", main: "Groceries", detail: "Food · Market Fresh", amt: -86.40 },
+    { d: "27 Dec", t: "EXP", main: "Public transport", detail: "Transport · City Transit", amt: -110.00 },
+    { d: "27 Dec", t: "INC", main: "Salary", detail: "Income · Acme Ltd", amt: 5200.00 },
+    { d: "26 Dec", t: "TRF", main: "", detail: "To Savings EUR", amt: -400.00 },
+    { d: "25 Dec", t: "EXP", main: "Dinner with friends", detail: "Restaurants · Blue Door Restaurant and Wine Bar", amt: -142.50, edited: true },
+    { d: "24 Dec", t: "EXP", main: "Gifts", detail: "Family", amt: -230.00 },
+    { d: "22 Dec", t: "BAL", main: "Balance adjustment", detail: "", amt: 12.35 },
+    { d: "21 Dec", t: "EXP", main: "Electricity", detail: "Bills · Power Co", amt: -189.20, imported: true },
+    { d: "20 Dec", t: "EXP", main: "Pharmacy", detail: "Health", amt: -37.80 },
+    { d: "19 Dec", t: "INC", main: "Refund", detail: "Income · Online Shop", amt: 45.00 },
+    { d: "18 Dec", t: "EXP", main: "Coffee", detail: "Food", amt: -14.90 },
+    { d: "17 Dec", t: "EXP", main: "Books", detail: "Leisure · Paper Corner", amt: -68.00 }
+  ],
+  cash: [
+    { d: "27 Dec", t: "EXP", main: "Bakery", detail: "Food", amt: -18.50 },
+    { d: "23 Dec", t: "INC", main: "Cash from ATM", detail: "", amt: 300.00 }
+  ],
+  card: [
+    { d: "26 Dec", t: "EXP", main: "Headphones", detail: "Electronics", amt: -420.00 },
+    { d: "15 Dec", t: "EXP", main: "Train tickets", detail: "Transport", amt: -820.80 }
+  ],
+  eur: [
+    { d: "26 Dec", t: "TRF", main: "", detail: "From Main account", amt: 93.00 },
+    { d: "01 Dec", t: "INC", main: "Interest", detail: "Income", amt: 4.10 }
+  ],
+  trip: []
+};
+const TYPE = { INC: ["Income", "var(--income)", "#4CAF5022"], EXP: ["Expense", "var(--expense)", "#EF535022"], TRF: ["Transfer", "var(--transfer)", "#7C6AF722"], BAL: ["Balance", "var(--adjust)", "#FF980022"] };
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const fmt = (n, cur) => (n < 0 ? "−" : "") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + cur;
+const sfmt = (n, cur) => (n > 0 ? "+" : "") + fmt(n, cur);
+const flat = ACCOUNTS.flatMap(g => g.items);
+
+let toastTimer;
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+/* Accounts screen */
+function renderAccounts() {
+  const totals = {};
+  flat.forEach(a => totals[a.cur] = (totals[a.cur] || 0) + a.bal);
+  $("#totalLines").innerHTML = Object.entries(totals).map(([c, v]) =>
+    `<div class="line"><span class="cur">${c}</span><span class="sum">${fmt(v, "").trim()}</span></div>`).join("");
+  $("#groups").innerHTML = ACCOUNTS.map(g => `
+    <div class="group">
+      <button class="grouphead"><svg viewBox="0 0 14 14"><path d="M2.5,5 L7,9 L11.5,5"/></svg><span>${g.group}</span></button>
+      <div class="rows">${g.items.map(a => `
+        <button class="acc" data-open="${a.id}" style="--tint:${a.tint}">
+          <span class="emoji">${a.emoji}</span>
+          <span class="mid"><div class="name">${a.name}</div><div class="cur">${a.cur}</div></span>
+          <span class="bal">${fmt(a.bal, a.cur)}</span>
+        </button>`).join("")}</div>
+    </div>`).join("");
+}
+
+/* Account screen */
+let current = null, selTypes = new Set();
+function openAccount(id) {
+  current = flat.find(a => a.id === id);
+  $("#account .title").textContent = "";
+  $("#accEmoji").textContent = current.emoji;
+  $("#accName").textContent = current.name;
+  $("#accBalance").textContent = fmt(current.bal, current.cur);
+  $("#q").value = ""; selTypes.clear(); $$(".chip").forEach(c => c.classList.remove("on"));
+  $("#filterPanel").classList.remove("open");
+  renderTx(); show("account");
+  $("#accScroll").scrollTop = 0;
+}
+function matches(t, q) {
+  if (selTypes.size && !selTypes.has(t.t)) return false;
+  if (!q) return true;
+  return (t.main + " " + t.detail + " " + t.amt.toFixed(2)).toLowerCase().includes(q.toLowerCase());
+}
+function renderTx() {
+  const all = TX[current.id] || [], q = $("#q").value.trim();
+  const rows = all.filter(t => matches(t, q));
+  const filtering = !!q || selTypes.size > 0;
+  $("#txList").innerHTML = rows.map(t => {
+    const [label, color, bg] = TYPE[t.t];
+    const main = t.main ? `<div class="main">${t.main}</div>` : "";
+    const detail = t.detail ? `<div class="detail">${t.detail}</div>` : "";
+    return `<button class="tx" data-toast="The form of a transaction is not designed yet">
+      <span class="typ"><span class="badge" style="background:${bg};color:${color}">${t.t}${t.edited ? '<span class="dot"></span>' : ""}</span><span class="date">${t.d}</span></span>
+      <span class="mid">${main}${detail}</span>
+      <span class="right">${t.imported ? '<span class="imp">i</span>' : ""}<span class="amt" style="color:${t.amt < 0 ? "var(--expense)" : "var(--income)"}">${sfmt(t.amt, current.cur)}</span></span>
+    </button>`;
+  }).join("") + (rows.length && !filtering ? `<div class="more"><span class="spin"></span>Loading more…</div>` : "");
+  $("#emptyState").classList.toggle("show", all.length === 0);
+  $("#noMatch").classList.toggle("show", all.length > 0 && rows.length === 0);
+  $("#resultLine").classList.toggle("show", filtering);
+  $("#resultText").textContent = rows.length === 1 ? "1 result" : rows.length + " results";
+  $("#filterBadge").textContent = selTypes.size; $("#filterBtn").classList.toggle("has", selTypes.size > 0);
+  $(".tools").style.display = all.length === 0 ? "none" : "";
+}
+
+/* Navigation */
+const stack = ["accounts"];
+function show(id) {
+  $$(".screen").forEach(s => s.classList.toggle("active", s.id === id));
+  if (stack[stack.length - 1] !== id) stack.push(id);
+  syncJump();
+}
+function back() { if (stack.length > 1) { stack.pop(); const id = stack[stack.length - 1]; $$(".screen").forEach(s => s.classList.toggle("active", s.id === id)); syncJump(); } }
+function syncJump() {
+  const id = stack[stack.length - 1];
+  $$(".jump").forEach(j => j.classList.toggle("on", j.dataset.go === id || (id === "account" && current && j.dataset.go === "account:" + current.id)));
+}
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("button, .overlay"); if (!t) return;
+  if (t.dataset.open) return openAccount(t.dataset.open);
+  if (t.hasAttribute("data-back")) return back();
+  if (t.dataset.toast) { $$(".overlay").forEach(o => o.classList.remove("open")); return toast(t.dataset.toast); }
+  if (t.dataset.go) { const [s, id] = t.dataset.go.split(":"); stack.length = 1; return s === "account" ? openAccount(id) : (show("accounts")); }
+  if (t.classList.contains("grouphead")) return t.parentElement.classList.toggle("collapsed");
+  if (t.id === "menuBtn") return $("#menuOverlay").classList.add("open");
+  if (t.id === "fabAccounts") return $("#addOverlay").classList.add("open");
+  if (t.id === "fabAccount") return toast("The form of a transaction is not designed yet");
+  if (t.id === "eyeBtn") { const l = $("#totalLines"); l.style.display = l.style.display === "none" ? "" : "none"; return; }
+  if (t.id === "filterBtn") return $("#filterPanel").classList.toggle("open");
+  if (t.id === "clearBtn") { $("#q").value = ""; selTypes.clear(); $$(".chip").forEach(c => c.classList.remove("on")); return renderTx(); }
+  if (t.classList.contains("chip")) { const k = t.dataset.type; selTypes.has(k) ? selTypes.delete(k) : selTypes.add(k); t.classList.toggle("on"); return renderTx(); }
+  if (t.classList.contains("overlay")) t.classList.remove("open");
+});
+$("#q").addEventListener("input", renderTx);
+document.addEventListener("keydown", e => { if (e.key === "Escape") { $$(".overlay").forEach(o => o.classList.remove("open")); back(); } });
+
+renderAccounts();
+</script>
+</body>
+</html>
