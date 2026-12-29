@@ -58,7 +58,7 @@ input { font: inherit; }
 /* Totals */
 .totals { margin: 0 12px 14px; padding: 12px 14px 10px 14px; background: #141417; border: 1px solid var(--line); border-radius: 10px; }
 .totals .head { display: flex; justify-content: space-between; align-items: center; min-height: 24px; }
-.totals .eye { width: 40px; height: 32px; margin: -6px -8px -6px 0; display: grid; place-items: center; }
+.totals .eye { width: 44px; height: 44px; margin: -10px -12px -10px 0; display: grid; place-items: center; }
 .totals .eye svg { width: 16px; height: 16px; stroke: var(--dim); fill: none; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .totals .line { display: flex; justify-content: space-between; align-items: center; height: 28px; }
 .totals .cur { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; color: var(--label); }
@@ -136,13 +136,13 @@ input { font: inherit; }
 .panel { display: none; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; gap: 12px; }
 .panel.open { display: grid; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-.chip { height: 40px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--text2); }
+.chip { height: 44px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--text2); }
 .chip.on { border-color: var(--accent); background: #7C6AF724; color: var(--text); }
 .datefields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
 .datefield { height: 44px; display: flex; align-items: center; padding: 0 12px; background: var(--bg); border: 1px solid var(--line2); border-radius: 8px; font-size: 14px; color: #404055; }
 .resultline { display: none; align-items: center; justify-content: space-between; padding: 0 2px; font-size: 12px; color: var(--muted); min-height: 32px; }
 .resultline.show { display: flex; }
-.clear { height: 36px; padding: 0 12px; border: 1px solid var(--dim); border-radius: 8px; font-size: 12px; font-weight: 500; color: var(--text2); }
+.clear { height: 44px; padding: 0 12px; border: 1px solid var(--dim); border-radius: 8px; font-size: 12px; font-weight: 500; color: var(--text2); }
 
 .list { padding: 8px 16px 96px; }
 .tx { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; margin: 2px 0; padding: 12px 14px; border-radius: 10px; background: var(--surface); text-align: left; width: 100%; min-height: 64px; }
@@ -182,8 +182,8 @@ input { font: inherit; }
 .icontile.on { background: #1E1A3A; border: 1.5px solid var(--accent); }
 .icontile.on svg { stroke: var(--accent); }
 .swatches { display: flex; gap: 12px; flex-wrap: wrap; }
-.swatch { width: 40px; height: 40px; border-radius: 20px; background: var(--c); position: relative; }
-.swatch.on::after { content: ""; position: absolute; inset: -5px; border-radius: 25px; border: 2px solid var(--c); }
+.swatch { width: 44px; height: 44px; border-radius: 22px; background: var(--c); position: relative; }
+.swatch.on::after { content: ""; position: absolute; inset: -4px; border-radius: 26px; border: 2px solid var(--c); }
 .swatch.on::before { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--bg); font-weight: 700; }
 .err { font-size: 12px; color: var(--expense); margin-top: 6px; display: none; }
 .err.show { display: block; }
@@ -227,8 +227,8 @@ input { font: inherit; }
 .suggitem:active { background: #25253E; }
 .tagchips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .tagchips:empty { display: none; }
-.tagchip { display: flex; align-items: center; gap: 4px; height: 36px; padding: 0 4px 0 12px; border: 1px solid var(--accent-line); background: #1E1A3A; border-radius: 8px; font-size: 13px; }
-.tagchip button { width: 28px; height: 28px; border-radius: 14px; color: var(--muted); }
+.tagchip { display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 4px 0 12px; border: 1px solid var(--accent-line); background: #1E1A3A; border-radius: 8px; font-size: 13px; }
+.tagchip button { width: 36px; height: 36px; border-radius: 18px; color: var(--muted); }
 textarea.input { height: 88px; padding: 10px 12px; resize: none; line-height: 1.4; }
 .input:disabled { opacity: .35; }
 .input::placeholder { color: #404055; }
@@ -237,6 +237,12 @@ textarea.input { height: 88px; padding: 10px 12px; resize: none; line-height: 1.
 .curitem svg { width: 20px; height: 20px; }
 .curitem .tile { width: 34px; flex: none; display: grid; place-items: center; font-size: 18px; }
 .curitem .side { margin-left: auto; color: var(--label); font-size: 12px; }
+
+/* Errors of operations */
+.errbanner { display: none; position: absolute; left: 12px; right: 84px; bottom: 16px; min-height: 56px; padding: 8px 12px; border-radius: 6px; background: #2A1A1A; color: var(--expense); font-size: 12px; text-align: left; z-index: 4; align-items: center; }
+.errbanner.show { display: flex; }
+.saveerr { font-size: 12px; color: var(--expense); display: none; }
+.saveerr.show { display: block; }
 
 /* Import from JSON */
 .imtext { font-size: 12.5px; line-height: 1.5; color: #B0B0C8; }
@@ -305,8 +311,10 @@ textarea.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace
         <div id="groups"></div>
         <div id="hiddenSection"></div>
         <div id="archivedSection"></div>
+        <div class="empty" id="noAccounts"><b>No accounts yet</b><span>Add your first account to get started</span></div>
         <div style="height:96px"></div>
       </div>
+      <button class="errbanner" id="errBanner"></button>
       <button class="fab" id="fabAccounts" aria-label="Add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     </section>
 
@@ -361,7 +369,7 @@ textarea.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace
     <section class="screen" id="accountForm">
       <div class="appbar back">
         <button class="iconbtn" data-back aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-        <div class="title" id="formTitle">New account</div>
+        <div class="title" id="formTitle">New Account</div>
       </div>
       <div class="scroll">
         <div class="form">
@@ -383,7 +391,7 @@ textarea.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace
             <div class="icons" id="fIcons"></div>
             <div id="fEmojiWrap" style="display:none; margin-top:10px">
               <input class="input" id="fEmoji" placeholder="Paste any emoji here" autocomplete="off">
-              <div class="err" id="fEmojiErr">That is not an emoji.</div>
+              <div class="err" id="fEmojiErr">This symbol can't be used as an icon. Please pick a different emoji.</div>
             </div>
           </div>
           <div>
@@ -399,6 +407,7 @@ textarea.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace
             <span><b>Hidden account</b><small>Not shown in the main account list</small></span>
             <span class="switch" id="fHiddenSwitch"></span>
           </button>
+          <div class="saveerr" id="fSaveErr">Failed to save account. Please try again.</div>
         </div>
       </div>
       <div class="bottombar">
@@ -498,6 +507,7 @@ textarea.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace
               <div class="hint dim left">Coming in a future version</div>
             </div>
           </div>
+          <div class="saveerr" id="tfSaveErr"></div>
         </div>
       </div>
       <div class="bottombar">
@@ -654,6 +664,7 @@ textarea.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace
   <p>Mockup with synthetic data. A part of the screens is clickable.</p>
   <h2>Screens</h2>
   <button class="jump on" data-go="accounts">Accounts</button>
+  <button class="jump" data-go="noacc:">Accounts: no accounts yet</button>
   <button class="jump" data-go="account:main">Account with transactions</button>
   <button class="jump" data-go="account:trip">Account without transactions</button>
   <button class="jump" data-go="account:old">Archived account</button>
@@ -682,6 +693,9 @@ textarea.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace
     <button data-imscn="ok">OK</button><button data-imscn="warnings">Warnings</button><button data-imscn="errors">Problems</button>
     <button data-imscn="fileError">Bad text</button><button data-imscn="empty">Empty</button><button data-imscn="saveError">Save fails</button>
   </div>
+  <h2>Operations</h2>
+  <div class="seg"><button data-ops="work">Work</button><button data-ops="fail">Fail</button></div>
+  <p>When they fail, the screens show the error texts of the desktop app (the list of accounts in a banner, the forms under the fields).</p>
   <h2>System navigation</h2>
   <div class="seg"><button data-navmode="g">Gestures</button><button data-navmode="3">3 buttons</button></div>
   <div class="seg"><button data-navorder="samsung">Samsung order</button><button data-navorder="android">Android order</button></div>
@@ -689,7 +703,7 @@ textarea.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace
   <h2>Notes</h2>
   <ul>
     <li>Dark look only, the colours and Manrope are taken from the desktop app.</li>
-    <li>Touch targets are at least 48 px high.</li>
+    <li>Touch targets are at least 44 px high, most of them 48 px.</li>
     <li>The system back gesture goes one screen up.</li>
     <li>The actions of an account open from a long press on its row (a right click here) or from the ⋮ on the account screen.</li>
     <li>The actions of a group open from the ⋮ at its header.</li>
@@ -788,21 +802,25 @@ function sectionHtml(key, title, rows, menuName) {
     <div class="grouprow"><button class="grouphead" data-toggle="${key}">${chev}<span>${title}</span></button>${menuName ? `<button class="iconbtn" data-groupmenu="${esc(menuName)}" aria-label="Group actions">${dots}</button>` : ""}</div>
     <div class="rows">${rows}</div></div>`;
 }
+let demoEmpty = false;   // shows the screen of an app without any account (the data stays)
 function renderAccounts() {
+  const list = demoEmpty ? [] : ACC, groupNames = demoEmpty ? [] : GROUPS;
+  $("#noAccounts").classList.toggle("show", list.length === 0);
+  $(".totals").style.display = list.length === 0 ? "none" : "";
   const totals = {};
-  ACC.filter(a => a.state !== "archived").forEach(a => totals[a.cur] = (totals[a.cur] || 0) + a.bal);
+  list.filter(a => a.state !== "archived").forEach(a => totals[a.cur] = (totals[a.cur] || 0) + a.bal);
   $("#totalLines").innerHTML = Object.entries(totals)
     .sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]) || (x[0] < y[0] ? -1 : 1))
     .map(([c, v]) => `<div class="line"><span class="cur">${c}</span><span class="sum">${num(v)}</span></div>`).join("");
   const active = a => a.state === "active";
-  let html = GROUPS.map(g => {
-    const rows = ACC.filter(a => active(a) && a.group === g).map(accRow).join("");
+  let html = groupNames.map(g => {
+    const rows = list.filter(a => active(a) && a.group === g).map(accRow).join("");
     return sectionHtml("g:" + g, esc(g), rows || '<div class="emptygroup">No accounts yet</div>', g);
   }).join("");
-  const ungrouped = ACC.filter(a => active(a) && !a.group);
+  const ungrouped = list.filter(a => active(a) && !a.group);
   if (ungrouped.length) html += sectionHtml("g:", "Ungrouped", ungrouped.map(accRow).join(""), null);
   $("#groups").innerHTML = html;
-  const hid = ACC.filter(a => a.state === "hidden"), arc = ACC.filter(a => a.state === "archived");
+  const hid = list.filter(a => a.state === "hidden"), arc = list.filter(a => a.state === "archived");
   $("#hiddenSection").innerHTML = hid.length ? sectionHtml("hidden", "Hidden", hid.map(accRow).join(""), null) : "";
   $("#archivedSection").innerHTML = arc.length ? sectionHtml("archived", "Archived", arc.map(accRow).join(""), null) : "";
 }
@@ -863,9 +881,18 @@ function openActions(id) {
   $("#actionsSheet").innerHTML = `<div class="grab"></div><div class="sheettitle"><span>${iconHtml(a)}</span><span>${esc(a.name)}</span></div>${items}`;
   openOverlay("actionsOverlay");
 }
+/* Errors of operations: the texts of the desktop app; the list of accounts shows them in a banner, the other screens in a toast */
+let failOps = false;
+const OP_ERRORS = { hide: "Failed to hide account. Please try again.", unhide: "Failed to show account. Please try again.", archive: "Failed to archive account. Please try again.", unarchive: "Failed to unarchive account. Please try again.", deleteGroup: "Failed to delete group. Please try again." };
+function hideBanner() { $("#errBanner").classList.remove("show"); }
+function showError(text) {
+  if (stack[stack.length - 1] === "accounts") { $("#errBanner").textContent = text; $("#errBanner").classList.add("show"); }
+  else toast(text);
+}
 function doAct(act, id) {
   const a = id ? byId(id) : null;
-  closeOverlays();
+  closeOverlays(); hideBanner();
+  if (failOps && OP_ERRORS[act]) return showError(OP_ERRORS[act]);
   const leaveAccount = () => { if (stack[stack.length - 1] === "account") back(); };
   switch (act) {
     case "addTx": return openTxForm({ accId: id });
@@ -924,7 +951,7 @@ let form = null;
 function openForm(id) {
   const a = id ? byId(id) : null;
   form = { id, cur: a ? a.cur : null, icon: a ? { ...a.icon } : {}, tint: a ? a.tint : null, hidden: a ? a.state === "hidden" : false };
-  $("#formTitle").textContent = a ? "Edit account" : "New account";
+  $("#formTitle").textContent = a ? "Edit Account" : "New Account";
   $("#fBalLabel").textContent = a ? "Balance" : "Initial balance";
   $("#fName").value = a ? a.name : "";
   $("#fBal").value = a ? a.bal.toFixed(2) : "";
@@ -934,6 +961,7 @@ function openForm(id) {
 }
 function renderFormParts() {
   const f = form;
+  $("#fSaveErr").classList.remove("show");
   const cur = CURRENCIES.find(c => c[1] === f.cur);
   $("#fCur").textContent = cur ? `${cur[0]} — ${cur[1]}` : "Search currency…"; $("#fCur").classList.toggle("ph", !cur);
   const tiles = ["card", "house", "person", "apps"].map(k => `<button class="icontile ${f.icon.builtin === k ? "on" : ""}" data-icon="${k}" aria-label="${k}"><svg viewBox="0 0 17 17" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg></button>`).join("");
@@ -945,6 +973,8 @@ function renderFormParts() {
   $("#fSave").disabled = !($("#fName").value.trim() && f.cur);
 }
 function saveForm() {
+  if (failOps) return $("#fSaveErr").classList.add("show");
+  demoEmpty = false;
   const f = form, name = $("#fName").value.trim();
   const raw = $("#fBal").value.trim().replace(",", "."), bal = raw === "" ? 0 : Number(raw);
   if (Number.isNaN(bal)) { $("#fBal").classList.add("bad"); $("#fBalErr").classList.add("show"); return; }
@@ -976,6 +1006,7 @@ function syncJump() {
 }
 function go(spec) {
   const [s, id, extra] = spec.split(":");
+  demoEmpty = s === "noacc"; hideBanner();
   closeOverlays(); stack.length = 1; show("accounts"); renderAccounts();
   if (s === "account") openAccount(id);
   else if (s === "actions") { openAccount(id); openActions(id); }
@@ -1037,12 +1068,15 @@ document.addEventListener("click", e => {
   if (t.id === "filterBtn") return $("#filterPanel").classList.toggle("open");
   if (t.id === "clearBtn") { $("#q").value = ""; selTypes.clear(); $$(".chip[data-type]").forEach(c => c.classList.remove("on")); return renderTx(); }
   if (t.dataset.type) { const k = t.dataset.type; selTypes.has(k) ? selTypes.delete(k) : selTypes.add(k); t.classList.toggle("on"); return renderTx(); }
+  if (t.id === "errBanner") return hideBanner();
+  if (t.id === "delConfirm" && failOps) { closeOverlays(); return showError("Failed to delete account. Please try again."); }
   if (t.id === "delConfirm") {
     const a = byId(deleting); ACC.splice(ACC.indexOf(a), 1); delete TX[deleting];
     closeOverlays(); stack.length = 1; show("accounts"); renderAccounts(); return toast("Account deleted");
   }
   if (t.id === "gnSave") {
     const v = $("#gnInput").value.trim(); if (!v) return;
+    if (failOps) { closeOverlays(); return showError(groupNameMode === "rename" ? "Failed to rename group. Please try again." : "Failed to create group. Please try again."); }
     if (groupNameMode === "rename") { const i = GROUPS.indexOf(groupTarget); GROUPS[i] = v; ACC.forEach(a => { if (a.group === groupTarget) a.group = v; }); }
     else if (!GROUPS.includes(v)) GROUPS.push(v);
     closeOverlays(); renderAccounts(); return toast(groupNameMode === "rename" ? "Group renamed" : "Group created");
@@ -1156,6 +1190,7 @@ function txValid() {
 }
 function syncTx() {
   const f = tf, trf = f.type === "TRF", src = f.from && byId(f.from), dst = f.to && byId(f.to);
+  $("#tfSaveErr").classList.remove("show");
   $("#tfTitle").textContent = !f.edit ? "New Transaction" : trf ? "Edit Transfer" : "Edit Transaction";
   $("#tfDelete").style.display = f.edit ? "" : "none";
   $$("#tfType .typebtn").forEach(b => b.classList.toggle("on", b.dataset.ttype === f.type));
@@ -1257,6 +1292,10 @@ function insertTx(accId, t) {
 function refreshAfterTx() { renderAccounts(); if (stack[stack.length - 1] === "account") { fillAccount(); renderTx(); } }
 function saveTx() {
   if (!txValid()) return;
+  if (failOps) {
+    $("#tfSaveErr").textContent = tf.type === "TRF" ? "Failed to save the transfer. Please try again." : "Failed to save transaction. Please try again.";
+    return $("#tfSaveErr").classList.add("show");
+  }
   const f = tf, a = parseNum(f.amount), ts = `${f.date} ${f.time}`;
   const common = { ts, d: shortDate(f.date), main: f.desc.trim(), note: f.note, color: f.color, edited: f.edit || undefined };
   let lid = null;
@@ -1398,8 +1437,10 @@ Add nothing but the JSON.`;
 }
 $("#imText").addEventListener("input", () => { if (im) syncIm(); });
 $$("#imScnSeg button").forEach(b => b.classList.toggle("on", b.dataset.imscn === imScn));
+$$("[data-ops]").forEach(b => b.classList.toggle("on", (b.dataset.ops === "fail") === failOps));
 document.addEventListener("click", e => {
   const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.ops) { failOps = t.dataset.ops === "fail"; $$("[data-ops]").forEach(b => b.classList.toggle("on", b === t)); return; }
   if (t.dataset.imscn) {
     imScn = t.dataset.imscn; $$("#imScnSeg button").forEach(b => b.classList.toggle("on", b === t));
     if (im && stack[stack.length - 1] === "importPreview") renderPreview();
