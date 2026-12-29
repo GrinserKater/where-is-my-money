@@ -238,6 +238,25 @@ textarea.input { height: 88px; padding: 10px 12px; resize: none; line-height: 1.
 .curitem .tile { width: 34px; flex: none; display: grid; place-items: center; font-size: 18px; }
 .curitem .side { margin-left: auto; color: var(--label); font-size: 12px; }
 
+/* Import from JSON */
+.imtext { font-size: 12.5px; line-height: 1.5; color: #B0B0C8; }
+.imacc { font-size: 12.5px; color: #B0B0C8; }
+.imacc b { font-weight: 600; color: var(--text); }
+textarea.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; height: 280px; line-height: 1.5; white-space: pre; overflow: auto; }
+.resbox { padding: 12px 14px; border: 1px solid var(--income); background: #4CAF5012; border-radius: 8px; color: var(--income); font-size: 13px; font-weight: 600; }
+.errbox { padding: 12px 14px; border: 1px solid var(--expense); background: #EF535012; border-radius: 8px; color: var(--expense); font-size: 13px; }
+.imsum { font-size: 14px; font-weight: 600; }
+.imrange { font-size: 12.5px; color: #B0B0C8; margin-top: 4px; }
+.imh { font-size: 11px; font-weight: 700; letter-spacing: .6px; color: #6A6A80; margin-bottom: 6px; }
+.imh.warn { color: var(--warn); }
+.imli { font-size: 12.5px; color: #D0D0E0; padding: 2px 0; }
+.imli.warn { color: var(--warn); }
+.imli.err { color: #EF9A98; }
+.imerrhead { font-size: 12.5px; font-weight: 600; color: var(--expense); margin-bottom: 6px; }
+.imsaveerr { font-size: 12.5px; color: var(--expense); display: none; }
+.imsaveerr.show { display: block; }
+.prompt { margin: 0; padding: 14px; background: var(--popup); border: 1px solid var(--line3); border-radius: 8px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.55; color: var(--text2); white-space: pre-wrap; word-break: break-word; }
+
 /* Notes next to the phone */
 .notes { width: 300px; font-size: 13px; line-height: 1.5; color: var(--text2); }
 .notes h1 { font-size: 18px; margin: 0 0 4px; color: var(--text); }
@@ -487,11 +506,78 @@ textarea.input { height: 88px; padding: 10px 12px; resize: none; line-height: 1.
       </div>
     </section>
 
+    <!-- Screen: Import from JSON, the text -->
+    <section class="screen" id="importInput">
+      <div class="appbar back">
+        <button class="iconbtn" data-back aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <div class="title">Import Transactions</div>
+      </div>
+      <div class="scroll">
+        <div class="form">
+          <div class="imacc" id="imAccFixed">Into the account: <b id="imAccName"></b></div>
+          <div id="imAccWrap" style="display:none">
+            <div class="flabel">Into the account <span class="req">*</span></div>
+            <button class="input ph" id="imAccPick">Account</button>
+          </div>
+          <div class="imtext">Paste the JSON with the transactions, or load it from a file.</div>
+          <textarea class="input mono" id="imText" spellcheck="false" placeholder='[ { "Type": "Expense", "Timestamp": "2026-03-14 09:30", … } ]'></textarea>
+          <div class="row2">
+            <button class="btn" id="imFile">From file</button>
+            <button class="btn" id="imPrompt">Prompt for AI</button>
+          </div>
+        </div>
+      </div>
+      <div class="bottombar">
+        <button class="btn" data-back>Cancel</button>
+        <button class="btn primary" id="imInspect" disabled>Inspect</button>
+      </div>
+    </section>
+
+    <!-- Screen: Import from JSON, the preview -->
+    <section class="screen" id="importPreview">
+      <div class="appbar back">
+        <button class="iconbtn" data-back aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <div class="title">Import Transactions</div>
+      </div>
+      <div class="scroll">
+        <div class="form">
+          <div class="imacc" id="ipAcc"></div>
+          <div class="resbox" id="ipResult" style="display:none"></div>
+          <div class="grid20" id="ipBody"></div>
+          <div class="imsaveerr" id="ipSaveErr">Failed to import the transactions. Nothing was saved. Please try again.</div>
+        </div>
+      </div>
+      <div class="bottombar" id="ipButtons">
+        <button class="btn" data-back>Cancel</button>
+        <button class="btn primary" id="ipImport">Import</button>
+      </div>
+      <div class="bottombar" id="ipDoneBar" style="display:none; grid-template-columns:1fr">
+        <button class="btn primary" id="ipOk">OK</button>
+      </div>
+    </section>
+
+    <!-- Screen: Prompt for AI -->
+    <section class="screen" id="promptScreen">
+      <div class="appbar back">
+        <button class="iconbtn" data-back aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <div class="title">Prompt for AI</div>
+      </div>
+      <div class="scroll">
+        <div class="form">
+          <div class="imtext">Copy this prompt into the AI you use, add a photo or a text with the transactions, and paste the JSON it answers into the import.</div>
+          <pre class="prompt" id="promptText"></pre>
+        </div>
+      </div>
+      <div class="bottombar" style="grid-template-columns:1fr">
+        <button class="btn primary" id="imCopy">Copy prompt</button>
+      </div>
+    </section>
+
     <!-- Overlays -->
     <div class="overlay" id="menuOverlay">
       <div class="menu">
         <button class="sheetitem" data-act="newGroup">New group…</button>
-        <button class="sheetitem" data-toast="The import from JSON is not designed yet">Import from JSON</button>
+        <button class="sheetitem" data-act="importMenu">Import from JSON</button>
         <button class="sheetitem" data-toast="The About screen is not designed yet">About Where is My Money</button>
       </div>
     </div>
@@ -583,6 +669,19 @@ textarea.input { height: 88px; padding: 10px 12px; resize: none; line-height: 1.
   <button class="jump" data-go="txedittrf:main">Edit transfer (two currencies)</button>
   <button class="jump" data-go="txdel:main">Delete transaction</button>
   <button class="jump" data-go="txdeltrf:main">Delete transfer</button>
+  <button class="jump" data-go="imput:main">Import from JSON: the text</button>
+  <button class="jump" data-go="imquick:">Import from JSON: from the main menu</button>
+  <button class="jump" data-go="imprev:main:warnings">Import: preview with warnings</button>
+  <button class="jump" data-go="imprev:main:errors">Import: preview with problems</button>
+  <button class="jump" data-go="imprev:main:fileError">Import: the text is not a list</button>
+  <button class="jump" data-go="imprev:main:empty">Import: nothing to import</button>
+  <button class="jump" data-go="imdone:main">Import: done</button>
+  <button class="jump" data-go="imprompt:main">Prompt for AI</button>
+  <h2>Result of "Inspect"</h2>
+  <div class="seg" style="flex-wrap:wrap" id="imScnSeg">
+    <button data-imscn="ok">OK</button><button data-imscn="warnings">Warnings</button><button data-imscn="errors">Problems</button>
+    <button data-imscn="fileError">Bad text</button><button data-imscn="empty">Empty</button><button data-imscn="saveError">Save fails</button>
+  </div>
   <h2>System navigation</h2>
   <div class="seg"><button data-navmode="g">Gestures</button><button data-navmode="3">3 buttons</button></div>
   <div class="seg"><button data-navorder="samsung">Samsung order</button><button data-navorder="android">Android order</button></div>
@@ -773,7 +872,8 @@ function doAct(act, id) {
     case "newTx": return openTxForm({});
     case "txEdit": return openTxForm({ edit: true, accId: current.id, idx: Number(id) });
     case "txDelete": return openDelTx(current.id, Number(id));
-    case "importTx": return toast("The import from JSON is not designed yet");
+    case "importTx": return openImport(id);
+    case "importMenu": return openImport(null);
     case "edit": return openForm(id);
     case "hide": a.state = "hidden"; leaveAccount(); renderAccounts(); return toast("Account hidden");
     case "unhide": a.state = "active"; renderAccounts(); if (current === a) fillAccount(); return toast("Account unhidden");
@@ -875,7 +975,7 @@ function syncJump() {
   $$(".jump").forEach(j => j.classList.toggle("on", j.dataset.go === id || (id === "account" && current && j.dataset.go === "account:" + current.id)));
 }
 function go(spec) {
-  const [s, id] = spec.split(":");
+  const [s, id, extra] = spec.split(":");
   closeOverlays(); stack.length = 1; show("accounts"); renderAccounts();
   if (s === "account") openAccount(id);
   else if (s === "actions") { openAccount(id); openActions(id); }
@@ -889,6 +989,11 @@ function go(spec) {
   else if (s === "txedittrf") { openAccount(id); openTxForm({ edit: true, accId: id, idx: TX[id].findIndex(x => x.t === "TRF") }); }
   else if (s === "txdel") { openAccount(id); openDelTx(id, 0); }
   else if (s === "txdeltrf") { openAccount(id); openDelTx(id, TX[id].findIndex(x => x.t === "TRF")); }
+  else if (s === "imput") { openAccount(id); openImport(id); }
+  else if (s === "imquick") openImport(null);
+  else if (s === "imprev") { openAccount(id); openImport(id); imScn = extra || imScn; $("#imText").value = IM_SAMPLE; syncIm(); show("importPreview"); renderPreview(); }
+  else if (s === "imdone") { openAccount(id); openImport(id); imScn = "ok"; $("#imText").value = IM_SAMPLE; syncIm(); show("importPreview"); renderPreview(); doImport(); }
+  else if (s === "imprompt") { openAccount(id); openImport(id); openPrompt(); }
 }
 
 /* Events */
@@ -1198,6 +1303,7 @@ document.addEventListener("click", e => {
     closeOverlays(); if (stack[stack.length - 1] === "txForm") back();
     refreshAfterTx(); return toast(trf ? "Transfer deleted" : "Transaction deleted");
   }
+  if (t.dataset.pick) return pickCb && pickCb(t.dataset.pick);
   if (!tf) return;
   if (t.dataset.ttype) return setType(t.dataset.ttype);
   if (t.id === "tfFrom") return openPick("From account", activeAccs(), id => { tf.from = id; if (tf.to === id) tf.to = null; closeOverlays(); onAccountsChanged(); });
@@ -1217,6 +1323,96 @@ document.addEventListener("click", e => {
   }
   if (t.id === "tfSave") return saveTx();
   if (t.id === "tfDelete") return openDelTx(tf.accId, TX[tf.accId].indexOf(tf.orig));
+});
+
+/* ---------- Import from JSON ---------- */
+const IM_TX = [
+  { ts: "2026-03-03 09:30", t: "EXP", amt: -12.50, main: "Bread", cat: "Food > Bakery", payee: "Corner Bakery" },
+  { ts: "2026-03-05 18:10", t: "EXP", amt: -64.00, main: "Taxi", cat: "Transport > Taxi", payee: "City Cab" },
+  { ts: "2026-03-08 12:00", t: "INC", amt: 800.00, main: "Freelance", cat: "Income", payee: "Acme Ltd" },
+  { ts: "2026-03-11 20:45", t: "EXP", amt: -45.90, main: "Cinema", cat: "Leisure", payee: "" },
+  { ts: "2026-03-14 09:30", t: "INC", amt: 30.00, main: "Refund", cat: "Income", payee: "Online Shop" }
+];
+const IM_SAMPLE = "[\n" + IM_TX.map(t => `  { "Type": "${t.t === "INC" ? "Income" : "Expense"}", "Timestamp": "${t.ts}", "Amount": ${Math.abs(t.amt).toFixed(2)}, "Description": "${t.main}", "Category": "${t.cat}", "Counterparty": "${t.payee}" }`).join(",\n") + "\n]";
+const IM_OK = { summary: "5 transactions to import: 2 income, 3 expenses", range: "03.03.2026 09:30 – 14.03.2026 09:30", cats: ["Food > Bakery", "Transport > Taxi"], payees: ["Corner Bakery (payee)", "City Cab (payee)"], tags: [], warnings: [], errors: [], canImport: true };
+const IM_SCN = {
+  ok: IM_OK,
+  warnings: { ...IM_OK, tags: ["airport"], warnings: ["The currency is missing, the currency of the account is used (rows 2, 4).", "The description is longer than the limit and was shortened (row 3)."] },
+  errors: { summary: "3 transactions to import: 1 income, 2 expenses", range: "03.03.2026 09:30 – 11.03.2026 20:45", cats: ["Food > Bakery"], payees: ["Corner Bakery (payee)"], tags: [], warnings: [], errors: ["Row 3 · Amount: the amount is not a number.", "Row 5 · Timestamp: the date could not be read."] },
+  fileError: { fileError: "The text is not a list of transactions." },
+  empty: { summary: "No transaction can be imported.", cats: [], payees: [], tags: [], warnings: [], errors: [] },
+  saveError: { ...IM_OK, saveError: true }
+};
+let im = null, imScn = "warnings";
+function openImport(accId) {
+  im = { accId: accId || null, fixed: !!accId, done: false };
+  $("#imText").value = ""; syncIm(); show("importInput");
+}
+function syncIm() {
+  const acc = im.accId && byId(im.accId);
+  $("#imAccFixed").style.display = im.fixed ? "" : "none";
+  $("#imAccWrap").style.display = im.fixed ? "none" : "";
+  $("#imAccName").textContent = acc ? `${acc.name} (${acc.cur})` : "";
+  $("#imAccPick").textContent = acc ? `${acc.name} · ${acc.cur}` : "Account"; $("#imAccPick").classList.toggle("ph", !acc);
+  $("#imInspect").disabled = !($("#imText").value.trim() && acc);
+}
+function renderPreview() {
+  const s = IM_SCN[imScn], acc = byId(im.accId);
+  im.done = false;
+  $("#ipAcc").innerHTML = `Into the account: <b>${esc(acc.name)} (${acc.cur})</b>`;
+  $("#ipResult").style.display = "none"; $("#ipBody").style.display = ""; $("#ipSaveErr").classList.remove("show");
+  $("#ipButtons").style.display = ""; $("#ipDoneBar").style.display = "none";
+  const list = (h, items, cls = "") => items.length ? `<div><div class="imh ${cls}">${h}</div>${items.map(i => `<div class="imli ${cls}">${esc(i)}</div>`).join("")}</div>` : "";
+  let html = "";
+  if (s.fileError) html += `<div class="errbox">${esc(s.fileError)}</div>`;
+  else {
+    html += `<div><div class="imsum">${esc(s.summary)}</div>${s.range ? `<div class="imrange">${esc(s.range)}</div>` : ""}</div>`;
+    html += list(`New categories (${s.cats.length})`, s.cats) + list(`New counterparties (${s.payees.length})`, s.payees) + list(`New tags (${s.tags.length})`, s.tags);
+  }
+  html += list("WARNINGS", s.warnings || [], "warn");
+  if (s.errors && s.errors.length) html += `<div><div class="imerrhead">${s.errors.length === 1 ? "1 problem found. Nothing can be imported until it is fixed." : s.errors.length + " problems found. Nothing can be imported until they are fixed."}</div>${s.errors.map(e => `<div class="imli err">${esc(e)}</div>`).join("")}</div>`;
+  $("#ipBody").innerHTML = html;
+  $("#ipImport").disabled = !s.canImport;
+}
+function doImport() {
+  const s = IM_SCN[imScn]; if (!s.canImport) return;
+  if (s.saveError) return $("#ipSaveErr").classList.add("show");
+  const acc = byId(im.accId);
+  IM_TX.forEach(t => insertTx(acc.id, { ts: t.ts, d: shortDate(t.ts.slice(0, 10)), t: t.t, main: t.main, detail: [t.cat, t.payee].filter(Boolean).join(" · "), cat: t.cat, payee: t.payee, tags: [], amt: t.amt, imported: true }));
+  im.done = true;
+  $("#ipResult").textContent = `Imported ${IM_TX.length} transactions.`; $("#ipResult").style.display = "";
+  $("#ipBody").style.display = "none"; $("#ipSaveErr").classList.remove("show");
+  $("#ipButtons").style.display = "none"; $("#ipDoneBar").style.display = "grid";
+  renderAccounts();
+}
+function openPrompt() {
+  const acc = im && im.accId ? byId(im.accId) : null;
+  const cats = CATS.filter(c => !c.archived).map(c => c.parent ? `${c.parent} > ${c.name}` : c.name).join(", ");
+  $("#promptText").textContent = `You read the photo or the text I send you and answer with JSON only.
+The answer is a list of transactions, for example:
+[ { "Type": "Expense", "Timestamp": "2026-03-14 09:30", "Amount": 12.50, "Description": "Bread", "Category": "Food > Groceries", "Counterparty": "Corner Bakery" } ]
+Type is Income or Expense. Timestamp is "yyyy-MM-dd HH:mm". Use only these categories: ${cats}.
+The currency is ${acc ? acc.cur : "the currency of the account"}.
+Add nothing but the JSON.`;
+  show("promptScreen");
+}
+$("#imText").addEventListener("input", () => { if (im) syncIm(); });
+$$("#imScnSeg button").forEach(b => b.classList.toggle("on", b.dataset.imscn === imScn));
+document.addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.imscn) {
+    imScn = t.dataset.imscn; $$("#imScnSeg button").forEach(b => b.classList.toggle("on", b === t));
+    if (im && stack[stack.length - 1] === "importPreview") renderPreview();
+    return;
+  }
+  if (!im) return;
+  if (t.id === "imAccPick") return openPick("Into the account", activeAccs(), id => { im.accId = id; closeOverlays(); syncIm(); });
+  if (t.id === "imFile") { $("#imText").value = IM_SAMPLE; syncIm(); return toast("The file picker of the system opens here; a sample file is loaded"); }
+  if (t.id === "imPrompt") return openPrompt();
+  if (t.id === "imInspect") { show("importPreview"); return renderPreview(); }
+  if (t.id === "ipImport") return doImport();
+  if (t.id === "ipOk") { back(); back(); return refreshAfterTx(); }
+  if (t.id === "imCopy") { try { navigator.clipboard.writeText($("#promptText").textContent); } catch (_) { /* no clipboard in the preview */ } return toast("Prompt copied"); }
 });
 
 /* System navigation: the back button closes a sheet or a dialog first, then goes one screen up */
