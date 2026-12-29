@@ -1,0 +1,11 @@
+<!-- The Android app has its own solution: it needs the "android" workload of .NET, the Android SDK and a JDK, which the rest of the repository does not. -->
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WhereIsMyMoney.Android/WhereIsMyMoney.Android.csproj">
+      <Deploy />
+    </Project>
+    <Project Path="src/WhereIsMyMoney.Core/WhereIsMyMoney.Core.csproj" />
+    <Project Path="src/WhereIsMyMoney.Persistence/WhereIsMyMoney.Persistence.csproj" />
+    <Project Path="src/WhereIsMyMoney.Shared/WhereIsMyMoney.Shared.csproj" />
+  </Folder>
+</Solution>

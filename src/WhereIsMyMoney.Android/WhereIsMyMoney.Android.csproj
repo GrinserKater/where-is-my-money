@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <!-- Off on purpose: the implicit usings of an Android project bring the namespace Android.App, whose Application would clash with the one of Avalonia. -->
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <ApplicationId>io.github.grinserkater.whereismymoney</ApplicationId>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+  </PropertyGroup>
+
+  <!-- The icon of the app is the one of the desktop app: one file for both. Android resources have simple names (no hyphen), so the file
+       is copied under the name "icon" into the obj folder before the build, and that copy is the resource. -->
+  <Target Name="UseTheIconOfTheDesktopApp" BeforeTargets="BeforeBuild">
+    <Copy SourceFiles="..\WhereIsMyMoney.Desktop\Assets\AppIcon\app-icon-1024.png"
+          DestinationFiles="$(MSBuildProjectDirectory)\$(IntermediateOutputPath)app-icon\drawable\icon.png"
+          SkipUnchangedFiles="true" />
+    <ItemGroup>
+      <AndroidResource Include="$(MSBuildProjectDirectory)\$(IntermediateOutputPath)app-icon\drawable\icon.png" Link="Resources\drawable\icon.png" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Android" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.11" />
+    <PackageReference Include="Xamarin.AndroidX.Core.SplashScreen" Version="1.2.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WhereIsMyMoney.Core\WhereIsMyMoney.Core.csproj" />
+  </ItemGroup>
+</Project>

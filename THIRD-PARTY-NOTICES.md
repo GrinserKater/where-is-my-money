@@ -7,17 +7,18 @@ and copyright, which are named here and whose texts follow. This file is not leg
 
 | Package | Licence | Copyright |
 |---|---|---|
-| Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent (and the other Avalonia.* packages they bring: Avalonia.Skia, Avalonia.HarfBuzz, Avalonia.Native, Avalonia.Win32, Avalonia.X11, Avalonia.FreeDesktop, Avalonia.Remote.Protocol, Avalonia.BuildServices, Avalonia.Angle.Windows.Natives) | MIT | Copyright 2013-2026 © The AvaloniaUI Project |
+| Avalonia, Avalonia.Desktop, Avalonia.Android, Avalonia.Themes.Fluent (and the other Avalonia.* packages they bring: Avalonia.Skia, Avalonia.HarfBuzz, Avalonia.Native, Avalonia.Win32, Avalonia.X11, Avalonia.FreeDesktop, Avalonia.Remote.Protocol, Avalonia.BuildServices, Avalonia.Angle.Windows.Natives) | MIT | Copyright 2013-2026 © The AvaloniaUI Project |
 | MicroCom.Runtime (of Avalonia) | MIT | Copyright 2021 © Nikita Tsukanov |
 | Tmds.DBus.Protocol (of Avalonia) | MIT | Tom Deseyn |
 | CommunityToolkit.Mvvm | MIT | (c) .NET Foundation and Contributors. All rights reserved. |
+| Xamarin.AndroidX.* (with Xamarin.AndroidX.Core.SplashScreen), Xamarin.Kotlin.StdLib, Xamarin.KotlinX.*, Xamarin.Google.Guava.ListenableFuture, Xamarin.JSpecify, Xamarin.Jetbrains.Annotations: only in the Android app, the .NET bindings of the Android libraries | MIT (the bindings) and Apache-2.0 (the libraries they wrap: AndroidX, Kotlin and kotlinx.coroutines, Guava ListenableFuture, JSpecify, JetBrains Annotations) | © Microsoft Corporation. All rights reserved. (the bindings); the libraries belong to The Android Open Source Project, JetBrains s.r.o., Google and The JSpecify Authors |
 | LiveChartsCore.SkiaSharpView.Avalonia (with LiveChartsCore and LiveChartsCore.SkiaSharpView) | MIT | Copyright (c) 2021 Alberto Rodriguez Orozco |
 | Microsoft.EntityFrameworkCore.Sqlite (with Microsoft.EntityFrameworkCore, its Relational, Abstractions and Sqlite.Core parts, and Microsoft.Data.Sqlite.Core) | MIT | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.DependencyInjection, Microsoft.Extensions.DependencyInjection.Abstractions (with the other Microsoft.Extensions.* packages and Microsoft.IO.RecyclableMemoryStream that Entity Framework brings) | MIT | © Microsoft Corporation. All rights reserved. |
 | SkiaSharp, SkiaSharp.HarfBuzz, HarfBuzzSharp (with their native assets) | MIT | Copyright (c) 2015-2016 Xamarin, Inc.; Copyright (c) 2017-2018 Microsoft Corporation |
 | Skia (inside the native assets of SkiaSharp) | BSD-3-Clause | Copyright (c) 2011 Google Inc. |
 | HarfBuzz (inside the native assets of HarfBuzzSharp) | "Old MIT" | Copyright © 2010-2022 Google, Inc. and the other authors named in <https://github.com/harfbuzz/harfbuzz/blob/main/COPYING> |
-| SQLitePCLRaw (bundle_e_sqlite3, core, lib.e_sqlite3, provider.e_sqlite3) | Apache-2.0 | Copyright 2014-2024 SourceGear, LLC |
+| SQLitePCLRaw (bundle_e_sqlite3, core, lib.e_sqlite3 with its Android build lib.e_sqlite3.android, provider.e_sqlite3) | Apache-2.0 | Copyright 2014-2024 SourceGear, LLC |
 | SQLite (inside lib.e_sqlite3) | public domain | The authors of SQLite dedicated it to the public domain: <https://www.sqlite.org/copyright.html> |
 | Manrope (the font in `src/WhereIsMyMoney.Desktop/Assets/Fonts`) | SIL Open Font License 1.1 | Copyright 2018 The Manrope Project Authors (<https://github.com/sharanda/manrope>); the licence text is in [OFL.txt](src/WhereIsMyMoney.Desktop/Assets/Fonts/OFL.txt) |
 
@@ -90,7 +91,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### Apache-2.0 (SQLitePCLRaw, MinVer)
+### Apache-2.0 (SQLitePCLRaw, MinVer, the Android libraries)
 
 The text of the Apache License, Version 2.0 is at <https://www.apache.org/licenses/LICENSE-2.0>.
 
