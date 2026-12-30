@@ -10,6 +10,9 @@
         <DataTemplate DataType="{x:Type vm:AccountListViewModel}">
             <views:AccountListView/>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AccountEditorViewModel}">
+            <views:AccountEditorView/>
+        </DataTemplate>
     </UserControl.DataTemplates>
 
     <ContentControl x:Name="ScreenHost" Content="{Binding Current}"

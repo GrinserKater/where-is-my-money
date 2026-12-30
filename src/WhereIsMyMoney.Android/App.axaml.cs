@@ -34,6 +34,17 @@ public partial class App : Avalonia.Application
 
         var list  = Services.GetRequiredService<AccountListViewModel>();
         var shell = new ShellViewModel(list);
+
+        // the form of an account opens over the list, and after a save the list is read again
+        var launcher = new AccountEditorLauncher(
+            shell,
+            Services.GetRequiredService<IAccountAgent>(),
+            Services.GetRequiredService<IAccountGroupAgent>(),
+            Services.GetRequiredService<ICurrencyAgent>(),
+            Services.GetRequiredService<ITransactionAgent>(),
+            () => list.RefreshCommand.ExecuteAsync(null));
+        list.OpenEditor = account => _ = launcher.Open(account);
+
         if (ApplicationLifetime is IActivityApplicationLifetime activity)
             activity.MainViewFactory = () => new MainView { DataContext = shell };
         else if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)

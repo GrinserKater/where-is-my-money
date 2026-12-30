@@ -68,13 +68,17 @@
             </StackPanel>
 
             <!-- No accounts -->
-            <TextBlock Grid.Row="2" x:Name="EmptyText" Text="No accounts yet" IsVisible="{Binding IsEmpty}"
-                       FontSize="16" FontWeight="SemiBold" Foreground="#3A3A4E"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <StackPanel Grid.Row="2" x:Name="EmptyPanel" IsVisible="{Binding IsEmpty}"
+                        HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6" Margin="24,0">
+                <TextBlock x:Name="EmptyText" Text="No accounts yet"
+                           FontSize="16" FontWeight="SemiBold" Foreground="#3A3A4E" HorizontalAlignment="Center"/>
+                <TextBlock Text="Add your first account to get started"
+                           FontSize="13" Foreground="#3A3A4E" HorizontalAlignment="Center"/>
+            </StackPanel>
 
             <!-- The accounts, in sections -->
             <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
-                <ItemsControl x:Name="SectionList" ItemsSource="{Binding Sections}">
+                <ItemsControl x:Name="SectionList" ItemsSource="{Binding Sections}" Margin="0,0,0,96">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:AccountSectionViewModel">
                             <StackPanel>
@@ -121,6 +125,14 @@
                 </ItemsControl>
             </ScrollViewer>
         </Grid>
+
+        <!-- A new account -->
+        <Button x:Name="AddButton" Command="{Binding AddAccountCommand}" Content="+"
+                IsVisible="{Binding !IsLoading}"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,20,24"
+                Width="56" Height="56" CornerRadius="28" Padding="0"
+                Background="#7C6AF7" BorderThickness="0" Foreground="White" FontSize="28"
+                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
 
         <!-- The sheet of actions of an account: a tap outside it, or "back", closes it -->
         <Panel x:Name="ActionsSheet" IsVisible="{Binding IsActionsOpen}">
