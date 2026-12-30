@@ -51,6 +51,15 @@ public partial class TransactionRowViewModel : ViewModelBase
 
     /// <summary>For a transfer leg: the account on the other side.</summary>
     public string? CounterpartAccountName { get; }
+
+    /// <summary>
+    /// The account of the transaction, for a list that holds the transactions of several accounts (the list of an account does not say it:
+    /// null there).
+    /// </summary>
+    public string? AccountName { get; }
+
+    public bool HasAccountName => !string.IsNullOrWhiteSpace(AccountName);
+
     public ICommand? EditCommand   { get; set; }
     public ICommand? DeleteCommand { get; set; }
 
@@ -77,9 +86,10 @@ public partial class TransactionRowViewModel : ViewModelBase
 
     public TransactionRowViewModel(
         Transaction tx, string accountCurrencyCode, string? counterpartAccountName = null,
-        string? categoryPath = null, string? counterpartyName = null, IReadOnlyList<string>? tagNames = null)
+        string? categoryPath = null, string? counterpartyName = null, IReadOnlyList<string>? tagNames = null, string? accountName = null)
     {
         Id                  = tx.Id;
+        AccountName         = accountName;
         OriginalTransaction = tx;
         IsEdited       = tx.IsEdited;
         IsImported     = tx.IsImported;

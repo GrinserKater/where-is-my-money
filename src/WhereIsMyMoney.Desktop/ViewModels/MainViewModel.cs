@@ -209,8 +209,25 @@ public partial class MainViewModel(
             _filterState = previous.CaptureFilterState();
         SelectedAccount = null;
         CurrentPage = report;
+        if (report is CurrencyReportViewModelBase rows)
+            rows.RowOpener = OpenReportRow;
         await LoadReportFiltersAsync();
         await report.LoadAsync();
+    }
+
+    /// <summary>The last reading of the transactions of a row of a report that was opened (to wait for it).</summary>
+    public Task ReportRowTask { get; private set; } = Task.CompletedTask;
+
+    /// <summary>A row of the open report was clicked: the list of its transactions opens over the report.</summary>
+    private void OpenReportRow(ReportRowRequest request)
+    {
+        if (IsOverlayVisible)
+            return;
+
+        var list = new ReportRowTransactionsViewModel(
+            request, _reportAgent, _categoryAgent, _counterpartyAgent, _tagAgent, AccountNameOf, () => ActiveOverlay = null);
+        ActiveOverlay = list;
+        ReportRowTask = list.LoadAsync();
     }
 
     /// <summary>Reads the categories and the tags that the filters of the reports offer; what cannot be read, the filters keep as it is.</summary>

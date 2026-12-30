@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using WhereIsMyMoney.Core.Models;
 using WhereIsMyMoney.Core.Reports;
 using WhereIsMyMoney.Shared.Results;
 
@@ -18,12 +19,31 @@ public abstract class CurrencyReportViewModelBase(ReportPeriodSelection? period,
     /// <summary>Asks the agent for the data of this report.</summary>
     protected abstract Task<Result<IReadOnlyList<CurrencyFacet>>> FetchAsync();
 
+    /// <summary>The type of the transactions that the report counts: expenses or income.</summary>
+    protected abstract TransactionType RowType { get; }
+
+    /// <summary>What the rows of the report are: counterparties, unless the report says otherwise.</summary>
+    protected virtual ReportRowKind RowKind => ReportRowKind.Counterparty;
+
+    /// <summary>Whether the report counts the subcategories in their category of the top level (what only the reports by category do).</summary>
+    protected virtual bool RowsGrouped => false;
+
+    /// <summary>
+    /// What a click on a row does: the main window opens the list of the transactions of the row (it sets this when it opens the report);
+    /// while it is not set, the rows cannot be opened.
+    /// </summary>
+    public Action<ReportRowRequest>? RowOpener { get; set; }
+
     public override Task LoadAsync() => LoadAsync(FetchAsync, facets =>
     {
         ReleaseCards();
         foreach (var facet in facets)
-            Currencies.Add(new CurrencyTileViewModel(facet, Display, BarColor));
+            Currencies.Add(new CurrencyTileViewModel(facet, Display, BarColor, row => OpenRow(facet.CurrencyCode, row)));
     });
+
+    /// <summary>A row was clicked: asks for the list of its transactions, as the report counts them now.</summary>
+    private void OpenRow(string currencyCode, FacetRow row) =>
+        RowOpener?.Invoke(new ReportRowRequest(Title, PeriodText, Filter, RowType, RowKind, currencyCode, row.Id, row.Name, RowsGrouped));
 
     /// <summary>The report is closed: its cards no longer follow the choice of the reports.</summary>
     public override void Dispose()

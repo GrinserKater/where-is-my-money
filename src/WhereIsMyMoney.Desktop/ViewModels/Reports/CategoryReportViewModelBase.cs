@@ -9,5 +9,9 @@ public abstract partial class CategoryReportViewModelBase(ReportPeriodSelection?
     [ObservableProperty]
     public partial bool GroupSubcategories { get; set; }
 
+    protected override ReportRowKind RowKind => ReportRowKind.Category;
+
+    protected override bool RowsGrouped => GroupSubcategories;
+
     partial void OnGroupSubcategoriesChanged(bool value) => ReloadTask = LoadAsync();
 }

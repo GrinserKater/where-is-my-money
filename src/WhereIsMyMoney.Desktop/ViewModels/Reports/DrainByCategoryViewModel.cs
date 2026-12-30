@@ -9,6 +9,8 @@ public class DrainByCategoryViewModel(IReportAgent reportAgent, ReportPeriodSele
 {
     public override string Title => "Drain · By category";
 
+    protected override TransactionType RowType => TransactionType.Expense;
+
     protected override string Counted => "expenses";
 
     protected override Task<Result<IReadOnlyList<CurrencyFacet>>> FetchAsync() =>

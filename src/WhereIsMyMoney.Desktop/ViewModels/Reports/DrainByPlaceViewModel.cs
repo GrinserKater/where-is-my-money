@@ -9,6 +9,8 @@ public class DrainByPlaceViewModel(IReportAgent reportAgent, ReportPeriodSelecti
 {
     public override string Title => "Drain · By place";
 
+    protected override TransactionType RowType => TransactionType.Expense;
+
     protected override string Counted => "expenses";
 
     protected override Task<Result<IReadOnlyList<CurrencyFacet>>> FetchAsync() =>

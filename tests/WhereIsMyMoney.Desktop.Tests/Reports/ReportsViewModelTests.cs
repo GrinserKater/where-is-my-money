@@ -46,9 +46,36 @@ internal sealed class FakeReportAgent : IReportAgent
             : Result<DaySpan?>.Success(Days));
     }
 
-    public Task<Result<ReportRowTransactions>> FetchCategoryRowTransactionsAsync(ReportFilter filter, TransactionType type, string currencyCode, Guid? categoryId, bool groupSubcategories, int skip, int take) => throw new NotSupportedException();
+    /// <summary>The transactions that the agent says make up a row (every row has the same ones); a request gets the page it asks for.</summary>
+    public IReadOnlyList<Transaction> RowTransactions { get; set; } = [];
 
-    public Task<Result<ReportRowTransactions>> FetchCounterpartyRowTransactionsAsync(ReportFilter filter, TransactionType type, string currencyCode, Guid? counterpartyId, int skip, int take) => throw new NotSupportedException();
+    /// <summary>What the agent says the transactions of a row add up to (null: what the transactions add up to).</summary>
+    public decimal? RowTotal { get; set; }
+
+    public bool FailRows { get; set; }
+
+    /// <summary>Every request for the transactions of a row, in the order of the requests.</summary>
+    public List<RowCall> RowCalls { get; } = [];
+
+    internal sealed record RowCall(
+        bool ByCategory, ReportFilter Filter, TransactionType Type, string CurrencyCode, Guid? Id, bool Grouped, int Skip, int Take);
+
+    public Task<Result<ReportRowTransactions>> FetchCategoryRowTransactionsAsync(ReportFilter filter, TransactionType type, string currencyCode, Guid? categoryId, bool groupSubcategories, int skip, int take)
+    {
+        RowCalls.Add(new RowCall(true, filter, type, currencyCode, categoryId, groupSubcategories, skip, take));
+        return Row(skip, take);
+    }
+
+    public Task<Result<ReportRowTransactions>> FetchCounterpartyRowTransactionsAsync(ReportFilter filter, TransactionType type, string currencyCode, Guid? counterpartyId, int skip, int take)
+    {
+        RowCalls.Add(new RowCall(false, filter, type, currencyCode, counterpartyId, false, skip, take));
+        return Row(skip, take);
+    }
+
+    private Task<Result<ReportRowTransactions>> Row(int skip, int take) => Task.FromResult(FailRows
+        ? Result<ReportRowTransactions>.Failure(new InvalidOperationException("no"))
+        : Result<ReportRowTransactions>.Success(new ReportRowTransactions(
+            RowTransactions.Skip(skip).Take(take).ToList(), RowTransactions.Count, RowTotal ?? RowTransactions.Sum(t => t.ConvertedAmount))));
 
     /// <summary>The cards that the agent says "Drain vs Gain" shows.</summary>
     public IReadOnlyList<BalanceFacet> Balances { get; set; } = [];
