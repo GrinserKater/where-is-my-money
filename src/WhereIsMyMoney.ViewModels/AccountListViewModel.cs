@@ -49,6 +49,16 @@ public partial class AccountListViewModel : ViewModelBase, IBackHandler
         _prepareDatabase  = prepareDatabase;
     }
 
+    /// <summary>
+    /// Opens the form of an account: of a new one (null), or of the given account. The app sets it where it builds the screens; while it is
+    /// not set, "add" and "edit" do nothing.
+    /// </summary>
+    public Action<Account?>? OpenEditor { get; set; }
+
+    /// <summary>The "+" of the list: opens the form of a new account.</summary>
+    [RelayCommand]
+    private void AddAccount() => OpenEditor?.Invoke(null);
+
     /// <summary>All the accounts, in the order of the agent.</summary>
     public ObservableCollection<AccountListItem> Accounts { get; } = [];
 
@@ -161,10 +171,16 @@ public partial class AccountListViewModel : ViewModelBase, IBackHandler
     public IReadOnlyList<AccountAction> Actions => ActionsItem switch
     {
         null                       => [],
-        { IsHidden: true } item    => [Offer("Unhide", () => Unhide(item))],
+        { IsHidden: true } item    => [Offer("Unhide", () => Unhide(item)), Offer("Edit account…", () => EditAsync(item))],
         { IsArchived: true } item  => [Offer("Unarchive", () => Unarchive(item))],
-        var item                   => [Offer("Hide", () => Hide(item)), Offer("Archive", () => Archive(item))],
+        var item                   => [Offer("Edit account…", () => EditAsync(item)), Offer("Hide", () => Hide(item)), Offer("Archive", () => Archive(item))],
     };
+
+    private Task EditAsync(AccountListItem item)
+    {
+        OpenEditor?.Invoke(item.Account);
+        return Task.CompletedTask;
+    }
 
     /// <summary>An action of the sheet: it closes the sheet first, then does what it is.</summary>
     private AccountAction Offer(string label, Func<Task> run, bool isDanger = false) => new(label, async () =>

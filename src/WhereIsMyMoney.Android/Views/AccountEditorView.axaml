@@ -1,0 +1,199 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.ViewModels"
+             xmlns:models="using:WhereIsMyMoney.Core.Models"
+             xmlns:input="using:Avalonia.Input.TextInput"
+             x:Class="WhereIsMyMoney.Android.Views.AccountEditorView"
+             x:DataType="vm:AccountEditorViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.label">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#B0B0C8"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+        <Style Selector="TextBlock.fieldError">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="#EF5350"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="TextBlock.fieldHint">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="#7A7A90"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="TextBox, ComboBox">
+            <Setter Property="MinHeight" Value="48"/>
+            <Setter Property="FontSize" Value="15"/>
+        </Style>
+        <Style Selector="TextBox">
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.chip">
+            <Setter Property="MinHeight" Value="48"/>
+            <Setter Property="MinWidth" Value="48"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Background" Value="#252530"/>
+            <Setter Property="Foreground" Value="#F0F0F5"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.chip.on">
+            <Setter Property="BorderBrush" Value="#7C6AF7"/>
+        </Style>
+        <Style Selector="Button.swatch">
+            <Setter Property="Width" Value="44"/>
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="CornerRadius" Value="22"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="3"/>
+        </Style>
+        <Style Selector="Button.swatch.on">
+            <Setter Property="BorderBrush" Value="#F0F0F5"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid Background="#141417" RowDefinitions="Auto,*,Auto">
+
+        <!-- The title, and a way out -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="8,12,16,8">
+            <Button Grid.Column="0" x:Name="CloseButton" Command="{Binding CancelCommand}" Content="✕"
+                    Width="48" Height="48" Background="Transparent" BorderThickness="0" FontSize="18" Foreground="#B0B0C8"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            <TextBlock Grid.Column="1" x:Name="FormTitle" Text="{Binding Title}" VerticalAlignment="Center"
+                       FontSize="18" FontWeight="Bold" Foreground="#F0F0F5"/>
+        </Grid>
+
+        <!-- Reading what the form offers -->
+        <StackPanel Grid.Row="1" x:Name="LoadingPanel" IsVisible="{Binding !IsLoaded}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14" Margin="24,0">
+            <ProgressBar IsIndeterminate="True" Width="140" IsVisible="{Binding LoadError, Converter={x:Static StringConverters.IsNullOrEmpty}}"/>
+            <TextBlock x:Name="LoadErrorText" Text="{Binding LoadError}"
+                       IsVisible="{Binding LoadError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       FontSize="13" Foreground="#EF5350" TextWrapping="Wrap" TextAlignment="Center"/>
+            <Button x:Name="LoadAgainButton" Content="Try again" Command="{Binding LoadCommand}"
+                    IsVisible="{Binding LoadError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    HorizontalAlignment="Center" Height="48" Padding="24,0"
+                    Background="Transparent" BorderBrush="#3A3265" BorderThickness="1" CornerRadius="8" Foreground="#7C6AF7"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" IsVisible="{Binding IsLoaded}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="16,8,16,24" Spacing="20">
+
+                <StackPanel>
+                    <TextBlock Classes="label" Text="Name *"/>
+                    <TextBox x:Name="NameBox" Text="{Binding Name}" PlaceholderText="Account name"
+                             MaxLength="{x:Static models:Account.MaxNameLength}"/>
+                    <TextBlock x:Name="NameHint" Classes="fieldHint" Text="{Binding NameMessage}"
+                               IsVisible="{Binding NameMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+
+                <StackPanel>
+                    <TextBlock Classes="label" Text="Currency *"/>
+                    <ComboBox x:Name="CurrencyBox" ItemsSource="{Binding AvailableCurrencies}"
+                              SelectedItem="{Binding SelectedCurrency, Mode=TwoWay}"
+                              PlaceholderText="Choose a currency" HorizontalAlignment="Stretch"/>
+                </StackPanel>
+
+                <StackPanel>
+                    <TextBlock Classes="label" Text="Balance" IsVisible="{Binding IsEditMode}"/>
+                    <TextBlock Classes="label" Text="Initial balance" IsVisible="{Binding !IsEditMode}"/>
+                    <TextBox x:Name="BalanceBox" Text="{Binding BalanceText}" PlaceholderText="0.00" input:TextInputOptions.ContentType="Number"/>
+                    <TextBlock x:Name="BalanceErrorText" Classes="fieldError" Text="{Binding BalanceError}"
+                               IsVisible="{Binding BalanceError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+
+                <StackPanel>
+                    <TextBlock Classes="label" Text="Icon (optional)"/>
+                    <WrapPanel x:Name="IconPanel" ItemSpacing="10" LineSpacing="10">
+                        <Button Classes="chip" Tag="card" Content="💳" Command="{Binding SelectIconCommand}" CommandParameter="card"/>
+                        <Button Classes="chip" Tag="house" Content="🏠" Command="{Binding SelectIconCommand}" CommandParameter="house"/>
+                        <Button Classes="chip" Tag="person" Content="👤" Command="{Binding SelectIconCommand}" CommandParameter="person"/>
+                        <Button Classes="chip" Tag="apps" Content="▦" Command="{Binding SelectIconCommand}" CommandParameter="apps"/>
+                        <Button Classes="chip" Tag="emoji" x:Name="EmojiButton" Content="Emoji…" FontSize="14" Command="{Binding OpenEmojiInputCommand}"/>
+                    </WrapPanel>
+                    <StackPanel x:Name="EmojiPanel" IsVisible="{Binding IsEmojiInputVisible}" Margin="0,12,0,0" Spacing="8">
+                        <TextBox x:Name="EmojiBox" Text="{Binding EmojiInput}" PlaceholderText="Paste any emoji here"/>
+                        <TextBlock x:Name="EmojiErrorText" Classes="fieldError" Text="{Binding EmojiError}"
+                                   IsVisible="{Binding EmojiError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Button Classes="chip" Content="OK" Command="{Binding ConfirmEmojiCommand}"/>
+                            <Button Classes="chip" Content="Cancel" Command="{Binding CancelEmojiInputCommand}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel>
+                    <TextBlock Classes="label" Text="Colour (optional)"/>
+                    <ItemsControl x:Name="SwatchList" ItemsSource="{x:Static models:ColorPalette.Colors}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel ItemSpacing="12" LineSpacing="12"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Button Classes="swatch" Tag="{Binding}" Background="{Binding}" Click="OnSwatchClick"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel>
+                    <TextBlock Classes="label" Text="Group"/>
+                    <TextBox x:Name="GroupBox" Text="{Binding GroupNameInput}" PlaceholderText="No group (or type new name…)"
+                             MaxLength="{x:Static models:AccountGroup.MaxNameLength}"/>
+                    <TextBlock x:Name="GroupHint" Classes="fieldHint" Text="{Binding GroupMessage}"
+                               IsVisible="{Binding GroupMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    <ItemsControl x:Name="GroupChips" ItemsSource="{Binding AvailableGroups}" Margin="0,10,0,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel ItemSpacing="8" LineSpacing="8"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:AccountGroup">
+                                <Button Classes="chip" FontSize="14" Content="{Binding Name}"
+                                        Command="{Binding $parent[ItemsControl].((vm:AccountEditorViewModel)DataContext).SelectGroupCommand}"
+                                        CommandParameter="{Binding}"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <Grid ColumnDefinitions="*,Auto" MinHeight="56">
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="Hidden account" FontSize="15" FontWeight="SemiBold" Foreground="#F0F0F5"/>
+                        <TextBlock Text="Not shown in the main account list" FontSize="12" Foreground="#7A7A90"/>
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" x:Name="HiddenSwitch" IsChecked="{Binding IsHidden}"
+                                  OnContent="" OffContent="" VerticalAlignment="Center"/>
+                </Grid>
+
+                <TextBlock x:Name="SaveErrorText" Classes="fieldError" Text="{Binding SaveError}"
+                           IsVisible="{Binding SaveError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Cancel and Save -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,*" Margin="16,8,16,16">
+            <Button Grid.Column="0" x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}"
+                    Height="52" Margin="0,0,6,0" HorizontalAlignment="Stretch"
+                    Background="Transparent" BorderBrush="#3A3265" BorderThickness="1" CornerRadius="10" Foreground="#B0B0C8"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            <Button Grid.Column="1" x:Name="SaveButton" Content="Save" Command="{Binding SaveCommand}"
+                    Height="52" Margin="6,0,0,0" HorizontalAlignment="Stretch"
+                    Background="#7C6AF7" BorderThickness="0" CornerRadius="10" Foreground="White" FontWeight="SemiBold"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+        </Grid>
+    </Grid>
+</UserControl>

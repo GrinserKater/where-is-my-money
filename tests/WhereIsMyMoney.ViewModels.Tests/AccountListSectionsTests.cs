@@ -205,7 +205,7 @@ public class AccountListSectionsTests
         list.OpenActionsCommand.Execute(list.Accounts[0]);
 
         Assert.True(list.IsActionsOpen);
-        Assert.Equal(["Hide", "Archive"], list.Actions.Select(a => a.Label).ToArray());
+        Assert.Equal(["Edit account…", "Hide", "Archive"], list.Actions.Select(a => a.Label).ToArray());
     }
 
     [Fact]
@@ -214,7 +214,7 @@ public class AccountListSectionsTests
         var (list, _, _) = await LoadedAsync(AnAccount("Secret", hidden: true), AnAccount("Old", archived: true));
 
         list.OpenActionsCommand.Execute(list.Accounts[0]);
-        Assert.Equal(["Unhide"], list.Actions.Select(a => a.Label).ToArray());
+        Assert.Equal(["Unhide", "Edit account…"], list.Actions.Select(a => a.Label).ToArray());
 
         list.OpenActionsCommand.Execute(list.Accounts[1]);
         Assert.Equal(["Unarchive"], list.Actions.Select(a => a.Label).ToArray());
@@ -226,7 +226,7 @@ public class AccountListSectionsTests
         var (list, agent, _) = await LoadedAsync(AnAccount("Wallet", Cash));
         list.OpenActionsCommand.Execute(list.Accounts[0]);
 
-        await list.Actions[1].Command.ExecuteAsync(null);   // Archive
+        await list.Actions[2].Command.ExecuteAsync(null);   // Archive
 
         Assert.False(list.IsActionsOpen);
         Assert.True(Assert.Single(agent.Updated).IsArchived);
@@ -291,5 +291,55 @@ public class AccountListSectionsTests
         list.OpenActionsCommand.Execute(list.Accounts[0]);
 
         Assert.All(list.Actions, a => Assert.False(a.IsDanger));
+    }
+
+    [Fact]
+    public async Task Add_OpensTheFormOfANewAccount()
+    {
+        var (list, _, _) = await LoadedAsync(AnAccount("Wallet", Cash));
+        var opened = new List<Account?>();
+        list.OpenEditor = opened.Add;
+
+        list.AddAccountCommand.Execute(null);
+
+        Assert.Equal([null], opened);
+    }
+
+    [Fact]
+    public async Task EditInTheSheet_ClosesTheSheet_AndOpensTheFormOfThatAccount()
+    {
+        var wallet = AnAccount("Wallet", Cash);
+        var (list, agent, _) = await LoadedAsync(wallet);
+        var opened = new List<Account?>();
+        list.OpenEditor = opened.Add;
+        list.OpenActionsCommand.Execute(list.Accounts[0]);
+
+        await list.Actions[0].Command.ExecuteAsync(null);   // Edit account…
+
+        Assert.Equal([wallet], opened);
+        Assert.False(list.IsActionsOpen);
+        Assert.Empty(agent.Updated);
+    }
+
+    [Fact]
+    public async Task AnArchivedAccount_CannotBeEdited_UntilItIsTakenOutOfTheArchive()
+    {
+        var (list, _, _) = await LoadedAsync(AnAccount("Old", archived: true));
+
+        list.OpenActionsCommand.Execute(list.Accounts[0]);
+
+        Assert.DoesNotContain("Edit account…", list.Actions.Select(a => a.Label));
+    }
+
+    [Fact]
+    public async Task WithoutAnApp_AddAndEditDoNothing()
+    {
+        var (list, _, _) = await LoadedAsync(AnAccount("Wallet", Cash));
+        list.OpenActionsCommand.Execute(list.Accounts[0]);
+
+        list.AddAccountCommand.Execute(null);
+        await list.Actions[0].Command.ExecuteAsync(null);
+
+        Assert.False(list.IsActionsOpen);
     }
 }
