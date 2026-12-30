@@ -20,6 +20,8 @@
   <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
     <ApplicationId>io.github.grinserkater.whereismymoney.dev</ApplicationId>
     <AppLabel>Where is My Money (dev)</AppLabel>
+    <!-- The libraries go into the APK, so a plain "adb install" gives an app that starts (without it, a Debug build expects the tooling to push them). -->
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
   </PropertyGroup>
 
   <PropertyGroup>
