@@ -2,38 +2,62 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WhereIsMyMoney.Core.Agents;
+using WhereIsMyMoney.Core.Models;
 
 namespace WhereIsMyMoney.ViewModels;
 
-/// <summary>
-/// The list of accounts: it prepares the database first (the screen shows that meanwhile), reads the accounts through the agent of
-/// Core and lists them. When something goes wrong it says so and can be asked to try again.
-/// </summary>
-public partial class AccountListViewModel : ViewModelBase
-{
-    private readonly IAccountAgent _accountAgent;
-    private readonly Func<Task>    _prepareDatabase;
+/// <summary>An action that the sheet of an account offers.</summary>
+public sealed record AccountAction(string Label, Func<Task> Run, bool IsDanger = false);
 
-    /// <param name="accountAgent">Reads the accounts.</param>
+/// <summary>
+/// The list of accounts: it prepares the database first (the screen shows that meanwhile), reads the accounts, their groups and their
+/// balances through the agents of Core, and lists the accounts in sections. When something goes wrong it says so and can be asked to try
+/// again. The actions of an account (hide, archive) are offered in a sheet that opens for one account.
+/// </summary>
+public partial class AccountListViewModel : ViewModelBase, IBackHandler
+{
+    private readonly IAccountAgent      _accountAgent;
+    private readonly IAccountGroupAgent _groupAgent;
+    private readonly ITransactionAgent  _transactionAgent;
+    private readonly Func<Task>         _prepareDatabase;
+
+    /// <param name="accountAgent">Reads and changes the accounts.</param>
+    /// <param name="groupAgent">Reads the groups (a group without accounts is listed too).</param>
+    /// <param name="transactionAgent">Reads the sums of the transactions, for the balances.</param>
     /// <param name="prepareDatabase">Creates and migrates the database; the app runs it off the UI thread.</param>
-    public AccountListViewModel(IAccountAgent accountAgent, Func<Task> prepareDatabase)
+    public AccountListViewModel(
+        IAccountAgent accountAgent, IAccountGroupAgent groupAgent, ITransactionAgent transactionAgent, Func<Task> prepareDatabase)
     {
-        _accountAgent    = accountAgent;
-        _prepareDatabase = prepareDatabase;
+        _accountAgent     = accountAgent;
+        _groupAgent       = groupAgent;
+        _transactionAgent = transactionAgent;
+        _prepareDatabase  = prepareDatabase;
     }
 
+    /// <summary>All the accounts, in the order of the agent.</summary>
     public ObservableCollection<AccountListItem> Accounts { get; } = [];
+
+    /// <summary>The same accounts in sections: the groups, the accounts without a group, the hidden ones and the archived ones.</summary>
+    public ObservableCollection<AccountSectionViewModel> Sections { get; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
     public partial bool IsLoading { get; set; } = true;
 
+    /// <summary>The accounts could not be read, or the database could not be opened: the screen says so and offers to try again.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
     public partial string? Error { get; set; }
 
     public bool HasError => Error is not null;
+
+    /// <summary>What went wrong with an action on a list that is shown (the banner over the list); null when nothing did.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBanner))]
+    public partial string? Banner { get; set; }
+
+    public bool HasBanner => Banner is not null;
 
     /// <summary>The accounts were read and there is none.</summary>
     public bool IsEmpty => !IsLoading && !HasError && Accounts.Count == 0;
@@ -42,11 +66,14 @@ public partial class AccountListViewModel : ViewModelBase
     private async Task Load()
     {
         Error     = null;
+        Banner    = null;
         IsLoading = true;
         try
         {
             await _prepareDatabase();
-            await ReadAccountsAsync();
+            var read = await ReadAccountsAsync();
+            if (!read)
+                Error = "Failed to read the accounts. Please try again.";
         }
         catch (Exception exception)
         {
@@ -64,45 +91,146 @@ public partial class AccountListViewModel : ViewModelBase
     [RelayCommand]
     private async Task Refresh()
     {
-        Error = null;
-        await ReadAccountsAsync();
+        Banner = null;
+        if (!await ReadAccountsAsync())
+            Banner = "Failed to read the accounts. Please try again.";
         OnPropertyChanged(nameof(IsEmpty));
     }
+
+    /// <summary>The banner is read: it goes away.</summary>
+    [RelayCommand]
+    private void DismissBanner() => Banner = null;
 
     /// <summary>Moves the account to the archive; the list is read again.</summary>
     [RelayCommand]
-    private Task Archive(AccountListItem item) => SetArchivedAsync(item, archived: true, "Failed to archive account. Please try again.");
+    private Task Archive(AccountListItem item) => ChangeAsync(item, a => a with { IsArchived = true }, "Failed to archive account. Please try again.");
 
     /// <summary>Takes the account out of the archive; the list is read again.</summary>
     [RelayCommand]
-    private Task Unarchive(AccountListItem item) => SetArchivedAsync(item, archived: false, "Failed to unarchive account. Please try again.");
+    private Task Unarchive(AccountListItem item) => ChangeAsync(item, a => a with { IsArchived = false }, "Failed to unarchive account. Please try again.");
 
-    private async Task SetArchivedAsync(AccountListItem item, bool archived, string failure)
+    /// <summary>Hides the account; it is listed among the hidden ones.</summary>
+    [RelayCommand]
+    private Task Hide(AccountListItem item) => ChangeAsync(item, a => a with { IsHidden = true }, "Failed to hide account. Please try again.");
+
+    /// <summary>Shows a hidden account again.</summary>
+    [RelayCommand]
+    private Task Unhide(AccountListItem item) => ChangeAsync(item, a => a with { IsHidden = false }, "Failed to show account. Please try again.");
+
+    private async Task ChangeAsync(AccountListItem item, Func<Account, Account> change, string failure)
     {
-        Error = null;
-        var result = await _accountAgent.UpdateAccountAsync(item.Account with { IsArchived = archived });
+        Banner = null;
+        var result = await _accountAgent.UpdateAccountAsync(change(item.Account));
         if (!result.IsSuccess)
         {
-            Error = failure;
+            Banner = failure;
             return;
         }
 
-        await ReadAccountsAsync();
+        if (!await ReadAccountsAsync())
+            Banner = "Failed to read the accounts. Please try again.";
         OnPropertyChanged(nameof(IsEmpty));
     }
 
-    /// <summary>Reads the accounts through the agent and lists them; when they cannot be read the error is said and the list stays as it was.</summary>
-    private async Task ReadAccountsAsync()
+    // ── The sheet of actions of an account ──────────────────────────────────────────────
+
+    /// <summary>The account whose sheet of actions is open; null when none is.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsActionsOpen))]
+    [NotifyPropertyChangedFor(nameof(Actions))]
+    public partial AccountListItem? ActionsItem { get; private set; }
+
+    public bool IsActionsOpen => ActionsItem is not null;
+
+    /// <summary>What can be done with the account of the sheet: a hidden account can be shown, an archived one taken out of the archive.</summary>
+    public IReadOnlyList<AccountAction> Actions => ActionsItem switch
     {
-        var result = await _accountAgent.FetchAllAccountsAsync();
-        if (!result.IsSuccess)
-        {
-            Error = "Failed to read the accounts. Please try again.";
-            return;
-        }
+        null                       => [],
+        { IsHidden: true } item    => [new("Unhide", () => Unhide(item))],
+        { IsArchived: true } item  => [new("Unarchive", () => Unarchive(item))],
+        var item                   => [new("Hide", () => Hide(item)), new("Archive", () => Archive(item))],
+    };
+
+    /// <summary>Opens the sheet of actions of the account (a long press on its row).</summary>
+    [RelayCommand]
+    private void OpenActions(AccountListItem item) => ActionsItem = item;
+
+    [RelayCommand]
+    private void CloseActions() => ActionsItem = null;
+
+    /// <summary>Closes the sheet and does what was chosen in it.</summary>
+    [RelayCommand]
+    private async Task RunAction(AccountAction action)
+    {
+        ActionsItem = null;
+        await action.Run();
+    }
+
+    /// <summary>"Back" closes the sheet of actions when it is open.</summary>
+    public bool TryGoBack()
+    {
+        if (ActionsItem is null)
+            return false;
+
+        ActionsItem = null;
+        return true;
+    }
+
+    // ── Reading ─────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Reads the accounts, the groups and the sums of the transactions and lists them; false when the accounts cannot be read, and the list
+    /// stays as it was. Groups or sums that cannot be read only leave out the empty groups or the movements of the balances, as on the desktop.
+    /// </summary>
+    private async Task<bool> ReadAccountsAsync()
+    {
+        var accounts = await _accountAgent.FetchAllAccountsAsync();
+        if (!accounts.IsSuccess)
+            return false;
+
+        var groups = await _groupAgent.FetchAllAsync();
+        var sums   = await _transactionAgent.FetchTransactionSumsByAccountAsync();
+
+        var balances = sums.IsSuccess ? sums.Value! : new Dictionary<Guid, decimal>();
+        var items    = (accounts.Value ?? [])
+            .Select(a => new AccountListItem(a, a.InitialBalance + balances.GetValueOrDefault(a.Id)))
+            .ToList();
 
         Accounts.Clear();
-        foreach (var account in result.Value ?? [])
-            Accounts.Add(new AccountListItem(account));
+        foreach (var item in items)
+            Accounts.Add(item);
+
+        ShowSections(items, groups.IsSuccess ? groups.Value! : []);
+        ActionsItem = null;
+        return true;
+    }
+
+    private void ShowSections(IReadOnlyList<AccountListItem> items, IReadOnlyList<AccountGroup> groups)
+    {
+        var unfolded = Sections.ToDictionary(s => s.Key, s => s.IsExpanded);
+        bool Expanded(string key, bool byDefault) => unfolded.TryGetValue(key, out var value) ? value : byDefault;
+
+        var active = items.Where(i => !i.IsHidden && !i.IsArchived).ToList();
+
+        Sections.Clear();
+        foreach (var group in groups.OrderBy(g => g.SortOrder).ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase))
+        {
+            var key = $"group:{group.Id}";
+            Sections.Add(new AccountSectionViewModel(
+                key, AccountSectionKind.Group, group.Name, active.Where(i => i.Account.Group?.Id == group.Id).ToList(), Expanded(key, true)));
+        }
+
+        var groupIds    = groups.Select(g => g.Id).ToHashSet();
+        var ungrouped   = active.Where(i => i.Account.Group is null || !groupIds.Contains(i.Account.Group.Id)).ToList();
+        if (ungrouped.Count > 0)
+            Sections.Add(new AccountSectionViewModel("ungrouped", AccountSectionKind.Ungrouped, "Ungrouped", ungrouped, Expanded("ungrouped", true)));
+
+        var hidden = items.Where(i => i.IsHidden).ToList();
+        if (hidden.Count > 0)
+            Sections.Add(new AccountSectionViewModel("hidden", AccountSectionKind.Hidden, "Hidden", hidden, Expanded("hidden", false)));
+
+        var archived = items.Where(i => i.IsArchived && !i.IsHidden).ToList();
+        if (archived.Count > 0)
+            Sections.Add(new AccountSectionViewModel("archived", AccountSectionKind.Archived, "Archived", archived, Expanded("archived", false)));
     }
 }
