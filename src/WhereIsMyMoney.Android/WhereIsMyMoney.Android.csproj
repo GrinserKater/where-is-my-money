@@ -8,10 +8,23 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <ApplicationId>io.github.grinserkater.whereismymoney</ApplicationId>
+    <AppLabel>Where is My Money</AppLabel>
     <ApplicationVersion>1</ApplicationVersion>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+  </PropertyGroup>
+
+  <!-- A Debug build (every build from the terminal) is a separate app: its own id and name, so its own private storage and its own
+       database; the Release build is the app with the real data. The two can be installed next to each other. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <ApplicationId>io.github.grinserkater.whereismymoney.dev</ApplicationId>
+    <AppLabel>Where is My Money (dev)</AppLabel>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- The name of the app in the manifest (${appLabel}). -->
+    <AndroidManifestPlaceholders>appLabel=$(AppLabel)</AndroidManifestPlaceholders>
   </PropertyGroup>
 
   <!-- The icon of the app is the one of the desktop app: one file for both. Android resources have simple names (no hyphen), so the file
@@ -28,12 +41,12 @@
   <ItemGroup>
     <PackageReference Include="Avalonia.Android" Version="12.2.1" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.11" />
     <PackageReference Include="Xamarin.AndroidX.Core.SplashScreen" Version="1.2.0.2" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\WhereIsMyMoney.Core\WhereIsMyMoney.Core.csproj" />
+    <ProjectReference Include="..\WhereIsMyMoney.ViewModels\WhereIsMyMoney.ViewModels.csproj" />
   </ItemGroup>
 </Project>
