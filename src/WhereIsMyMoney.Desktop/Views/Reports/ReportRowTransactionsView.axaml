@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.Desktop.ViewModels"
+             xmlns:rvm="using:WhereIsMyMoney.Desktop.ViewModels.Reports"
+             xmlns:views="using:WhereIsMyMoney.Desktop.Views"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             x:Class="WhereIsMyMoney.Desktop.Views.Reports.ReportRowTransactionsView"
+             x:DataType="rvm:ReportRowTransactionsViewModel">
+
+    <!-- The transactions that make up a row of a report, over the report. -->
+    <Border Background="#252530" CornerRadius="14"
+            Width="680"
+            BoxShadow="0 8 40 0 #50000000"
+            Padding="28,24,28,22">
+        <StackPanel Spacing="16">
+
+            <!-- Which row it is, where it comes from, and how many transactions it has and what they add up to -->
+            <StackPanel Spacing="4">
+                <TextBlock x:Name="TitleText" Text="{Binding Title}"
+                           FontSize="18" FontWeight="Bold" Foreground="#F0F0F5"
+                           TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="SubtitleText" Text="{Binding Subtitle}"
+                           FontSize="12.5" Foreground="#B0B0C8"
+                           TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="SummaryText" Text="{Binding Summary}"
+                           IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           FontSize="13" FontWeight="SemiBold" Foreground="#F0F0F5"
+                           Margin="0,6,0,0"/>
+            </StackPanel>
+
+            <TextBlock x:Name="LoadingText" Text="Loading…"
+                       IsVisible="{Binding !IsLoaded}"
+                       FontSize="13" Foreground="#7A7A90"/>
+
+            <TextBlock x:Name="ErrorText" Text="{Binding Error}"
+                       IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       FontSize="13" Foreground="#EF5350" TextWrapping="Wrap"/>
+
+            <TextBlock x:Name="EmptyText" Text="No transactions."
+                       IsVisible="{Binding IsEmpty}"
+                       FontSize="13" Foreground="#7A7A90"/>
+
+            <!-- The transactions, newest first. A list that scrolls inside its own height and only builds the rows that are in view. -->
+            <ItemsControl x:Name="TransactionRows" ItemsSource="{Binding Rows}"
+                          IsVisible="{Binding !IsEmpty}"
+                          MaxHeight="420">
+                <ItemsControl.Template>
+                    <ControlTemplate>
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                            <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}"/>
+                        </ScrollViewer>
+                    </ControlTemplate>
+                </ItemsControl.Template>
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:TransactionRowViewModel}">
+                        <views:TransactionRowView ShowMenu="False"/>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Grid ColumnDefinitions="*,Auto">
+                <Button x:Name="ShowMoreButton" Content="Show more"
+                        Command="{Binding ShowMoreCommand}"
+                        IsVisible="{Binding HasMore}"
+                        Height="38" Padding="18,0" HorizontalAlignment="Left"
+                        Background="#30303E" BorderThickness="0"
+                        CornerRadius="8" Foreground="#F0F0F5" FontWeight="SemiBold"
+                        Cursor="Hand"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                <Button x:Name="CloseButton" Grid.Column="1" Content="Close"
+                        Command="{Binding CloseCommand}"
+                        Width="120" Height="38"
+                        Background="#7C6AF7" BorderThickness="0"
+                        CornerRadius="8" Foreground="White" FontWeight="SemiBold"
+                        Cursor="Hand"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            </Grid>
+        </StackPanel>
+    </Border>
+
+</UserControl>

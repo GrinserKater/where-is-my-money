@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 
@@ -34,18 +33,5 @@ public partial class TransactionListView : UserControl
         SearchBox.GetVisualAncestors().OfType<InputElement>()
             .FirstOrDefault(a => a.Focusable && a.IsEffectivelyEnabled && a.IsEffectivelyVisible)?
             .Focus();
-    }
-
-    private void OnMenuButtonClick(object? sender, RoutedEventArgs e)
-    {
-        if (sender is not Button btn) return;
-        var border = btn.FindAncestorOfType<Border>();
-        while (border is { ContextMenu: null })
-            border = border.FindAncestorOfType<Border>();
-        if (border?.ContextMenu is { } cm)
-        {
-            cm.Open(border);
-            e.Handled = true;
-        }
     }
 }
