@@ -19,7 +19,7 @@ public class AccountListArchiveTests
     private static async Task<(AccountListViewModel List, FakeAccountAgent Agent)> LoadedAsync(params Account[] accounts)
     {
         var agent = new FakeAccountAgent { Accounts = [.. accounts] };
-        var list  = new AccountListViewModel(agent, () => Task.CompletedTask);
+        var list  = Lists.Create(agent, () => Task.CompletedTask);
         await list.LoadCommand.ExecuteAsync(null);
         return (list, agent);
     }
@@ -100,8 +100,9 @@ public class AccountListArchiveTests
 
         await list.ArchiveCommand.ExecuteAsync(list.Accounts[0]);
 
-        Assert.Equal("Failed to archive account. Please try again.", list.Error);
-        Assert.True(list.HasError);
+        Assert.Equal("Failed to archive account. Please try again.", list.Banner);
+        Assert.True(list.HasBanner);
+        Assert.False(list.HasError);
         Assert.False(list.Accounts[0].IsArchived);
         Assert.Single(list.Accounts);
     }
@@ -114,7 +115,7 @@ public class AccountListArchiveTests
 
         await list.UnarchiveCommand.ExecuteAsync(list.Accounts[0]);
 
-        Assert.Equal("Failed to unarchive account. Please try again.", list.Error);
+        Assert.Equal("Failed to unarchive account. Please try again.", list.Banner);
         Assert.True(list.Accounts[0].IsArchived);
     }
 
@@ -128,7 +129,7 @@ public class AccountListArchiveTests
         agent.FailsToUpdate = false;
         await list.ArchiveCommand.ExecuteAsync(list.Accounts[0]);
 
-        Assert.Null(list.Error);
+        Assert.Null(list.Banner);
         Assert.True(list.Accounts[0].IsArchived);
     }
 
@@ -155,7 +156,8 @@ public class AccountListArchiveTests
 
         await list.RefreshCommand.ExecuteAsync(null);
 
-        Assert.Equal("Failed to read the accounts. Please try again.", list.Error);
+        Assert.Equal("Failed to read the accounts. Please try again.", list.Banner);
+        Assert.False(list.HasError);
         Assert.Single(list.Accounts);
     }
 

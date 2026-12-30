@@ -141,3 +141,11 @@ internal sealed class FakeTransactionAgent : ITransactionAgent
     public Task<Result<int>> CountByTagAsync(Guid tagId) => throw new NotSupportedException();
     public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByTagAsync() => throw new NotSupportedException();
 }
+
+internal static class Lists
+{
+    /// <summary>A list of accounts on the given agent; the groups and the transactions are those of a database with none, unless they are given.</summary>
+    public static AccountListViewModel Create(
+        FakeAccountAgent accounts, Func<Task> prepare, FakeGroupAgent? groups = null, FakeTransactionAgent? transactions = null) =>
+        new(accounts, groups ?? new FakeGroupAgent(), transactions ?? new FakeTransactionAgent(), prepare);
+}

@@ -27,6 +27,8 @@ public partial class App : Avalonia.Application
         services.AddCoreServices(AppDataFolder.DatabasePath);
         services.AddTransient(sp => new AccountListViewModel(
             sp.GetRequiredService<IAccountAgent>(),
+            sp.GetRequiredService<IAccountGroupAgent>(),
+            sp.GetRequiredService<ITransactionAgent>(),
             () => Task.Run(() => sp.InitializeDatabase())));
         Services = services.BuildServiceProvider();
 
