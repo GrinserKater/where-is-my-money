@@ -202,8 +202,8 @@ public class PublicationFilesTests
         Assert.Contains("# Contributing", guide);
         Assert.Contains("## Building and testing", guide);
         Assert.Contains(".NET 10 SDK", guide);
-        Assert.Contains("dotnet build -c Release -warnaserror -warnnotaserror:NU1901,NU1902,NU1903,NU1904", guide);
-        Assert.Contains("dotnet test -c Release", guide);
+        Assert.Contains("dotnet build WhereIsMyMoney.slnx -c Release -warnaserror -warnnotaserror:NU1901,NU1902,NU1903,NU1904", guide);
+        Assert.Contains("dotnet test WhereIsMyMoney.slnx -c Release", guide);
         Assert.Contains("tests/release-scripts/run-tests.sh", guide);
     }
 

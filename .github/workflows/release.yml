@@ -137,7 +137,7 @@ jobs:
 
       - name: Test the app
         working-directory: source
-        run: dotnet test --nologo -c Release
+        run: dotnet test WhereIsMyMoney.slnx --nologo -c Release
 
   release:
     needs: [plan, test]
