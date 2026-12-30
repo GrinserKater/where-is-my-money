@@ -549,8 +549,8 @@ RUBY
   expect_fact "build-and-test.order=checkout,setup-dotnet,build,test,scripts"
 
   CURRENT="ci: a warning fails the build (but not the warnings of NuGet about vulnerabilities), and the tests run on what was built"
-  expect_fact "build-and-test.builds-with=dotnet build -c Release -warnaserror -warnnotaserror:NU1901,NU1902,NU1903,NU1904"
-  expect_fact "build-and-test.tests-with=dotnet test --nologo -c Release --no-build"
+  expect_fact "build-and-test.builds-with=dotnet build WhereIsMyMoney.slnx -c Release -warnaserror -warnnotaserror:NU1901,NU1902,NU1903,NU1904"
+  expect_fact "build-and-test.tests-with=dotnet test WhereIsMyMoney.slnx --nologo -c Release --no-build"
   expect_fact "build-and-test.tests-scripts-with=tests/release-scripts/run-tests.sh"
 
   CURRENT="ci: only the official actions, each pinned to a major version"

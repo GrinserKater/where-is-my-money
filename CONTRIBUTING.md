@@ -5,8 +5,8 @@
 You need the .NET 10 SDK. From the root of the repository:
 
 ```bash
-dotnet build -c Release -warnaserror -warnnotaserror:NU1901,NU1902,NU1903,NU1904
-dotnet test -c Release --no-build
+dotnet build WhereIsMyMoney.slnx -c Release -warnaserror -warnnotaserror:NU1901,NU1902,NU1903,NU1904
+dotnet test WhereIsMyMoney.slnx -c Release --no-build
 tests/release-scripts/run-tests.sh
 ```
 
