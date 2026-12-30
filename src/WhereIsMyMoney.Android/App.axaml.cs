@@ -32,14 +32,15 @@ public partial class App : Avalonia.Application
             () => Task.Run(() => sp.InitializeDatabase())));
         Services = services.BuildServiceProvider();
 
-        var viewModel = Services.GetRequiredService<AccountListViewModel>();
+        var list  = Services.GetRequiredService<AccountListViewModel>();
+        var shell = new ShellViewModel(list);
         if (ApplicationLifetime is IActivityApplicationLifetime activity)
-            activity.MainViewFactory = () => new MainView { DataContext = viewModel };
+            activity.MainViewFactory = () => new MainView { DataContext = shell };
         else if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
-            singleView.MainView = new MainView { DataContext = viewModel };
+            singleView.MainView = new MainView { DataContext = shell };
 
         base.OnFrameworkInitializationCompleted();
 
-        _ = viewModel.LoadCommand.ExecuteAsync(null);
+        _ = list.LoadCommand.ExecuteAsync(null);
     }
 }

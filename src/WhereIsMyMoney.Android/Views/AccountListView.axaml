@@ -1,0 +1,145 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.ViewModels"
+             x:Class="WhereIsMyMoney.Android.Views.AccountListView"
+             x:DataType="vm:AccountListViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.accountRow.archived">
+            <Setter Property="Opacity" Value="0.6"/>
+        </Style>
+        <Style Selector="Button.sectionHead">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="MinHeight" Value="48"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.sheetItem">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="MinHeight" Value="52"/>
+            <Setter Property="Padding" Value="20,0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="Foreground" Value="#F0F0F5"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Panel Background="#141417">
+
+        <Grid RowDefinitions="Auto,Auto,*">
+
+            <TextBlock Grid.Row="0" Text="Where is My Money"
+                       FontSize="14" FontWeight="Bold" Foreground="#F0F0F5"
+                       Margin="16,20,16,14"/>
+
+            <!-- An action did not work: the list stays, the banner says why; a tap takes it away -->
+            <Button Grid.Row="1" x:Name="ErrorBanner" Command="{Binding DismissBannerCommand}"
+                    IsVisible="{Binding HasBanner}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalContentAlignment="Center" MinHeight="48"
+                    Margin="8,0,8,8" Padding="14,10" CornerRadius="8"
+                    Background="#2A1A1D" BorderBrush="#EF5350" BorderThickness="1">
+                <TextBlock Text="{Binding Banner}" FontSize="13" Foreground="#EF5350" TextWrapping="Wrap"/>
+            </Button>
+
+            <!-- The database is being prepared -->
+            <StackPanel Grid.Row="2" x:Name="LoadingPanel" IsVisible="{Binding IsLoading}"
+                        HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
+                <ProgressBar IsIndeterminate="True" Width="140"/>
+                <TextBlock Text="Opening the database…" FontSize="13" Foreground="#7A7A90"
+                           HorizontalAlignment="Center"/>
+            </StackPanel>
+
+            <!-- It did not work -->
+            <StackPanel Grid.Row="2" x:Name="ErrorPanel" IsVisible="{Binding HasError}"
+                        HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" Margin="24,0">
+                <TextBlock Text="{Binding Error}" FontSize="13" Foreground="#EF5350"
+                           TextWrapping="Wrap" TextAlignment="Center"/>
+                <Button Content="Try again" Command="{Binding LoadCommand}"
+                        HorizontalAlignment="Center" Height="48" Padding="24,0"
+                        Background="Transparent" BorderBrush="#3A3265" BorderThickness="1"
+                        CornerRadius="8" Foreground="#7C6AF7"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            </StackPanel>
+
+            <!-- No accounts -->
+            <TextBlock Grid.Row="2" x:Name="EmptyText" Text="No accounts yet" IsVisible="{Binding IsEmpty}"
+                       FontSize="16" FontWeight="SemiBold" Foreground="#3A3A4E"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+            <!-- The accounts, in sections -->
+            <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl x:Name="SectionList" ItemsSource="{Binding Sections}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AccountSectionViewModel">
+                            <StackPanel>
+                                <Button Classes="sectionHead" Command="{Binding ToggleCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <TextBlock Text="▾" IsVisible="{Binding IsExpanded}" FontSize="12" Foreground="#7A7A90" VerticalAlignment="Center"/>
+                                        <TextBlock Text="▸" IsVisible="{Binding !IsExpanded}" FontSize="12" Foreground="#7A7A90" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Foreground="#B0B0C8"
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <StackPanel IsVisible="{Binding IsExpanded}">
+                                    <TextBlock Text="No accounts yet" IsVisible="{Binding IsEmptyGroup}"
+                                               FontSize="13" Foreground="#5A5A6E" Margin="46,0,16,12"/>
+                                    <ItemsControl ItemsSource="{Binding Accounts}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:AccountListItem">
+                                                <Border Classes="accountRow" Classes.archived="{Binding IsArchived}"
+                                                        Margin="8,1" Padding="12,10" MinHeight="64" CornerRadius="10" Background="#1A1A24"
+                                                        Holding="OnRowHolding" RightTapped="OnRowRightTapped">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                                                        <Border Grid.Column="0" Width="40" Height="40" CornerRadius="20" Background="#252530"
+                                                                VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding IconText}" FontSize="18" Foreground="#F0F0F5"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                        <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="2">
+                                                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Foreground="#F0F0F5"
+                                                                       TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Text="{Binding CurrencyCode}" FontSize="11" FontWeight="Bold" Foreground="#5A5A6E"/>
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="2" Text="{Binding Balance, StringFormat='{}{0:N2}'}"
+                                                                   FontSize="15" FontWeight="SemiBold" Foreground="#F0F0F5"
+                                                                   VerticalAlignment="Center"/>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- The sheet of actions of an account: a tap outside it, or "back", closes it -->
+        <Panel x:Name="ActionsSheet" IsVisible="{Binding IsActionsOpen}">
+            <Rectangle Fill="#B808080C" PointerPressed="OnScrimPressed"/>
+            <Border VerticalAlignment="Bottom" Background="#252530" CornerRadius="16,16,0,0" Padding="0,16,0,12">
+                <StackPanel>
+                    <TextBlock x:Name="ActionsTitle" Text="{Binding ActionsItem.Name}"
+                               FontSize="16" FontWeight="Bold" Foreground="#F0F0F5"
+                               Margin="20,0,20,8" TextTrimming="CharacterEllipsis"/>
+                    <ItemsControl x:Name="ActionList" ItemsSource="{Binding Actions}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:AccountAction">
+                                <Button Classes="sheetItem" Command="{Binding Command}" Content="{Binding Label}"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </Panel>
+
+    </Panel>
+</UserControl>

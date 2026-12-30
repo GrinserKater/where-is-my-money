@@ -15,6 +15,20 @@ public sealed record AccountListItem(Account Account, decimal Balance = 0m)
     public string? GroupName    => Account.Group?.Name;
 
     public string? Icon         => Account.Icon;
+
+    /// <summary>What the row shows as the icon: the emoji of the account, a symbol for a ready-made icon, or the first letter of the name.</summary>
+    public string IconText => Account.Icon switch
+    {
+        null or "" => FirstLetter(Account.Name),
+        "card"     => "💳",
+        "house"    => "🏠",
+        "person"   => "👤",
+        "apps"     => "▦",
+        var emoji  => emoji,
+    };
+
+    private static string FirstLetter(string name) =>
+        string.IsNullOrWhiteSpace(name) ? "?" : System.Globalization.StringInfo.GetNextTextElement(name.Trim()).ToUpperInvariant();
     public string? Color        => Account.Color;
     public bool    IsHidden     => Account.IsHidden;
     public bool    IsArchived   => Account.IsArchived;

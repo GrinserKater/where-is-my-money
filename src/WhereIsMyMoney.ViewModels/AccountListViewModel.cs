@@ -6,8 +6,23 @@ using WhereIsMyMoney.Core.Models;
 
 namespace WhereIsMyMoney.ViewModels;
 
-/// <summary>An action that the sheet of an account offers.</summary>
-public sealed record AccountAction(string Label, Func<Task> Run, bool IsDanger = false);
+/// <summary>An action that the sheet of an account offers: its label, and the command that closes the sheet and does it.</summary>
+public sealed class AccountAction
+{
+    public AccountAction(string label, Func<Task> run, bool isDanger = false)
+    {
+        Label     = label;
+        IsDanger  = isDanger;
+        Command   = new AsyncRelayCommand(run);
+    }
+
+    public string Label { get; }
+
+    /// <summary>The action is a destructive one (the sheet shows it in red).</summary>
+    public bool IsDanger { get; }
+
+    public IAsyncRelayCommand Command { get; }
+}
 
 /// <summary>
 /// The list of accounts: it prepares the database first (the screen shows that meanwhile), reads the accounts, their groups and their
@@ -146,10 +161,17 @@ public partial class AccountListViewModel : ViewModelBase, IBackHandler
     public IReadOnlyList<AccountAction> Actions => ActionsItem switch
     {
         null                       => [],
-        { IsHidden: true } item    => [new("Unhide", () => Unhide(item))],
-        { IsArchived: true } item  => [new("Unarchive", () => Unarchive(item))],
-        var item                   => [new("Hide", () => Hide(item)), new("Archive", () => Archive(item))],
+        { IsHidden: true } item    => [Offer("Unhide", () => Unhide(item))],
+        { IsArchived: true } item  => [Offer("Unarchive", () => Unarchive(item))],
+        var item                   => [Offer("Hide", () => Hide(item)), Offer("Archive", () => Archive(item))],
     };
+
+    /// <summary>An action of the sheet: it closes the sheet first, then does what it is.</summary>
+    private AccountAction Offer(string label, Func<Task> run, bool isDanger = false) => new(label, async () =>
+    {
+        ActionsItem = null;
+        await run();
+    }, isDanger);
 
     /// <summary>Opens the sheet of actions of the account (a long press on its row).</summary>
     [RelayCommand]
@@ -157,14 +179,6 @@ public partial class AccountListViewModel : ViewModelBase, IBackHandler
 
     [RelayCommand]
     private void CloseActions() => ActionsItem = null;
-
-    /// <summary>Closes the sheet and does what was chosen in it.</summary>
-    [RelayCommand]
-    private async Task RunAction(AccountAction action)
-    {
-        ActionsItem = null;
-        await action.Run();
-    }
 
     /// <summary>"Back" closes the sheet of actions when it is open.</summary>
     public bool TryGoBack()

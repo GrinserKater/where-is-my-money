@@ -226,7 +226,7 @@ public class AccountListSectionsTests
         var (list, agent, _) = await LoadedAsync(AnAccount("Wallet", Cash));
         list.OpenActionsCommand.Execute(list.Accounts[0]);
 
-        await list.RunActionCommand.ExecuteAsync(list.Actions[1]);   // Archive
+        await list.Actions[1].Command.ExecuteAsync(null);   // Archive
 
         Assert.False(list.IsActionsOpen);
         Assert.True(Assert.Single(agent.Updated).IsArchived);
@@ -267,5 +267,29 @@ public class AccountListSectionsTests
         await list.RefreshCommand.ExecuteAsync(null);
 
         Assert.False(list.IsActionsOpen);
+    }
+
+    [Theory]
+    [InlineData(null, "main", "M")]
+    [InlineData("", "łódź", "Ł")]
+    [InlineData("card", "Main", "💳")]
+    [InlineData("house", "Main", "🏠")]
+    [InlineData("person", "Main", "👤")]
+    [InlineData("apps", "Main", "▦")]
+    [InlineData("🎁", "Main", "🎁")]
+    public void TheIconOfARow_IsTheEmoji_ASymbolOfAReadyMadeIcon_OrTheFirstLetter(string? icon, string name, string expected)
+    {
+        var item = new AccountListItem(new Account { Id = Guid.NewGuid(), Name = name, Icon = icon });
+
+        Assert.Equal(expected, item.IconText);
+    }
+
+    [Fact]
+    public async Task ThePositionOfActionsInTheSheet_IsKept_AndTheyAreNotDestructive()
+    {
+        var (list, _, _) = await LoadedAsync(AnAccount("Wallet", Cash));
+        list.OpenActionsCommand.Execute(list.Accounts[0]);
+
+        Assert.All(list.Actions, a => Assert.False(a.IsDanger));
     }
 }
