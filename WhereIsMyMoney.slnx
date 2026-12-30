@@ -4,11 +4,13 @@
     <Project Path="src/WhereIsMyMoney.Desktop/WhereIsMyMoney.Desktop.csproj" />
     <Project Path="src/WhereIsMyMoney.Persistence/WhereIsMyMoney.Persistence.csproj" />
     <Project Path="src/WhereIsMyMoney.Shared/WhereIsMyMoney.Shared.csproj" />
+    <Project Path="src/WhereIsMyMoney.ViewModels/WhereIsMyMoney.ViewModels.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WhereIsMyMoney.Core.Tests/WhereIsMyMoney.Core.Tests.csproj" />
     <Project Path="tests/WhereIsMyMoney.Desktop.Tests/WhereIsMyMoney.Desktop.Tests.csproj" />
     <Project Path="tests/WhereIsMyMoney.Persistence.Tests/WhereIsMyMoney.Persistence.Tests.csproj" />
     <Project Path="tests/WhereIsMyMoney.Repository.Tests/WhereIsMyMoney.Repository.Tests.csproj" />
+    <Project Path="tests/WhereIsMyMoney.ViewModels.Tests/WhereIsMyMoney.ViewModels.Tests.csproj" />
   </Folder>
 </Solution>

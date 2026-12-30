@@ -1,20 +1,43 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Microsoft.Extensions.DependencyInjection;
+using WhereIsMyMoney.Android.Services;
 using WhereIsMyMoney.Android.Views;
+using WhereIsMyMoney.Core;
+using WhereIsMyMoney.Core.Agents;
+using WhereIsMyMoney.ViewModels;
 
 namespace WhereIsMyMoney.Android;
 
 public partial class App : Avalonia.Application
 {
+    public IServiceProvider Services { get; private set; } = null!;
+
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     public override void OnFrameworkInitializationCompleted()
     {
+        Directory.CreateDirectory(AppDataFolder.Current);
+
+        // Core and Persistence as they are; the Debit&Credit import is a desktop thing and is not registered here.
+        var services = new ServiceCollection();
+        services.AddCoreServices(AppDataFolder.DatabasePath);
+        services.AddTransient(sp => new AccountListViewModel(
+            sp.GetRequiredService<IAccountAgent>(),
+            () => Task.Run(() => sp.InitializeDatabase())));
+        Services = services.BuildServiceProvider();
+
+        var viewModel = Services.GetRequiredService<AccountListViewModel>();
         if (ApplicationLifetime is IActivityApplicationLifetime activity)
-            activity.MainViewFactory = () => new MainView();
+            activity.MainViewFactory = () => new MainView { DataContext = viewModel };
         else if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
-            singleView.MainView = new MainView();
+            singleView.MainView = new MainView { DataContext = viewModel };
 
         base.OnFrameworkInitializationCompleted();
+
+        _ = viewModel.LoadCommand.ExecuteAsync(null);
     }
 }

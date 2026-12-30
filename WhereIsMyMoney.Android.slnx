@@ -7,5 +7,6 @@
     <Project Path="src/WhereIsMyMoney.Core/WhereIsMyMoney.Core.csproj" />
     <Project Path="src/WhereIsMyMoney.Persistence/WhereIsMyMoney.Persistence.csproj" />
     <Project Path="src/WhereIsMyMoney.Shared/WhereIsMyMoney.Shared.csproj" />
+    <Project Path="src/WhereIsMyMoney.ViewModels/WhereIsMyMoney.ViewModels.csproj" />
   </Folder>
 </Solution>
