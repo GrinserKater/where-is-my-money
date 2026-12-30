@@ -45,3 +45,27 @@ jobs:
 
       - name: Test the scripts of the release
         run: tests/release-scripts/run-tests.sh
+
+  # The Android app has a solution of its own (WhereIsMyMoney.Android.slnx), which the main one leaves out: it needs the Android workload
+  # of .NET, the Android SDK and a JDK. The runner has the SDK and the JDK; the workload is installed here. Only the build is checked: the
+  # logic of the app is tested in the job above (WhereIsMyMoney.ViewModels.Tests).
+  android-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install the Android workload
+        run: dotnet workload install android
+
+      # A warning fails the build, as in the job above.
+      - name: Build the Android app
+        run: dotnet build WhereIsMyMoney.Android.slnx -c Debug -warnaserror -warnnotaserror:NU1901,NU1902,NU1903,NU1904

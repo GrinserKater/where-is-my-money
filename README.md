@@ -48,7 +48,7 @@ Built for individuals who want full control over their financial data — no man
 |---|---|
 | macOS | In development |
 | iOS | Planned |
-| Android | Planned |
+| Android | In development |
 
 ## Install
 
@@ -115,9 +115,24 @@ The title of a pull request decides when it is merged into `master`:
 
 A merged pull request that makes a release gets its tag by itself, and a GitHub release with the installer package and its checksum (GitHub Actions, `.github/workflows/release.yml`). The notes of the release are the `## Summary` section of the description of the pull request (its title when there is none) and, for a breaking change, its `## Breaking changes` section, so the summary is written for the people who use the app: short, and only what changed. A release that was missed can be made by hand: *Actions | Release | Run workflow*.
 
+## Building the Android app
+
+The Android app has a solution of its own, `WhereIsMyMoney.Android.slnx`; the main solution, `WhereIsMyMoney.slnx`, does not include it, so the rest of the repository builds without any Android tooling. To build the app you need, besides the .NET 10 SDK:
+
+- the Android workload of .NET: `dotnet workload install android`;
+- the Android SDK (platform 36 and its build tools) and a JDK 17 or newer. The build finds them from `ANDROID_HOME` and `JAVA_HOME`, or you give their folders: `-p:AndroidSdkDirectory=<folder> -p:JavaSdkDirectory=<folder>`.
+
+From the root of the repository:
+
+```bash
+dotnet build WhereIsMyMoney.Android.slnx -c Debug
+```
+
+A Debug build is a separate app from a Release build (its name says "dev", its package id ends with `.dev`, and it has its own data), so you can try a build next to the real app. The libraries are embedded in the Debug package, so it can be installed with a plain `adb install -r <the .apk>` and starts without the development tools.
+
 ## Checks
 
-Every pull request into `master` is built and tested by GitHub Actions (`.github/workflows/ci.yml`): the build must have no warning, and all the tests must pass: the test projects in `tests/` and the tests of the scripts of the release (`tests/release-scripts/run-tests.sh`). The check only reads the repository: it has no write permission and no secret.
+Every pull request into `master` is built and tested by GitHub Actions (`.github/workflows/ci.yml`): the build must have no warning, and all the tests must pass: the test projects in `tests/` and the tests of the scripts of the release (`tests/release-scripts/run-tests.sh`). A separate job builds the Android app (Debug), which the main build leaves out. The check only reads the repository: it has no write permission and no secret.
 
 ## Contributing
 
