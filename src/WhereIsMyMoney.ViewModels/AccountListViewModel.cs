@@ -46,17 +46,7 @@ public partial class AccountListViewModel : ViewModelBase
         try
         {
             await _prepareDatabase();
-
-            var result = await _accountAgent.FetchAllAccountsAsync();
-            if (!result.IsSuccess)
-            {
-                Error = "Failed to read the accounts. Please try again.";
-                return;
-            }
-
-            Accounts.Clear();
-            foreach (var account in result.Value ?? [])
-                Accounts.Add(new AccountListItem(account.Name, account.Currency.Code));
+            await ReadAccountsAsync();
         }
         catch (Exception exception)
         {
@@ -68,5 +58,51 @@ public partial class AccountListViewModel : ViewModelBase
             IsLoading = false;
             OnPropertyChanged(nameof(IsEmpty));
         }
+    }
+
+    /// <summary>Reads the accounts again, without the screen of loading: after an account was added, edited, archived or deleted.</summary>
+    [RelayCommand]
+    private async Task Refresh()
+    {
+        Error = null;
+        await ReadAccountsAsync();
+        OnPropertyChanged(nameof(IsEmpty));
+    }
+
+    /// <summary>Moves the account to the archive; the list is read again.</summary>
+    [RelayCommand]
+    private Task Archive(AccountListItem item) => SetArchivedAsync(item, archived: true, "Failed to archive account. Please try again.");
+
+    /// <summary>Takes the account out of the archive; the list is read again.</summary>
+    [RelayCommand]
+    private Task Unarchive(AccountListItem item) => SetArchivedAsync(item, archived: false, "Failed to unarchive account. Please try again.");
+
+    private async Task SetArchivedAsync(AccountListItem item, bool archived, string failure)
+    {
+        Error = null;
+        var result = await _accountAgent.UpdateAccountAsync(item.Account with { IsArchived = archived });
+        if (!result.IsSuccess)
+        {
+            Error = failure;
+            return;
+        }
+
+        await ReadAccountsAsync();
+        OnPropertyChanged(nameof(IsEmpty));
+    }
+
+    /// <summary>Reads the accounts through the agent and lists them; when they cannot be read the error is said and the list stays as it was.</summary>
+    private async Task ReadAccountsAsync()
+    {
+        var result = await _accountAgent.FetchAllAccountsAsync();
+        if (!result.IsSuccess)
+        {
+            Error = "Failed to read the accounts. Please try again.";
+            return;
+        }
+
+        Accounts.Clear();
+        foreach (var account in result.Value ?? [])
+            Accounts.Add(new AccountListItem(account));
     }
 }

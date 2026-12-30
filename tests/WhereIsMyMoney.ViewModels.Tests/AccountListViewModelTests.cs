@@ -40,7 +40,8 @@ public class AccountListViewModelTests
 
         await list.LoadCommand.ExecuteAsync(null);
 
-        Assert.Equal([new AccountListItem("Main", "PLN"), new AccountListItem("Savings", "EUR")], list.Accounts);
+        Assert.Equal(["Main", "Savings"], list.Accounts.Select(a => a.Name).ToArray());
+        Assert.Equal(["PLN", "EUR"], list.Accounts.Select(a => a.CurrencyCode).ToArray());
         Assert.False(list.IsLoading);
         Assert.False(list.HasError);
         Assert.False(list.IsEmpty);
@@ -147,30 +148,5 @@ public class AccountListViewModelTests
         Assert.Contains(nameof(AccountListViewModel.Error), changed);
         Assert.Contains(nameof(AccountListViewModel.HasError), changed);
         Assert.Contains(nameof(AccountListViewModel.IsEmpty), changed);
-    }
-
-    /// <summary>An agent that gives the accounts it was given, or fails; the other operations are not used by the list.</summary>
-    private sealed class FakeAccountAgent : IAccountAgent
-    {
-        public IReadOnlyList<Account> Accounts { get; set; } = [];
-        public bool    Fails   { get; set; }
-        public int     Fetches { get; private set; }
-        public Action? OnFetch { get; set; }
-
-        public Task<Result<IReadOnlyList<Account>>> FetchAllAccountsAsync()
-        {
-            Fetches++;
-            OnFetch?.Invoke();
-            return Task.FromResult(Fails
-                ? Result<IReadOnlyList<Account>>.Failure(new InvalidOperationException("the database is broken"))
-                : Result<IReadOnlyList<Account>>.Success(Accounts));
-        }
-
-        public Task<Result<Account?>> FetchAccountByIdAsync(Guid id)               => throw new NotSupportedException();
-        public Task<Result> AddAccountAsync(Account account)                       => throw new NotSupportedException();
-        public Task<Result> UpdateAccountAsync(Account account)                    => throw new NotSupportedException();
-        public Task<Result<AccountDeletionInfo>> DescribeDeletionAsync(Guid id)    => throw new NotSupportedException();
-        public Task<Result> DeleteAccountAsync(Account account)                    => throw new NotSupportedException();
-        public Task<Result> ReorderAccountsAsync(IReadOnlyList<Account> accounts)  => throw new NotSupportedException();
     }
 }
