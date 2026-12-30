@@ -9,6 +9,8 @@ public class GainByCategoryViewModel(IReportAgent reportAgent, ReportPeriodSelec
 {
     public override string Title => "Gain · By category";
 
+    protected override TransactionType RowType => TransactionType.Income;
+
     protected override string Counted => "income";
 
     protected override string BarColor => TileChart.GainColor;

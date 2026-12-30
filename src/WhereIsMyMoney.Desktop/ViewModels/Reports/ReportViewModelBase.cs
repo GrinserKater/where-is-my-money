@@ -1,15 +1,24 @@
 using System.ComponentModel;
 using System.Globalization;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using WhereIsMyMoney.Core.Reports;
 using WhereIsMyMoney.Shared.Results;
 
 namespace WhereIsMyMoney.Desktop.ViewModels.Reports;
 
 /// <summary>A row of a tile of a report: one category or counterparty with its amount, as the user reads it.</summary>
-public sealed class ReportTileRowViewModel(FacetRow row)
+/// <param name="row">What the row says.</param>
+/// <param name="open">What a click on the row does (it is told the row); a row without it cannot be opened.</param>
+public sealed class ReportTileRowViewModel(FacetRow row, Action<FacetRow>? open = null)
 {
     public string Name => row.Name;
+
+    /// <summary>Opens the list of the transactions that make up the row (null when the row cannot be opened).</summary>
+    public ICommand? OpenCommand { get; } = open is null ? null : new RelayCommand(() => open(row));
+
+    public bool CanOpen => OpenCommand is not null;
 
     /// <summary>The amount itself, not rounded: the length of the bar of the chart.</summary>
     public double Amount => (double)row.Amount;
@@ -32,12 +41,13 @@ public sealed partial class CurrencyTileViewModel : ObservableObject, IDisposabl
     private readonly CurrencyFacet _facet;
     private readonly string        _barColor;
 
-    public CurrencyTileViewModel(CurrencyFacet facet, ReportDisplay display, string barColor)
+    /// <param name="open">What a click on a row does (it is told the row); a card without it has rows that cannot be opened.</param>
+    public CurrencyTileViewModel(CurrencyFacet facet, ReportDisplay display, string barColor, Action<FacetRow>? open = null)
     {
         _facet    = facet;
         _barColor = barColor;
         Display   = display;
-        Rows      = facet.Rows.Select(r => new ReportTileRowViewModel(r)).ToList();
+        Rows      = facet.Rows.Select(r => new ReportTileRowViewModel(r, open)).ToList();
         Chart     = display.IsChart ? new TileChart(Rows, barColor) : null;
         display.PropertyChanged += OnDisplayChanged;
     }
