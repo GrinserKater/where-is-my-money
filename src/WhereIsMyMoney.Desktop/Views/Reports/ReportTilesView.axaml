@@ -16,6 +16,28 @@
         <Style Selector="views|ReportTilesView.gain ProgressBar.tileRowBar">
             <Setter Property="Foreground" Value="#6FCF97"/>
         </Style>
+
+        <!-- A row is a button: a click (or the keyboard) opens the transactions that make it up. It looks as the plain row does, until the
+             pointer is over it. The negative margin gives the highlight room around the row without moving the row. -->
+        <Style Selector="Button.tileRowButton">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="Margin" Value="-8,-6"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        </Style>
+        <Style Selector="Button.tileRowButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#262634"/>
+        </Style>
+        <Style Selector="Button.tileRowButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2E2E3E"/>
+        </Style>
+        <Style Selector="Button.tileRowButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
     </UserControl.Styles>
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -58,22 +80,24 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="{x:Type vm:ReportTileRowViewModel}">
-                                            <StackPanel Classes="tileRow" Spacing="4">
-                                                <Grid ColumnDefinitions="*,Auto,64">
-                                                    <TextBlock Classes="tileRowName" Text="{Binding Name}"
-                                                               FontSize="13" Foreground="#F0F0F5"
-                                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                                                    <TextBlock Grid.Column="1" Classes="tileRowAmount" Text="{Binding AmountDisplay}"
-                                                               FontSize="13" FontWeight="SemiBold" Foreground="#F0F0F5"
-                                                               VerticalAlignment="Center"/>
-                                                    <TextBlock Grid.Column="2" Classes="tileRowPercent" Text="{Binding PercentDisplay}"
-                                                               FontSize="12" Foreground="#7A7A90"
-                                                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                                </Grid>
-                                                <ProgressBar Classes="tileRowBar" Minimum="0" Maximum="1" Value="{Binding Share}"
-                                                             Height="6" CornerRadius="3"
-                                                             Background="#30303E"/>
-                                            </StackPanel>
+                                            <Button Classes="tileRowButton" Command="{Binding OpenCommand}">
+                                                <StackPanel Classes="tileRow" Spacing="4">
+                                                    <Grid ColumnDefinitions="*,Auto,64">
+                                                        <TextBlock Classes="tileRowName" Text="{Binding Name}"
+                                                                   FontSize="13" Foreground="#F0F0F5"
+                                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                        <TextBlock Grid.Column="1" Classes="tileRowAmount" Text="{Binding AmountDisplay}"
+                                                                   FontSize="13" FontWeight="SemiBold" Foreground="#F0F0F5"
+                                                                   VerticalAlignment="Center"/>
+                                                        <TextBlock Grid.Column="2" Classes="tileRowPercent" Text="{Binding PercentDisplay}"
+                                                                   FontSize="12" Foreground="#7A7A90"
+                                                                   HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                    </Grid>
+                                                    <ProgressBar Classes="tileRowBar" Minimum="0" Maximum="1" Value="{Binding Share}"
+                                                                 Height="6" CornerRadius="3"
+                                                                 Background="#30303E"/>
+                                                </StackPanel>
+                                            </Button>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
