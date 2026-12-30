@@ -535,8 +535,8 @@ RUBY
   expect_no_fact '^uses-secrets$'
   expect_no_fact '\.run-has-expression$'
 
-  CURRENT="ci: one job on Linux that cannot run for ever, and a newer push to a pull request cancels the older run"
-  expect_fact "jobs=build-and-test"
+  CURRENT="ci: two jobs on Linux that cannot run for ever, and a newer push to a pull request cancels the older run"
+  expect_fact "jobs=build-and-test,android-build"
   expect_fact "build-and-test.runs-on=ubuntu-24.04"
   expect_fact "build-and-test.timeout=20"
   expect_fact 'concurrency.group=ci-${{ github.ref }}'
@@ -547,6 +547,15 @@ RUBY
   expect_fact "build-and-test.checkout-fetch-depth=0"
   expect_fact "build-and-test.dotnet-version=10.0.x"
   expect_fact "build-and-test.order=checkout,setup-dotnet,build,test,scripts"
+
+  CURRENT="ci: the Android job only reads, fetches the whole history, installs .NET 10, and builds the Android solution (Debug) with no warning"
+  expect_fact "android-build.runs-on=ubuntu-24.04"
+  expect_fact "android-build.timeout=30"
+  expect_fact "android-build.permissions="
+  expect_fact "android-build.checkout-fetch-depth=0"
+  expect_fact "android-build.dotnet-version=10.0.x"
+  expect_fact "android-build.order=checkout,setup-dotnet,build"
+  expect_fact "android-build.builds-with=dotnet build WhereIsMyMoney.Android.slnx -c Debug -warnaserror -warnnotaserror:NU1901,NU1902,NU1903,NU1904"
 
   CURRENT="ci: a warning fails the build (but not the warnings of NuGet about vulnerabilities), and the tests run on what was built"
   expect_fact "build-and-test.builds-with=dotnet build WhereIsMyMoney.slnx -c Release -warnaserror -warnnotaserror:NU1901,NU1902,NU1903,NU1904"
