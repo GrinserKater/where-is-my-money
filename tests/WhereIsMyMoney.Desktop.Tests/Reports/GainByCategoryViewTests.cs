@@ -130,6 +130,10 @@ public class GainByCategoryViewTests
 
         public Task<WhereIsMyMoney.Shared.Results.Result<DaySpan?>> FetchTransactionDaysAsync(WhereIsMyMoney.Core.Models.TransactionType type, ReportFilter filter) => throw new NotSupportedException();
 
+        public Task<WhereIsMyMoney.Shared.Results.Result<ReportRowTransactions>> FetchCategoryRowTransactionsAsync(ReportFilter filter, WhereIsMyMoney.Core.Models.TransactionType type, string currencyCode, Guid? categoryId, bool groupSubcategories, int skip, int take) => throw new NotSupportedException();
+
+        public Task<WhereIsMyMoney.Shared.Results.Result<ReportRowTransactions>> FetchCounterpartyRowTransactionsAsync(ReportFilter filter, WhereIsMyMoney.Core.Models.TransactionType type, string currencyCode, Guid? counterpartyId, int skip, int take) => throw new NotSupportedException();
+
 
         public Task<WhereIsMyMoney.Shared.Results.Result<IReadOnlyList<BalanceFacet>>> FetchDrainVsGainAsync(ReportFilter filter) => throw new NotSupportedException();
 

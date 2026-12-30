@@ -46,6 +46,10 @@ internal sealed class FakeReportAgent : IReportAgent
             : Result<DaySpan?>.Success(Days));
     }
 
+    public Task<Result<ReportRowTransactions>> FetchCategoryRowTransactionsAsync(ReportFilter filter, TransactionType type, string currencyCode, Guid? categoryId, bool groupSubcategories, int skip, int take) => throw new NotSupportedException();
+
+    public Task<Result<ReportRowTransactions>> FetchCounterpartyRowTransactionsAsync(ReportFilter filter, TransactionType type, string currencyCode, Guid? counterpartyId, int skip, int take) => throw new NotSupportedException();
+
     /// <summary>The cards that the agent says "Drain vs Gain" shows.</summary>
     public IReadOnlyList<BalanceFacet> Balances { get; set; } = [];
 
@@ -358,6 +362,10 @@ public class ReportsViewModelTests
 
 
         public Task<Result<DaySpan?>> FetchTransactionDaysAsync(TransactionType type, ReportFilter filter) => throw new NotSupportedException();
+
+        public Task<Result<ReportRowTransactions>> FetchCategoryRowTransactionsAsync(ReportFilter filter, TransactionType type, string currencyCode, Guid? categoryId, bool groupSubcategories, int skip, int take) => throw new NotSupportedException();
+
+        public Task<Result<ReportRowTransactions>> FetchCounterpartyRowTransactionsAsync(ReportFilter filter, TransactionType type, string currencyCode, Guid? counterpartyId, int skip, int take) => throw new NotSupportedException();
     }
 
     [Fact]

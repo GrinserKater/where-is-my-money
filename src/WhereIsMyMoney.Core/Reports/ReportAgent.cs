@@ -81,6 +81,76 @@ public class ReportAgent(
         return Result<DaySpan?>.Success(new DaySpan(LocalDayOf(dates.FirstTicks, zone), LocalDayOf(dates.LastTicks, zone)));
     }
 
+    public async Task<Result<ReportRowTransactions>> FetchCategoryRowTransactionsAsync(
+        ReportFilter filter, TransactionType type, string currencyCode, Guid? categoryId, bool groupSubcategories, int skip, int take)
+    {
+        if (InvalidPage(skip, take) is { } invalid)
+            return Result<ReportRowTransactions>.Failure(invalid);
+
+        TransactionCategoryFilter row;
+        if (categoryId is not { } id)
+            row = new TransactionCategoryFilter([], IncludeNone: true);
+        else if (!groupSubcategories)
+            row = new TransactionCategoryFilter([id], IncludeNone: false);
+        else
+        {
+            var all = await categories.FetchAllAsync();
+            if (!all.IsSuccess)
+                return Result<ReportRowTransactions>.Failure(all.Error!);
+
+            var ids = DescendantsOf(id, all.Value!.Select(c => c.ToModel()).ToList());
+            if (ids.Count == 0)   // a category that does not exist has no transactions (and nothing chosen would let all of them through)
+                return Result<ReportRowTransactions>.Success(new ReportRowTransactions([], 0, 0m));
+            row = new TransactionCategoryFilter(ids, IncludeNone: false);
+        }
+
+        var (from, to) = UtcTicksOf(filter.Period);
+        var page = await transactions.FetchByCategoryRowAsync(
+            type.ToString(), currencyCode, row, skip, take, from, to, CategoriesOf(filter), AccountsOf(filter), TagsOf(filter), CurrenciesOf(filter));
+        return RowOf(page);
+    }
+
+    public async Task<Result<ReportRowTransactions>> FetchCounterpartyRowTransactionsAsync(
+        ReportFilter filter, TransactionType type, string currencyCode, Guid? counterpartyId, int skip, int take)
+    {
+        if (InvalidPage(skip, take) is { } invalid)
+            return Result<ReportRowTransactions>.Failure(invalid);
+
+        var (from, to) = UtcTicksOf(filter.Period);
+        var page = await transactions.FetchByCounterpartyRowAsync(
+            type.ToString(), currencyCode, counterpartyId, skip, take, from, to, CategoriesOf(filter), AccountsOf(filter), TagsOf(filter), CurrenciesOf(filter));
+        return RowOf(page);
+    }
+
+    private static Exception? InvalidPage(int skip, int take) =>
+        skip < 0 ? new ArgumentOutOfRangeException(nameof(skip), "The number of transactions to skip cannot be negative.")
+        : take <= 0 ? new ArgumentOutOfRangeException(nameof(take), "The number of transactions to take must be positive.")
+        : null;
+
+    private static Result<ReportRowTransactions> RowOf(Result<TransactionsOfRow> page) => page.IsSuccess
+        ? Result<ReportRowTransactions>.Success(new ReportRowTransactions(page.Value!.Items.Select(e => e.ToModel()).ToList(), page.Value.Count, page.Value.Total))
+        : Result<ReportRowTransactions>.Failure(page.Error!);
+
+    /// <summary>The category and all that are below it (its subcategories, theirs, and so on); empty when there is no such category. A loop of parents (that the application never makes) ends the walk.</summary>
+    private static List<Guid> DescendantsOf(Guid id, IReadOnlyList<Category> all)
+    {
+        if (all.All(c => c.Id != id))
+            return [];
+
+        var children = all.Where(c => c.ParentId.HasValue).ToLookup(c => c.ParentId!.Value, c => c.Id);
+        var found    = new List<Guid> { id };
+        var seen     = new HashSet<Guid> { id };
+        for (var i = 0; i < found.Count; i++)
+        {
+            foreach (var child in children[found[i]])
+            {
+                if (seen.Add(child))
+                    found.Add(child);
+            }
+        }
+        return found;
+    }
+
     /// <summary>The categories of the filter as the repository takes them; nothing chosen is no filter.</summary>
     private static TransactionCategoryFilter? CategoriesOf(ReportFilter filter) =>
         filter.Categories.IsEmpty ? null : new TransactionCategoryFilter(filter.Categories.Ids, filter.Categories.IncludeNone);

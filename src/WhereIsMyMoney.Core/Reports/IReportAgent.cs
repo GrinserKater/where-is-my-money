@@ -35,6 +35,27 @@ public interface IReportAgent
     Task<Result<IReadOnlyList<CurrencyFacet>>> FetchGainByCounterpartyAsync(ReportFilter filter);
 
     /// <summary>
+    /// The transactions that make up one row of a report by category (<see cref="FetchDrainByCategoryAsync"/> for <see cref="TransactionType.Expense"/>,
+    /// <see cref="FetchGainByCategoryAsync"/> for <see cref="TransactionType.Income"/>): those of the <paramref name="filter"/> in the currency of the
+    /// card (<paramref name="currencyCode"/>) whose category is <paramref name="categoryId"/>, the row's own id (null: the row without a category).
+    /// With <paramref name="groupSubcategories"/> (as the report was made) the subcategories of the category count in it. One page, newest first:
+    /// <paramref name="take"/> transactions after <paramref name="skip"/> of them; the count and the total are those of the whole row, so the total
+    /// is the amount of the row in the report. A category that does not exist has no transactions.
+    /// </summary>
+    Task<Result<ReportRowTransactions>> FetchCategoryRowTransactionsAsync(
+        ReportFilter filter, TransactionType type, string currencyCode, Guid? categoryId, bool groupSubcategories, int skip, int take);
+
+    /// <summary>
+    /// The transactions that make up one row of a report by counterparty (<see cref="FetchDrainByCounterpartyAsync"/> for
+    /// <see cref="TransactionType.Expense"/>, <see cref="FetchGainByCounterpartyAsync"/> for <see cref="TransactionType.Income"/>): those of the
+    /// <paramref name="filter"/> in the currency of the card (<paramref name="currencyCode"/>) whose counterparty is <paramref name="counterpartyId"/>,
+    /// the row's own id (null: the row without a counterparty). One page, newest first: <paramref name="take"/> transactions after
+    /// <paramref name="skip"/> of them; the count and the total are those of the whole row, so the total is the amount of the row in the report.
+    /// </summary>
+    Task<Result<ReportRowTransactions>> FetchCounterpartyRowTransactionsAsync(
+        ReportFilter filter, TransactionType type, string currencyCode, Guid? counterpartyId, int skip, int take);
+
+    /// <summary>
     /// The money spent (expenses) and the money received (income) in the period: one entry per currency of the accounts, the currency
     /// with the largest total of both first; a currency with neither is left out. The totals are those of the reports by category.
     /// </summary>
