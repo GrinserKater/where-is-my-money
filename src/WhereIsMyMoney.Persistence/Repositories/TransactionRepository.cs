@@ -265,6 +265,78 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
     }
 
     /// <summary>
+    /// The transactions that make up one row of a report by category: those of one type (such as "Expense" or "Income") in one currency of
+    /// the account (<paramref name="currencyCode"/>, the currency of the card of the report) whose category is the one that <paramref name="row"/>
+    /// names (see <see cref="TransactionCategoryFilter"/>: some categories, or with nothing chosen and <c>IncludeNone</c> the transactions without
+    /// one). The period and the filters are those of the sums (<see cref="FetchSumsByCategoryAsync"/>), so the total of the row is the amount of the
+    /// row in the report. One page, newest first: <paramref name="take"/> transactions after <paramref name="skip"/> of them.
+    /// </summary>
+    public Task<Result<TransactionsOfRow>> FetchByCategoryRowAsync(
+        string type, string currencyCode, TransactionCategoryFilter row, int skip, int take,
+        long? fromTicks = null, long? toTicks = null, TransactionCategoryFilter? categories = null,
+        IReadOnlyCollection<Guid>? accountIds = null, TransactionTagFilter? tags = null, IReadOnlyCollection<string>? currencyCodes = null) =>
+        FetchRowAsync(
+            InCategories(InFilters(type, currencyCode, fromTicks, toTicks, categories, accountIds, tags, currencyCodes), row),
+            skip, take);
+
+    /// <summary>
+    /// The transactions that make up one row of a report by counterparty: those of one type (such as "Expense" or "Income") in one currency of
+    /// the account (<paramref name="currencyCode"/>, the currency of the card of the report) whose counterparty is <paramref name="counterpartyId"/>
+    /// (null: the transactions without a counterparty). The period and the filters are those of the sums (<see cref="FetchSumsByCounterpartyAsync"/>),
+    /// so the total of the row is the amount of the row in the report. One page, newest first: <paramref name="take"/> transactions after
+    /// <paramref name="skip"/> of them.
+    /// </summary>
+    public Task<Result<TransactionsOfRow>> FetchByCounterpartyRowAsync(
+        string type, string currencyCode, Guid? counterpartyId, int skip, int take,
+        long? fromTicks = null, long? toTicks = null, TransactionCategoryFilter? categories = null,
+        IReadOnlyCollection<Guid>? accountIds = null, TransactionTagFilter? tags = null, IReadOnlyCollection<string>? currencyCodes = null)
+    {
+        var transactions = InFilters(type, currencyCode, fromTicks, toTicks, categories, accountIds, tags, currencyCodes);
+        return FetchRowAsync(
+            counterpartyId is { } id
+                ? transactions.Where(t => t.CounterpartyId == id)
+                : transactions.Where(t => t.CounterpartyId == null),
+            skip, take);
+    }
+
+    /// <summary>The transactions of one type in one currency of the account that the period and the filters let through: what the sums count.</summary>
+    private IQueryable<TransactionEntity> InFilters(
+        string type, string currencyCode, long? fromTicks, long? toTicks, TransactionCategoryFilter? categories,
+        IReadOnlyCollection<Guid>? accountIds, TransactionTagFilter? tags, IReadOnlyCollection<string>? currencyCodes) =>
+        InCurrencies(InTags(InAccounts(InCategories(InPeriod(
+            Set.AsNoTracking().Where(t => t.Type == type && t.AccountCurrencyCode == currencyCode), fromTicks, toTicks), categories), accountIds), tags), currencyCodes);
+
+    /// <summary>A page of the transactions of a row, newest first (those of the same moment in the order of their ids, so that no page repeats or skips one), and the count and the total of the whole row.</summary>
+    private static async Task<Result<TransactionsOfRow>> FetchRowAsync(IQueryable<TransactionEntity> row, int skip, int take)
+    {
+        try
+        {
+            var totals = await row
+                .GroupBy(_ => 1)
+                .Select(g => new { Count = g.Count(), Total = g.Sum(t => t.ConvertedAmount) })
+                .FirstOrDefaultAsync();
+            if (totals is null)
+                return Result<TransactionsOfRow>.Success(new TransactionsOfRow([], 0, 0m));
+
+            var items = await row
+                .Include(t => t.Currency)
+                .Include(t => t.Category)
+                .Include(t => t.TransactionTags)
+                .OrderByDescending(t => t.TransactionDateTicks)
+                .ThenBy(t => t.Id)
+                .Skip(skip)
+                .Take(take)
+                .ToListAsync();
+            return Result<TransactionsOfRow>.Success(new TransactionsOfRow(items, totals.Count, totals.Total));
+        }
+        catch (Exception ex)
+        {
+            return Result<TransactionsOfRow>.Failure(
+                new PersistenceException("Failed to fetch the transactions of the row of the report.", ex));
+        }
+    }
+
+    /// <summary>
     /// The moments of the first and the last transaction of one type (such as "Expense" or "Income"), whatever the account is, in UTC ticks;
     /// null when there is no transaction of that type. Only the transactions of the chosen <paramref name="categories"/>,
     /// <paramref name="accountIds"/>, <paramref name="tags"/> and <paramref name="currencyCodes"/> count.
