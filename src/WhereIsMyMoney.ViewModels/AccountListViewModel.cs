@@ -55,6 +55,12 @@ public partial class AccountListViewModel : ViewModelBase, IBackHandler
     /// </summary>
     public Action<Account?>? OpenEditor { get; set; }
 
+    /// <summary>Opens the screen of the account (a tap on its row). The app sets it where it builds the screens; while it is not set, a tap does nothing.</summary>
+    public Action<AccountListItem>? OpenAccount { get; set; }
+
+    [RelayCommand]
+    private void Open(AccountListItem item) => OpenAccount?.Invoke(item);
+
     /// <summary>The "+" of the list: opens the form of a new account.</summary>
     [RelayCommand]
     private void AddAccount() => OpenEditor?.Invoke(null);

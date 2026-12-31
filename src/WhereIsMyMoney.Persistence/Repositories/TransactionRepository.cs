@@ -39,6 +39,7 @@ public class TransactionRepository(AppDbContext context) : Repository<Transactio
                 .Include(t => t.Category)
                 .Include(t => t.TransactionTags)
                 .OrderByDescending(t => t.TransactionDateTicks)
+                .ThenBy(t => t.Id)   // the transactions of one moment keep their place, so no row repeats or is lost between two pages
                 .Skip(skip)
                 .Take(take)
                 .ToListAsync();

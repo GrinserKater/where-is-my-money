@@ -1,0 +1,97 @@
+using WhereIsMyMoney.Core.Agents;
+using WhereIsMyMoney.Core.Models;
+using WhereIsMyMoney.Shared.Results;
+
+namespace WhereIsMyMoney.ViewModels.Tests;
+
+/// <summary>An agent that gives the transactions of one account in pages, as the real one does; the rest is not used by the account screen.</summary>
+internal sealed class PagedTransactionAgent : ITransactionAgent
+{
+    public List<Transaction> Transactions { get; set; } = [];
+    public bool FailsToFetch { get; set; }
+    public bool FailsToFindAccounts { get; set; }
+    public Dictionary<Guid, Guid> AccountOfLeg { get; } = [];
+    public List<(int Skip, int Take)> Requests { get; } = [];
+    public Action? OnFetch { get; set; }
+
+    /// <summary>While it is set, every request waits until the test completes it.</summary>
+    public TaskCompletionSource? Gate { get; set; }
+
+    public async Task<Result<IReadOnlyList<Transaction>>> FetchPagedByAccountAsync(Guid accountId, int skip, int take)
+    {
+        Requests.Add((skip, take));
+        OnFetch?.Invoke();
+        if (Gate is { } gate)
+            await gate.Task;
+        return FailsToFetch
+            ? Result<IReadOnlyList<Transaction>>.Failure(Failure.Error)
+            : Result<IReadOnlyList<Transaction>>.Success(Transactions.Where(t => t.AccountId == accountId).Skip(skip).Take(take).ToList());
+    }
+
+    public Task<Result<IReadOnlyDictionary<Guid, Guid>>> FetchAccountIdsAsync(IReadOnlyCollection<Guid> transactionIds) =>
+        Task.FromResult(FailsToFindAccounts
+            ? Result<IReadOnlyDictionary<Guid, Guid>>.Failure(Failure.Error)
+            : Result<IReadOnlyDictionary<Guid, Guid>>.Success(
+                AccountOfLeg.Where(p => transactionIds.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value)));
+
+    public Task<Result<IReadOnlyList<Transaction>>> FetchByAccountAsync(Guid accountId) => throw new NotSupportedException();
+    public Task<Result<Transaction?>> FetchByIdAsync(Guid id) => throw new NotSupportedException();
+    public Task<Result<IReadOnlyDictionary<Guid, decimal>>> FetchTransactionSumsByAccountAsync() => throw new NotSupportedException();
+    public Task<Result> AddAsync(Transaction transaction) => throw new NotSupportedException();
+    public Task<Result> UpdateAsync(Transaction transaction) => throw new NotSupportedException();
+    public Task<Result> DeleteAsync(Transaction transaction) => throw new NotSupportedException();
+    public Task<Result> AddTransferAsync(Transaction debit, Transaction credit) => throw new NotSupportedException();
+    public Task<Result> UpdateTransferAsync(Transaction debit, Transaction credit) => throw new NotSupportedException();
+    public Task<Result<int>> CountByCategoryAsync(Guid categoryId) => throw new NotSupportedException();
+    public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCategoryAsync() => throw new NotSupportedException();
+    public Task<Result<int>> CountByCounterpartyAsync(Guid counterpartyId) => throw new NotSupportedException();
+    public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCounterpartyAsync() => throw new NotSupportedException();
+    public Task<Result<int>> CountByTagAsync(Guid tagId) => throw new NotSupportedException();
+    public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByTagAsync() => throw new NotSupportedException();
+}
+
+internal sealed class NamesOfCategories : ICategoryAgent
+{
+    public List<Category> Categories { get; set; } = [];
+    public bool Fails { get; set; }
+    public int FetchAllCalls { get; private set; }
+
+    public Task<Result<IReadOnlyList<Category>>> FetchAllAsync()
+    {
+        FetchAllCalls++;
+        return Task.FromResult(Fails
+            ? Result<IReadOnlyList<Category>>.Failure(Failure.Error)
+            : Result<IReadOnlyList<Category>>.Success(Categories.ToList()));
+    }
+
+    public Task<Result<int>> CountTransactionsAsync(Guid id) => throw new NotSupportedException();
+    public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchTransactionCountsAsync() => throw new NotSupportedException();
+    public Task<Result> AddAsync(Category item) => throw new NotSupportedException();
+    public Task<Result> UpdateAsync(Category item) => throw new NotSupportedException();
+    public Task<Result> DeleteAsync(Category item) => throw new NotSupportedException();
+    public Task<Result> ArchiveAsync(Category item) => throw new NotSupportedException();
+    public Task<Result> UnarchiveAsync(Category item) => throw new NotSupportedException();
+}
+
+internal sealed class NamesOfCounterparties : ICounterpartyAgent
+{
+    public List<Counterparty> Counterparties { get; set; } = [];
+    public bool Fails { get; set; }
+    public int FetchAllCalls { get; private set; }
+
+    public Task<Result<IReadOnlyList<Counterparty>>> FetchAllAsync()
+    {
+        FetchAllCalls++;
+        return Task.FromResult(Fails
+            ? Result<IReadOnlyList<Counterparty>>.Failure(Failure.Error)
+            : Result<IReadOnlyList<Counterparty>>.Success(Counterparties.ToList()));
+    }
+
+    public Task<Result<int>> CountTransactionsAsync(Guid id) => throw new NotSupportedException();
+    public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchTransactionCountsAsync() => throw new NotSupportedException();
+    public Task<Result> AddAsync(Counterparty item) => throw new NotSupportedException();
+    public Task<Result> UpdateAsync(Counterparty item) => throw new NotSupportedException();
+    public Task<Result> DeleteAsync(Counterparty item) => throw new NotSupportedException();
+    public Task<Result> ArchiveAsync(Counterparty item) => throw new NotSupportedException();
+    public Task<Result> UnarchiveAsync(Counterparty item) => throw new NotSupportedException();
+}
