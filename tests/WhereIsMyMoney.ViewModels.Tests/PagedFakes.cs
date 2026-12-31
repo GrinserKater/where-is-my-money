@@ -23,13 +23,14 @@ internal sealed class PagedTransactionAgent : ITransactionAgent
     /// <summary>While it is set, a change waits until the test completes it.</summary>
     public TaskCompletionSource? SaveGate { get; set; }
 
-    private async Task<Result> Save(List<Transaction> list, Transaction transaction)
+    private async Task<Result> Save(List<Transaction> list, Transaction transaction, Action apply)
     {
         if (SaveGate is { } gate)
             await gate.Task;
         if (FailsToSave)
             return Result.Failure(Failure.Error);
         list.Add(transaction);
+        apply();
         return Result.Success();
     }
 
@@ -55,10 +56,29 @@ internal sealed class PagedTransactionAgent : ITransactionAgent
 
     public Task<Result<IReadOnlyList<Transaction>>> FetchByAccountAsync(Guid accountId) => throw new NotSupportedException();
     public Task<Result<Transaction?>> FetchByIdAsync(Guid id) => throw new NotSupportedException();
-    public Task<Result<IReadOnlyDictionary<Guid, decimal>>> FetchTransactionSumsByAccountAsync() => throw new NotSupportedException();
-    public Task<Result> AddAsync(Transaction transaction) => Save(Added, transaction);
-    public Task<Result> UpdateAsync(Transaction transaction) => Save(Updated, transaction);
-    public Task<Result> DeleteAsync(Transaction transaction) => Save(Deleted, transaction);
+    public Task<Result> AddAsync(Transaction transaction) => Save(Added, transaction, () => Transactions.Insert(0, transaction));
+    public Task<Result> UpdateAsync(Transaction transaction) =>
+        Save(Updated, transaction, () =>
+        {
+            var index = Transactions.FindIndex(t => t.Id == transaction.Id);
+            if (index >= 0)
+                Transactions[index] = transaction;
+        });
+    public Task<Result> DeleteAsync(Transaction transaction) =>
+        Save(Deleted, transaction, () => Transactions.RemoveAll(t => t.Id == transaction.Id));
+
+    /// <summary>The balance of an account is what its transactions add up to: the sums are worked out from <see cref="Transactions"/>; they fail while <see cref="FailsToSum"/> is set.</summary>
+    public bool FailsToSum { get; set; }
+    public int SumRequests { get; private set; }
+
+    public Task<Result<IReadOnlyDictionary<Guid, decimal>>> FetchTransactionSumsByAccountAsync()
+    {
+        SumRequests++;
+        return Task.FromResult(FailsToSum
+            ? Result<IReadOnlyDictionary<Guid, decimal>>.Failure(Failure.Error)
+            : Result<IReadOnlyDictionary<Guid, decimal>>.Success(
+                Transactions.GroupBy(t => t.AccountId).ToDictionary(g => g.Key, g => g.Sum(t => t.IsDebit ? -t.ConvertedAmount : t.ConvertedAmount))));
+    }
     public Task<Result> AddTransferAsync(Transaction debit, Transaction credit) => throw new NotSupportedException();
     public Task<Result> UpdateTransferAsync(Transaction debit, Transaction credit) => throw new NotSupportedException();
     public Task<Result<int>> CountByCategoryAsync(Guid categoryId) => throw new NotSupportedException();

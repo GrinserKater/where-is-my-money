@@ -52,7 +52,9 @@ public partial class App : Avalonia.Application
             Services.GetRequiredService<ITransactionAgent>(),
             Services.GetRequiredService<ICategoryAgent>(),
             Services.GetRequiredService<ICounterpartyAgent>(),
-            id => list.Accounts.FirstOrDefault(a => a.Id == id)?.Name);
+            Services.GetRequiredService<ITagAgent>(),
+            id => list.Accounts.FirstOrDefault(a => a.Id == id)?.Name,
+            () => list.RefreshCommand.ExecuteAsync(null));
         list.OpenAccount = item => _ = screens.Open(item);
 
         if (ApplicationLifetime is IActivityApplicationLifetime activity)
