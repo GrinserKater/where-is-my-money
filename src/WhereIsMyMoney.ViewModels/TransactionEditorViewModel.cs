@@ -12,7 +12,7 @@ namespace WhereIsMyMoney.ViewModels;
 /// is refused), a transaction has at most 5 tags, and an edited transaction keeps what the form does not show. Transfers and amounts in
 /// another currency than the account's are not made here. It reads what it offers when <see cref="LoadCommand"/> runs.
 /// </summary>
-public partial class TransactionEditorViewModel : ViewModelBase
+public partial class TransactionEditorViewModel : ViewModelBase, IBackHandler
 {
     private readonly Guid                _accountId;
     private readonly string              _accountCurrencyCode;
@@ -22,6 +22,7 @@ public partial class TransactionEditorViewModel : ViewModelBase
     private readonly ITagAgent           _tagAgent;
     private readonly Action              _onSaved;
     private readonly Action              _onCancel;
+    private readonly Action?             _onDeleted;
     private readonly Transaction?        _edit;
 
     private readonly List<SuggestionItem> _payeeItems = [];
@@ -41,9 +42,11 @@ public partial class TransactionEditorViewModel : ViewModelBase
     /// <param name="onSaved">Called when the transaction was saved; the form is closed then.</param>
     /// <param name="onCancel">Called when the form is cancelled.</param>
     /// <param name="editTransaction">The transaction to edit (see <see cref="CanEdit"/>); null to add a new one.</param>
+    /// <param name="onDeleted">Called when the edited transaction was deleted; the form is closed then.</param>
     public TransactionEditorViewModel(
         Guid accountId, string accountCurrencyCode, ITransactionAgent transactionAgent, ICategoryAgent categoryAgent,
-        ICounterpartyAgent counterpartyAgent, ITagAgent tagAgent, Action onSaved, Action onCancel, Transaction? editTransaction = null)
+        ICounterpartyAgent counterpartyAgent, ITagAgent tagAgent, Action onSaved, Action onCancel, Transaction? editTransaction = null,
+        Action? onDeleted = null)
     {
         if (editTransaction is not null && !CanEdit(editTransaction, accountCurrencyCode))
             throw new ArgumentException("Only an income or an expense in the currency of the account can be edited.", nameof(editTransaction));
@@ -56,6 +59,7 @@ public partial class TransactionEditorViewModel : ViewModelBase
         _tagAgent            = tagAgent;
         _onSaved             = onSaved;
         _onCancel            = onCancel;
+        _onDeleted           = onDeleted;
         _edit                = editTransaction;
 
         CategoryField     = new SuggestionFieldViewModel(Category.MaxNameLength);
@@ -158,6 +162,7 @@ public partial class TransactionEditorViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
     public partial bool IsSaving { get; private set; }
 
     [RelayCommand]
@@ -357,6 +362,36 @@ public partial class TransactionEditorViewModel : ViewModelBase
 
     [RelayCommand]
     private void Cancel() => _onCancel();
+
+    /// <summary>The question before the edited transaction is deleted; null while it is not asked.</summary>
+    [ObservableProperty]
+    public partial DeleteTransactionViewModel? DeleteDialog { get; private set; }
+
+    private bool CanDelete() => IsEditMode && !IsSaving;
+
+    /// <summary>The button that deletes the edited transaction: it asks first.</summary>
+    [RelayCommand(CanExecute = nameof(CanDelete))]
+    private void Delete()
+    {
+        DeleteDialog = new DeleteTransactionViewModel(
+            _transactionAgent, _edit!, _accountCurrencyCode,
+            onDeleted: () =>
+            {
+                DeleteDialog = null;
+                _onDeleted?.Invoke();
+            },
+            onCancel: () => DeleteDialog = null);
+    }
+
+    /// <summary>"Back" closes the question before a deletion when it is open.</summary>
+    public bool TryGoBack()
+    {
+        if (DeleteDialog is null)
+            return false;
+
+        DeleteDialog = null;
+        return true;
+    }
 
     /// <summary>What is stored of a text: without the spaces around it, null when there is nothing else, and no longer than <paramref name="max"/>.</summary>
     private static string? TrimmedAndCut(string text, int max) =>

@@ -22,8 +22,9 @@ public class AccountScreenViewModelTests
 
         public int Backs { get; set; }
 
-        public AccountScreenViewModel Screen(Account? account = null, decimal balance = 100m) => new(
-            new AccountListItem(account ?? Main, balance), Transactions, Categories, Counterparties, id => AccountNames.GetValueOrDefault(id), () => Backs++);
+        public AccountScreenViewModel Screen(Account? account = null, decimal balance = 100m, Func<Transaction?, Task>? openEditor = null) => new(
+            new AccountListItem(account ?? Main, balance), Transactions, Categories, Counterparties, id => AccountNames.GetValueOrDefault(id), () => Backs++,
+            openEditor);
 
         public void Fill(int count, Guid? categoryId = null, Guid? counterpartyId = null)
         {
@@ -365,5 +366,254 @@ public class AccountScreenViewModelTests
 
         Assert.False(screen.HasError);
         Assert.Null(Assert.Single(screen.Items).TransferText);
+    }
+
+    // ── The forms of the transactions ───────────────────────────────────────────────────
+
+    private static Transaction InMain(int number) => Tx(number) with { Currency = new Currency { Code = "CHF" } };
+
+    [Fact]
+    public async Task TheAddButton_OpensTheFormOfANewTransaction()
+    {
+        var setup  = new Setup();
+        var opened = new List<Transaction?>();
+        var screen = setup.Screen(openEditor: t =>
+        {
+            opened.Add(t);
+            return Task.CompletedTask;
+        });
+
+        await screen.AddCommand.ExecuteAsync(null);
+
+        Assert.Equal([null], opened);
+    }
+
+    [Fact]
+    public void WithoutAForm_TheButtonsDoNothing()
+    {
+        var setup = new Setup();
+        setup.Fill(1);
+        var screen = setup.Screen();
+
+        Assert.False(screen.AddCommand.CanExecute(null));
+        Assert.False(screen.CanOpen(new TransactionListItem(InMain(1), "CHF")));
+    }
+
+    [Fact]
+    public void OnAnArchivedAccount_NothingIsAddedAndNothingIsOpened()
+    {
+        var setup  = new Setup();
+        var screen = setup.Screen(Main with { IsArchived = true }, openEditor: _ => Task.CompletedTask);
+
+        Assert.False(screen.AddCommand.CanExecute(null));
+        Assert.False(screen.CanOpen(new TransactionListItem(InMain(1), "CHF")));
+    }
+
+    [Fact]
+    public async Task ATapOnARow_OpensTheFormOfItsTransaction()
+    {
+        var setup = new Setup();
+        setup.Transactions.Transactions.Add(InMain(1));
+        var opened = new List<Transaction?>();
+        var screen = setup.Screen(openEditor: t =>
+        {
+            opened.Add(t);
+            return Task.CompletedTask;
+        });
+        await screen.LoadCommand.ExecuteAsync(null);
+
+        await screen.OpenCommand.ExecuteAsync(screen.Items[0]);
+
+        Assert.Equal([screen.Items[0].Transaction], opened);
+    }
+
+    [Theory]
+    [InlineData("transfer")]
+    [InlineData("adjustment")]
+    [InlineData("foreign")]
+    public async Task ATapOnATransferAnAdjustmentOrAForeignAmount_OpensNothing(string kind)
+    {
+        var setup = new Setup();
+        var row = kind switch
+        {
+            "transfer"   => InMain(1) with { Type = TransactionType.Transfer, LinkedTransactionId = Guid.NewGuid() },
+            "adjustment" => InMain(1) with { Type = TransactionType.BalanceAdjustment },
+            _            => InMain(1) with { Currency = new Currency { Code = "EUR" } },
+        };
+        setup.Transactions.Transactions.Add(row);
+        var opened = 0;
+        var screen = setup.Screen(openEditor: _ =>
+        {
+            opened++;
+            return Task.CompletedTask;
+        });
+        await screen.LoadCommand.ExecuteAsync(null);
+
+        Assert.False(screen.OpenCommand.CanExecute(screen.Items[0]));
+        Assert.False(screen.CanOpen(screen.Items[0]));
+        Assert.Equal(0, opened);
+    }
+
+    // ── Reading again after a change ────────────────────────────────────────────────────
+
+    private static string Balance(decimal amount) => $"{amount.ToString("N2", CultureInfo.CurrentCulture)} CHF";
+
+    [Fact]
+    public async Task AfterAChange_TheRowsAndTheBalanceAreReadAgain()
+    {
+        var setup = new Setup();
+        setup.Transactions.Transactions.Add(InMain(2) with { IsDebit = false, ConvertedAmount = 30m });
+        var screen = setup.Screen(Main with { InitialBalance = 50m }, balance: 80m);
+        await screen.LoadCommand.ExecuteAsync(null);
+        Assert.Equal(Balance(80m), screen.BalanceDisplay);
+
+        setup.Transactions.Transactions.Insert(0, InMain(3) with { IsDebit = true, ConvertedAmount = 12.5m });
+        await screen.Refresh();
+
+        Assert.Equal(["tx 3", "tx 2"], screen.Items.Select(i => i.Transaction.Description));
+        Assert.Equal(Balance(67.5m), screen.BalanceDisplay);   // 50 + 30 - 12.5
+        Assert.Null(screen.Error);
+    }
+
+    [Fact]
+    public async Task TheBalance_IsTheOpeningBalanceAndTheSumOfTheTransactions()
+    {
+        var setup = new Setup();
+        var screen = setup.Screen(Main with { InitialBalance = 100m }, balance: 100m);
+        await screen.LoadCommand.ExecuteAsync(null);
+
+        setup.Transactions.Transactions.Add(InMain(1) with { IsDebit = false, ConvertedAmount = 5m });
+        await screen.Refresh();
+
+        Assert.Equal(Balance(105m), screen.BalanceDisplay);
+    }
+
+    [Fact]
+    public async Task AfterTheLastTransactionWasDeleted_TheScreenIsEmpty()
+    {
+        var setup = new Setup();
+        setup.Transactions.Transactions.Add(InMain(1));
+        var screen = setup.Screen();
+        await screen.LoadCommand.ExecuteAsync(null);
+        Assert.False(screen.IsEmpty);
+
+        setup.Transactions.Transactions.Clear();
+        await screen.Refresh();
+
+        Assert.Empty(screen.Items);
+        Assert.True(screen.IsEmpty);
+        Assert.False(screen.HasMore);
+    }
+
+    [Fact]
+    public async Task ARefresh_KeepsAsManyRowsAsWereShown_SoTheListStaysWhereItWas()
+    {
+        var setup = new Setup();
+        setup.Fill(120);
+        var screen = setup.Screen();
+        await screen.LoadCommand.ExecuteAsync(null);
+        await screen.LoadMoreCommand.ExecuteAsync(null);
+        Assert.Equal(100, screen.Items.Count);
+
+        setup.Transactions.Transactions.Insert(0, InMain(500));
+        await screen.Refresh();
+
+        Assert.Equal(100, screen.Items.Count);
+        Assert.True(screen.HasMore);
+        Assert.Equal(500, screen.Items[0].Transaction.Amount);
+
+        await screen.LoadMoreCommand.ExecuteAsync(null);
+        Assert.Equal(121, screen.Items.Count);
+        Assert.False(screen.HasMore);
+    }
+
+    [Fact]
+    public async Task ARefresh_ReplacesTheRowsOneByOne_InsteadOfEmptyingTheList()
+    {
+        var setup = new Setup();
+        setup.Fill(3);
+        var screen = setup.Screen();
+        await screen.LoadCommand.ExecuteAsync(null);
+        var actions = new List<System.Collections.Specialized.NotifyCollectionChangedAction>();
+        screen.Items.CollectionChanged += (_, e) => actions.Add(e.Action);
+
+        setup.Transactions.Transactions.RemoveAt(1);
+        await screen.Refresh();
+
+        Assert.Equal(
+            [System.Collections.Specialized.NotifyCollectionChangedAction.Replace, System.Collections.Specialized.NotifyCollectionChangedAction.Replace,
+             System.Collections.Specialized.NotifyCollectionChangedAction.Remove],
+            actions);
+        Assert.Equal(2, screen.Items.Count);
+    }
+
+    [Fact]
+    public async Task ARefresh_DoesNotShowTheLoadingSign()
+    {
+        var setup = new Setup();
+        setup.Fill(1);
+        var screen = setup.Screen();
+        await screen.LoadCommand.ExecuteAsync(null);
+        var loading = false;
+        screen.PropertyChanged += (_, e) => loading |= e.PropertyName == nameof(AccountScreenViewModel.IsLoading);
+
+        await screen.Refresh();
+
+        Assert.False(loading);
+        Assert.False(screen.IsLoading);
+    }
+
+    [Fact]
+    public async Task WhenTheRowsCannotBeReadAfterAChange_TheScreenSaysSo_AndTryingAgainReadsThem()
+    {
+        var setup = new Setup();
+        setup.Fill(2);
+        var screen = setup.Screen();
+        await screen.LoadCommand.ExecuteAsync(null);
+        setup.Transactions.FailsToFetch = true;
+
+        await screen.Refresh();
+
+        Assert.Equal("Failed to load the transactions. Please try again.", screen.Error);
+        Assert.Empty(screen.Items);
+
+        setup.Transactions.FailsToFetch = false;
+        await screen.LoadCommand.ExecuteAsync(null);
+
+        Assert.Null(screen.Error);
+        Assert.Equal(2, screen.Items.Count);
+    }
+
+    [Fact]
+    public async Task WhenTheBalanceCannotBeReadAfterAChange_TheScreenSaysSo_AndTryingAgainReadsItToo()
+    {
+        var setup = new Setup();
+        setup.Fill(1);
+        var screen = setup.Screen(Main with { InitialBalance = 10m }, balance: 10m);
+        await screen.LoadCommand.ExecuteAsync(null);
+        setup.Transactions.FailsToSum = true;
+
+        await screen.Refresh();
+
+        Assert.NotNull(screen.Error);
+        Assert.Equal(Balance(10m), screen.BalanceDisplay);
+
+        setup.Transactions.FailsToSum = false;
+        await screen.LoadCommand.ExecuteAsync(null);
+
+        Assert.Null(screen.Error);
+        Assert.Equal(Balance(10m - 1m), screen.BalanceDisplay);   // Fill makes one expense of 1
+    }
+
+    [Fact]
+    public async Task OpeningTheScreen_DoesNotReadTheBalance_ItComesFromTheList()
+    {
+        var setup = new Setup();
+        setup.Fill(1);
+        var screen = setup.Screen();
+
+        await screen.LoadCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, setup.Transactions.SumRequests);
     }
 }

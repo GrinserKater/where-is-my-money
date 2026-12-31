@@ -24,6 +24,12 @@ public partial class AccountScreenViewModel : ViewModelBase
     private readonly ICounterpartyAgent    _counterpartyAgent;
     private readonly Func<Guid, string?>   _accountNameOf;
     private readonly Action                _onBack;
+    private readonly Func<Transaction?, Task>? _openEditor;
+
+    private decimal _balance;
+
+    /// <summary>The balance could not be read after a change, so the next read of the first page reads it again.</summary>
+    private bool _balanceStale;
 
     /// <summary>The names that the rows show, read when a row needs them (a name that cannot be read is left out, as on the desktop).</summary>
     private IReadOnlyDictionary<Guid, string>? _categoryPaths;
@@ -31,11 +37,14 @@ public partial class AccountScreenViewModel : ViewModelBase
 
     /// <param name="accountNameOf">The name of an account, for the account on the other side of a transfer.</param>
     /// <param name="onBack">What the arrow of the screen does: leaves the screen.</param>
+    /// <param name="openEditor">Opens the form of a new transaction (null) or of the given one; without it the screen only shows the transactions.</param>
     public AccountScreenViewModel(
         AccountListItem account, ITransactionAgent transactionAgent, ICategoryAgent categoryAgent, ICounterpartyAgent counterpartyAgent,
-        Func<Guid, string?> accountNameOf, Action onBack)
+        Func<Guid, string?> accountNameOf, Action onBack, Func<Transaction?, Task>? openEditor = null)
     {
         _onBack            = onBack;
+        _openEditor        = openEditor;
+        _balance           = account.Balance;
         _account           = account;
         _transactionAgent  = transactionAgent;
         _categoryAgent     = categoryAgent;
@@ -47,8 +56,8 @@ public partial class AccountScreenViewModel : ViewModelBase
     public string CurrencyCode => _account.CurrencyCode;
     public string IconText     => _account.IconText;
 
-    /// <summary>The balance as the list of accounts had it when the screen was opened, with the currency ("1,234.50 CHF").</summary>
-    public string BalanceDisplay => $"{_account.Balance.ToString("N2", CultureInfo.CurrentCulture)} {_account.CurrencyCode}";
+    /// <summary>The balance with the currency ("1,234.50 CHF"): as the list of accounts had it when the screen was opened, and read again after a change.</summary>
+    public string BalanceDisplay => $"{_balance.ToString("N2", CultureInfo.CurrentCulture)} {_account.CurrencyCode}";
 
     /// <summary>The account is archived: its transactions can only be read.</summary>
     public bool IsReadOnly => _account.IsArchived;
@@ -93,7 +102,7 @@ public partial class AccountScreenViewModel : ViewModelBase
     [RelayCommand]
     private void Back() => _onBack();
 
-    /// <summary>Reads the first page.</summary>
+    /// <summary>Reads the first page (and the balance, when it could not be read after a change).</summary>
     [RelayCommand]
     private async Task Load()
     {
@@ -103,7 +112,7 @@ public partial class AccountScreenViewModel : ViewModelBase
         try
         {
             var page = await ReadPageAsync(skip: 0);
-            if (page is null)
+            if (page is null || (_balanceStale && !await ReadBalanceAsync()))
             {
                 Error = LoadFailedMessage;
                 return;
@@ -119,6 +128,67 @@ public partial class AccountScreenViewModel : ViewModelBase
             IsLoading = false;
             OnPropertyChanged(nameof(IsEmpty));
         }
+    }
+
+    private bool CanOpenEditor() => !IsReadOnly && _openEditor is not null;
+
+    /// <summary>The "+" of the screen: opens the form of a new transaction (not for an archived account).</summary>
+    [RelayCommand(CanExecute = nameof(CanOpenEditor))]
+    private Task Add() => _openEditor!(null);
+
+    /// <summary>Whether a tap on the row opens its form: an income or an expense in the currency of the account, of an account that is not archived.</summary>
+    public bool CanOpen(TransactionListItem? row) =>
+        CanOpenEditor() && row is not null && TransactionEditorViewModel.CanEdit(row.Transaction, CurrencyCode);
+
+    /// <summary>A tap on a row: opens the form of its transaction; a transfer, a balance adjustment and a foreign amount open nothing yet.</summary>
+    [RelayCommand(CanExecute = nameof(CanOpen))]
+    private Task Open(TransactionListItem row) => _openEditor!(row.Transaction);
+
+    /// <summary>
+    /// Reads the rows and the balance again after a transaction was added, changed or deleted: at least as many rows as were shown, so the
+    /// list stays where it was; the rows that exist are replaced one by one, so that it is not scrolled back to the top. When something cannot
+    /// be read the screen says so and offers to try again.
+    /// </summary>
+    public async Task Refresh()
+    {
+        var take = Math.Max(PageSize, Items.Count);
+        var page = await ReadPageAsync(skip: 0, take);
+        if (page is null || !await ReadBalanceAsync())
+        {
+            Items.Clear();
+            HasMore = false;
+            Error   = LoadFailedMessage;
+            OnPropertyChanged(nameof(IsEmpty));
+            return;
+        }
+
+        Error     = null;
+        MoreError = null;
+        for (var i = 0; i < page.Count; i++)
+        {
+            if (i < Items.Count)
+                Items[i] = page[i];
+            else
+                Items.Add(page[i]);
+        }
+        while (Items.Count > page.Count)
+            Items.RemoveAt(Items.Count - 1);
+
+        HasMore = page.Count == take;
+        OnPropertyChanged(nameof(IsEmpty));
+    }
+
+    /// <summary>Reads the balance: the opening balance and the sum of the transactions; false when it cannot be read.</summary>
+    private async Task<bool> ReadBalanceAsync()
+    {
+        var sums = await _transactionAgent.FetchTransactionSumsByAccountAsync();
+        _balanceStale = !sums.IsSuccess;
+        if (!sums.IsSuccess)
+            return false;
+
+        _balance = _account.Account.InitialBalance + sums.Value!.GetValueOrDefault(_account.Id);
+        OnPropertyChanged(nameof(BalanceDisplay));
+        return true;
     }
 
     private bool CanLoadMore() => HasMore && !IsLoading && !IsLoadingMore;
@@ -159,9 +229,9 @@ public partial class AccountScreenViewModel : ViewModelBase
     }
 
     /// <summary>The rows of one page; null when the page cannot be read.</summary>
-    private async Task<IReadOnlyList<TransactionListItem>?> ReadPageAsync(int skip)
+    private async Task<IReadOnlyList<TransactionListItem>?> ReadPageAsync(int skip, int take = PageSize)
     {
-        var result = await _transactionAgent.FetchPagedByAccountAsync(_account.Id, skip, PageSize);
+        var result = await _transactionAgent.FetchPagedByAccountAsync(_account.Id, skip, take);
         if (!result.IsSuccess)
             return null;
 

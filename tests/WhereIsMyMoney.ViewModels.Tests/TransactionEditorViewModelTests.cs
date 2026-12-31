@@ -15,9 +15,10 @@ public class TransactionEditorViewModelTests
 
         public int Saved     { get; private set; }
         public int Cancelled { get; private set; }
+        public int Deleted   { get; private set; }
 
         public TransactionEditorViewModel Editor(Transaction? edit = null, string currency = "CHF") => new(
-            AccountId, currency, Transactions, Categories, Counterparties, Tags, () => Saved++, () => Cancelled++, edit);
+            AccountId, currency, Transactions, Categories, Counterparties, Tags, () => Saved++, () => Cancelled++, edit, () => Deleted++);
 
         public async Task<TransactionEditorViewModel> Loaded(Transaction? edit = null)
         {
@@ -841,6 +842,90 @@ public class TransactionEditorViewModelTests
 
         Assert.Equal(shop.Id, editor.CounterpartyField.SelectedItem!.Id);
         Assert.False(editor.SaveCommand.CanExecute(null));
+    }
+
+    // ── Deleting ────────────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task ANewTransaction_CannotBeDeleted()
+    {
+        var editor = await new Setup().Loaded();
+
+        Assert.False(editor.DeleteCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Deleting_AsksFirst_AndDeletesNothingYet()
+    {
+        var setup  = new Setup();
+        var edited = Expense();
+        var editor = await setup.Loaded(edited);
+
+        editor.DeleteCommand.Execute(null);
+
+        Assert.NotNull(editor.DeleteDialog);
+        Assert.Contains("Delete transaction:", editor.DeleteDialog!.Message);
+        Assert.Empty(setup.Transactions.Deleted);
+        Assert.Equal(0, setup.Deleted);
+    }
+
+    [Fact]
+    public async Task ConfirmingTheQuestion_DeletesTheTransaction_ClosesTheQuestion_AndSaysSo()
+    {
+        var setup  = new Setup();
+        var edited = Expense();
+        var editor = await setup.Loaded(edited);
+        editor.DeleteCommand.Execute(null);
+
+        await editor.DeleteDialog!.ConfirmCommand.ExecuteAsync(null);
+
+        Assert.Equal(edited.Id, Assert.Single(setup.Transactions.Deleted).Id);
+        Assert.Null(editor.DeleteDialog);
+        Assert.Equal(1, setup.Deleted);
+        Assert.Equal(0, setup.Saved);
+    }
+
+    [Fact]
+    public async Task CancelingTheQuestion_KeepsTheTransaction()
+    {
+        var setup  = new Setup();
+        var editor = await setup.Loaded(Expense());
+        editor.DeleteCommand.Execute(null);
+
+        editor.DeleteDialog!.CancelCommand.Execute(null);
+
+        Assert.Null(editor.DeleteDialog);
+        Assert.Empty(setup.Transactions.Deleted);
+        Assert.Equal(0, setup.Deleted);
+    }
+
+    [Fact]
+    public async Task Back_ClosesTheQuestionFirst_AndThenLeavesTheFormToTheShell()
+    {
+        var editor = await new Setup().Loaded(Expense());
+        Assert.False(editor.TryGoBack());
+
+        editor.DeleteCommand.Execute(null);
+
+        Assert.True(editor.TryGoBack());
+        Assert.Null(editor.DeleteDialog);
+        Assert.False(editor.TryGoBack());
+    }
+
+    [Fact]
+    public async Task WhileTheTransactionIsSaved_ItCannotBeDeleted()
+    {
+        var setup  = new Setup();
+        var editor = await setup.Loaded(Expense());
+        editor.Description = "changed";
+        setup.Transactions.SaveGate = new TaskCompletionSource();
+
+        var running = editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.False(editor.DeleteCommand.CanExecute(null));
+
+        setup.Transactions.SaveGate.SetResult();
+        await running;
     }
 
     // ── What can be edited ──────────────────────────────────────────────────────────────
