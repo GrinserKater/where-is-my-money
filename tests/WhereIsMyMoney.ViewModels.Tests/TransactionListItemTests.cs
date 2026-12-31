@@ -53,7 +53,7 @@ public class TransactionListItemTests
 
         Assert.Equal(label, item.TypeLabel);
         Assert.Equal(color, item.TypeColor);
-        Assert.Equal(color + "22", item.TypeBackground);
+        Assert.Equal("#22" + color[1..], item.TypeBackground);
     }
 
     [Fact]

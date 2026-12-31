@@ -55,4 +55,38 @@ public class AccountScreenLauncherTests
 
         Assert.Equal([list.Accounts[0]], opened);
     }
+
+    [Fact]
+    public async Task TheArrowOfTheScreen_ReturnsToTheList_AndAScreenThatWasLeftCannotTakeAnotherOneOff()
+    {
+        var first    = new FirstScreen();
+        var shell    = new ShellViewModel(first);
+        var launcher = new AccountScreenLauncher(shell, new PagedTransactionAgent(), new NamesOfCategories(), new NamesOfCounterparties(), _ => null);
+        await launcher.Open(new AccountListItem(Main));
+        var screen = (AccountScreenViewModel)shell.Current;
+
+        screen.BackCommand.Execute(null);
+        Assert.Same(first, shell.Current);
+
+        screen.BackCommand.Execute(null);   // it was already left
+        Assert.Same(first, shell.Current);
+        Assert.Equal(1, shell.Depth);
+    }
+
+    [Fact]
+    public async Task TheArrowOfAScreenThatIsNotOnTop_DoesNotTakeAnotherScreenOff()
+    {
+        var first    = new FirstScreen();
+        var shell    = new ShellViewModel(first);
+        var launcher = new AccountScreenLauncher(shell, new PagedTransactionAgent(), new NamesOfCategories(), new NamesOfCounterparties(), _ => null);
+        await launcher.Open(new AccountListItem(Main));
+        var screen = (AccountScreenViewModel)shell.Current;
+        var above  = new FirstScreen();
+        shell.Push(above);
+
+        screen.BackCommand.Execute(null);
+
+        Assert.Same(above, shell.Current);
+        Assert.Equal(3, shell.Depth);
+    }
 }

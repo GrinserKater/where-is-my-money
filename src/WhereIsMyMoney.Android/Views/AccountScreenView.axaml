@@ -1,0 +1,134 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.ViewModels"
+             x:Class="WhereIsMyMoney.Android.Views.AccountScreenView"
+             x:DataType="vm:AccountScreenViewModel">
+
+    <Grid Background="#141417" RowDefinitions="Auto,Auto,*,Auto">
+
+        <!-- The arrow, the account and its balance -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto" Margin="8,12,16,12">
+            <Button Grid.Column="0" x:Name="BackButton" Command="{Binding BackCommand}" Content="←"
+                    Width="48" Height="48" Background="Transparent" BorderThickness="0" FontSize="22" Foreground="#B0B0C8"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            <Border Grid.Column="1" Width="40" Height="40" CornerRadius="20" Background="#252530" Margin="4,0,12,0">
+                <TextBlock Text="{Binding IconText}" FontSize="18" Foreground="#F0F0F5"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+                <TextBlock x:Name="AccountName" Text="{Binding Name}" FontSize="17" FontWeight="Bold" Foreground="#F0F0F5"
+                           TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="AccountBalance" Text="{Binding BalanceDisplay}" FontSize="14" FontWeight="SemiBold" Foreground="#B0B0C8"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- An archived account is read, not changed -->
+        <Border Grid.Row="1" x:Name="ReadOnlyBanner" IsVisible="{Binding IsReadOnly}"
+                Margin="16,0,16,8" Padding="14,10" CornerRadius="8" Background="#252530">
+            <TextBlock Text="This account is archived: its transactions can only be read."
+                       FontSize="13" Foreground="#B0B0C8" TextWrapping="Wrap"/>
+        </Border>
+
+        <!-- The first page is being read -->
+        <StackPanel Grid.Row="2" x:Name="LoadingPanel" IsVisible="{Binding IsLoading}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
+            <ProgressBar IsIndeterminate="True" Width="140"/>
+            <TextBlock Text="Loading…" FontSize="13" Foreground="#7A7A90" HorizontalAlignment="Center"/>
+        </StackPanel>
+
+        <!-- It did not work -->
+        <StackPanel Grid.Row="2" x:Name="ErrorPanel" IsVisible="{Binding HasError}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" Margin="24,0">
+            <TextBlock x:Name="ErrorText" Text="{Binding Error}" FontSize="13" Foreground="#EF5350"
+                       TextWrapping="Wrap" TextAlignment="Center"/>
+            <Button Content="Try again" Command="{Binding LoadCommand}"
+                    HorizontalAlignment="Center" Height="48" Padding="24,0"
+                    Background="Transparent" BorderBrush="#3A3265" BorderThickness="1" CornerRadius="8" Foreground="#7C6AF7"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+        </StackPanel>
+
+        <!-- No transactions -->
+        <StackPanel Grid.Row="2" x:Name="EmptyPanel" IsVisible="{Binding IsEmpty}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6" Margin="24,0">
+            <TextBlock x:Name="EmptyText" Text="No transactions yet" FontSize="16" FontWeight="SemiBold" Foreground="#3A3A4E"
+                       HorizontalAlignment="Center"/>
+        </StackPanel>
+
+        <!-- The transactions, newest first. The list scrolls itself and builds only the rows in view; near its end it asks for the next page. -->
+        <ItemsControl Grid.Row="2" x:Name="TransactionList" ItemsSource="{Binding Items}"
+                      ScrollViewer.ScrollChanged="OnScrollChanged" Padding="8,0,8,16">
+            <ItemsControl.Template>
+                <ControlTemplate>
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                        <ItemsPresenter Name="PART_ItemsPresenter" Margin="{TemplateBinding Padding}"
+                                        ItemsPanel="{TemplateBinding ItemsPanel}"/>
+                    </ScrollViewer>
+                </ControlTemplate>
+            </ItemsControl.Template>
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <VirtualizingStackPanel/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TransactionListItem">
+                    <Border Classes="transactionRow" Margin="0,2" Padding="12,12" CornerRadius="10" Background="#1A1A24">
+                        <Grid ColumnDefinitions="64,*,Auto">
+
+                            <!-- The type and the day -->
+                            <StackPanel Grid.Column="0" Spacing="5" VerticalAlignment="Center">
+                                <Panel>
+                                    <Border CornerRadius="4" Padding="0,3" Background="{Binding TypeBackground}" HorizontalAlignment="Stretch">
+                                        <TextBlock Text="{Binding TypeLabel}" FontSize="10" FontWeight="Bold" Foreground="{Binding TypeColor}"
+                                                   LetterSpacing="0.6" HorizontalAlignment="Center"/>
+                                    </Border>
+                                    <Ellipse Width="6" Height="6" Fill="#6A6A80" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                             Margin="-2,-2,0,0" IsVisible="{Binding IsEdited}"/>
+                                </Panel>
+                                <TextBlock Text="{Binding DateDisplay}" FontSize="10.5" Foreground="#6A6A80" HorizontalAlignment="Center"/>
+                            </StackPanel>
+
+                            <!-- What it is: category and counterparty, the description, and for a transfer the other account -->
+                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" Margin="12,0">
+                                <TextBlock IsVisible="{Binding HasMainText}" FontSize="14" FontWeight="Medium" Foreground="#B8B8CC"
+                                           TextTrimming="CharacterEllipsis">
+                                    <Run Text="{Binding MainLead}"/><Run Text="{Binding MainTrail}" Foreground="#7A7A90"/>
+                                </TextBlock>
+                                <TextBlock Text="{Binding DetailLine}" IsVisible="{Binding HasDetailLine}"
+                                           FontSize="12" Foreground="#7A7A90" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding TransferText}" IsVisible="{Binding HasTransferText}"
+                                           FontSize="12" Foreground="#7A7A90" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+
+                            <!-- The amount, and the mark of an imported transaction -->
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Border IsVisible="{Binding IsImported}" Width="16" Height="16" CornerRadius="8"
+                                        BorderBrush="#6A6A80" BorderThickness="1" VerticalAlignment="Center">
+                                    <TextBlock Text="i" FontSize="10" FontWeight="Bold" Foreground="#6A6A80"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="{Binding AmountDisplay}" FontSize="14" FontWeight="SemiBold" Foreground="{Binding AmountColor}"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Below the list: the next page is being read, or could not be read -->
+        <StackPanel Grid.Row="3" x:Name="MorePanel" Margin="16,4,16,12">
+            <StackPanel x:Name="LoadingMore" IsVisible="{Binding IsLoadingMore}" Spacing="8">
+                <ProgressBar IsIndeterminate="True" Height="4"/>
+                <TextBlock Text="Loading more…" FontSize="12" Foreground="#7A7A90" HorizontalAlignment="Center"/>
+            </StackPanel>
+            <StackPanel x:Name="MoreError" IsVisible="{Binding HasMoreError}" Spacing="8">
+                <TextBlock Text="{Binding MoreError}" FontSize="13" Foreground="#EF5350" TextWrapping="Wrap" TextAlignment="Center"/>
+                <Button Content="Try again" Command="{Binding LoadMoreCommand}"
+                        HorizontalAlignment="Center" Height="48" Padding="24,0"
+                        Background="Transparent" BorderBrush="#3A3265" BorderThickness="1" CornerRadius="8" Foreground="#7C6AF7"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</UserControl>

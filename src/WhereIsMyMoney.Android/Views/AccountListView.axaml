@@ -101,7 +101,7 @@
                                             <DataTemplate x:DataType="vm:AccountListItem">
                                                 <Border Classes="accountRow" Classes.archived="{Binding IsArchived}"
                                                         Margin="8,1" Padding="12,10" MinHeight="64" CornerRadius="10" Background="#1A1A24"
-                                                        Holding="OnRowHolding" RightTapped="OnRowRightTapped">
+                                                        PointerPressed="OnRowPressed" Holding="OnRowHolding" Tapped="OnRowTapped" RightTapped="OnRowRightTapped">
                                                     <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
                                                         <Border Grid.Column="0" Width="40" Height="40" CornerRadius="20" Background="#252530"
                                                                 VerticalAlignment="Center">
