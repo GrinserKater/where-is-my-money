@@ -65,13 +65,19 @@
 
     <Grid Background="#141417" RowDefinitions="Auto,*,Auto">
 
-        <!-- A way out, and the title -->
-        <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="8,12,16,8">
+        <!-- A way out, the title, and (of an edited transaction) the bin -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="8,12,8,8">
             <Button Grid.Column="0" x:Name="CloseButton" Command="{Binding CancelCommand}" Content="✕"
                     Width="48" Height="48" Background="Transparent" BorderThickness="0" FontSize="18" Foreground="#B0B0C8"
                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
             <TextBlock Grid.Column="1" x:Name="FormTitle" Text="{Binding Title}" VerticalAlignment="Center"
                        FontSize="18" FontWeight="Bold" Foreground="#F0F0F5"/>
+            <Button Grid.Column="2" x:Name="DeleteButton" Command="{Binding DeleteCommand}" IsVisible="{Binding IsEditMode}"
+                    Width="48" Height="48" Background="Transparent" BorderThickness="0"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                <Path Data="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" Stroke="#B0B0C8" StrokeThickness="2" StrokeLineCap="Round"
+                      StrokeJoin="Round" Stretch="None" Width="24" Height="24"/>
+            </Button>
         </Grid>
 
         <!-- Reading what the form offers -->
@@ -210,5 +216,36 @@
                     Background="#7C6AF7" BorderThickness="0" CornerRadius="10" Foreground="White" FontWeight="SemiBold"
                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
         </Grid>
+
+        <!-- The question before the transaction is deleted: a tap outside it, or "back", closes it -->
+        <Panel x:Name="DeleteDialogPanel" Grid.Row="0" Grid.RowSpan="3"
+               IsVisible="{Binding DeleteDialog, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Rectangle Fill="#B808080C" PointerPressed="OnScrimPressed"/>
+            <ContentControl x:Name="DeleteDialogHost" Content="{Binding DeleteDialog}"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20,0">
+                <ContentControl.ContentTemplate>
+                    <DataTemplate x:DataType="vm:DeleteTransactionViewModel">
+                        <Border Background="#252530" CornerRadius="14" Padding="24,22,24,18" BoxShadow="0 8 40 0 #50000000">
+                            <StackPanel Spacing="14">
+                                <TextBlock x:Name="DeleteTitle" Text="{Binding Title}" FontSize="17" FontWeight="Bold" Foreground="#F0F0F5"/>
+                                <TextBlock x:Name="DeleteMessage" Text="{Binding Message}" FontSize="14" Foreground="#B0B0C8" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="DeleteError" Text="{Binding Error}" IsVisible="{Binding HasError}"
+                                           FontSize="13" Foreground="#EF5350" TextWrapping="Wrap"/>
+                                <Grid ColumnDefinitions="*,*" Margin="0,6,0,0">
+                                    <Button Grid.Column="0" x:Name="DeleteCancelButton" Content="Cancel" Command="{Binding CancelCommand}"
+                                            Height="52" Margin="0,0,6,0" HorizontalAlignment="Stretch"
+                                            Background="Transparent" BorderBrush="#3A3265" BorderThickness="1" CornerRadius="10" Foreground="#B0B0C8"
+                                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                                    <Button Grid.Column="1" x:Name="DeleteConfirmButton" Content="Delete" Command="{Binding ConfirmCommand}"
+                                            Height="52" Margin="6,0,0,0" HorizontalAlignment="Stretch"
+                                            Background="#EF5350" BorderThickness="0" CornerRadius="10" Foreground="White" FontWeight="SemiBold"
+                                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ContentControl.ContentTemplate>
+            </ContentControl>
+        </Panel>
     </Grid>
 </UserControl>

@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using WhereIsMyMoney.ViewModels;
 
@@ -41,6 +42,9 @@ public partial class TransactionEditorView : UserControl
         editor.IsEditMode
         && (!string.IsNullOrWhiteSpace(editor.Description) || !string.IsNullOrWhiteSpace(editor.Note)
             || editor.CategoryField.HasInput || editor.CounterpartyField.HasInput || editor.TagsField.Chips.Count > 0);
+
+    /// <summary>A tap outside the question before a deletion closes it.</summary>
+    private void OnScrimPressed(object? sender, PointerPressedEventArgs e) => _editor?.TryGoBack();
 
     private void OnMoreClick(object? sender, RoutedEventArgs e) => ShowDetails(!DetailsPanel.IsVisible);
 
