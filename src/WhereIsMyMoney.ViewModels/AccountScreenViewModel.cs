@@ -23,16 +23,19 @@ public partial class AccountScreenViewModel : ViewModelBase
     private readonly ICategoryAgent        _categoryAgent;
     private readonly ICounterpartyAgent    _counterpartyAgent;
     private readonly Func<Guid, string?>   _accountNameOf;
+    private readonly Action                _onBack;
 
     /// <summary>The names that the rows show, read when a row needs them (a name that cannot be read is left out, as on the desktop).</summary>
     private IReadOnlyDictionary<Guid, string>? _categoryPaths;
     private IReadOnlyDictionary<Guid, string>? _counterpartyNames;
 
     /// <param name="accountNameOf">The name of an account, for the account on the other side of a transfer.</param>
+    /// <param name="onBack">What the arrow of the screen does: leaves the screen.</param>
     public AccountScreenViewModel(
         AccountListItem account, ITransactionAgent transactionAgent, ICategoryAgent categoryAgent, ICounterpartyAgent counterpartyAgent,
-        Func<Guid, string?> accountNameOf)
+        Func<Guid, string?> accountNameOf, Action onBack)
     {
+        _onBack            = onBack;
         _account           = account;
         _transactionAgent  = transactionAgent;
         _categoryAgent     = categoryAgent;
@@ -85,6 +88,10 @@ public partial class AccountScreenViewModel : ViewModelBase
 
     /// <summary>The first page was read and the account has no transactions.</summary>
     public bool IsEmpty => !IsLoading && !HasError && Items.Count == 0;
+
+    /// <summary>The arrow of the screen: back to the list of accounts.</summary>
+    [RelayCommand]
+    private void Back() => _onBack();
 
     /// <summary>Reads the first page.</summary>
     [RelayCommand]

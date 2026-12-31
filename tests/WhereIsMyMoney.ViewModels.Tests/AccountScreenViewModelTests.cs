@@ -20,8 +20,10 @@ public class AccountScreenViewModelTests
         public NamesOfCounterparties Counterparties { get; } = new();
         public Dictionary<Guid, string> AccountNames { get; } = [];
 
+        public int Backs { get; set; }
+
         public AccountScreenViewModel Screen(Account? account = null, decimal balance = 100m) => new(
-            new AccountListItem(account ?? Main, balance), Transactions, Categories, Counterparties, id => AccountNames.GetValueOrDefault(id));
+            new AccountListItem(account ?? Main, balance), Transactions, Categories, Counterparties, id => AccountNames.GetValueOrDefault(id), () => Backs++);
 
         public void Fill(int count, Guid? categoryId = null, Guid? counterpartyId = null)
         {
@@ -66,6 +68,17 @@ public class AccountScreenViewModelTests
         var screen = new Setup().Screen(Main with { IsArchived = true });
 
         Assert.True(screen.IsReadOnly);
+    }
+
+    [Fact]
+    public void TheArrow_LeavesTheScreen()
+    {
+        var s      = new Setup();
+        var screen = s.Screen();
+
+        screen.BackCommand.Execute(null);
+
+        Assert.Equal(1, s.Backs);
     }
 
     // ── The first page ──────────────────────────────────────────────────────────────────

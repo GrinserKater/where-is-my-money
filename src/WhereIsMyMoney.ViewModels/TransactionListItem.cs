@@ -37,7 +37,7 @@ public sealed class TransactionListItem
         AmountColor   = transaction.IsDebit ? ExpenseColor : IncomeColor;
         TypeLabel     = LabelFor(transaction.Type);
         TypeColor     = ColorFor(transaction.Type);
-        TypeBackground = TypeColor + "22";
+        TypeBackground = "#22" + TypeColor[1..];   // the colour of the type, faint (Avalonia writes the alpha first: #AARRGGBB)
     }
 
     public Transaction Transaction { get; }

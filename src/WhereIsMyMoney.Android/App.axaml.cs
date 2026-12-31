@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -44,6 +45,15 @@ public partial class App : Avalonia.Application
             Services.GetRequiredService<ITransactionAgent>(),
             () => list.RefreshCommand.ExecuteAsync(null));
         list.OpenEditor = account => _ = launcher.Open(account);
+
+        // the screen of an account opens over the list; the other side of a transfer is named from the list
+        var screens = new AccountScreenLauncher(
+            shell,
+            Services.GetRequiredService<ITransactionAgent>(),
+            Services.GetRequiredService<ICategoryAgent>(),
+            Services.GetRequiredService<ICounterpartyAgent>(),
+            id => list.Accounts.FirstOrDefault(a => a.Id == id)?.Name);
+        list.OpenAccount = item => _ = screens.Open(item);
 
         if (ApplicationLifetime is IActivityApplicationLifetime activity)
             activity.MainViewFactory = () => new MainView { DataContext = shell };

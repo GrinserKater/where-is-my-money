@@ -26,7 +26,14 @@ public sealed class AccountScreenLauncher
     /// <summary>Shows the screen of the account; the task ends when its first page was read.</summary>
     public Task Open(AccountListItem account)
     {
-        var screen = new AccountScreenViewModel(account, _transactionAgent, _categoryAgent, _counterpartyAgent, _accountNameOf);
+        AccountScreenViewModel? screen = null;
+        screen = new AccountScreenViewModel(
+            account, _transactionAgent, _categoryAgent, _counterpartyAgent, _accountNameOf,
+            onBack: () =>
+            {
+                if (ReferenceEquals(_shell.Current, screen))
+                    _shell.Pop();
+            });
         _shell.Push(screen);
         return screen.LoadCommand.ExecuteAsync(null);
     }
