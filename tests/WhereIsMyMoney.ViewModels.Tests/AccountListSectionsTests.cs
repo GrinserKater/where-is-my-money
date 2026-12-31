@@ -205,7 +205,7 @@ public class AccountListSectionsTests
         list.OpenActionsCommand.Execute(list.Accounts[0]);
 
         Assert.True(list.IsActionsOpen);
-        Assert.Equal(["Edit account…", "Hide", "Archive"], list.Actions.Select(a => a.Label).ToArray());
+        Assert.Equal(["Edit account…", "Hide", "Archive", "Delete account"], list.Actions.Select(a => a.Label).ToArray());
     }
 
     [Fact]
@@ -214,7 +214,7 @@ public class AccountListSectionsTests
         var (list, _, _) = await LoadedAsync(AnAccount("Secret", hidden: true), AnAccount("Old", archived: true));
 
         list.OpenActionsCommand.Execute(list.Accounts[0]);
-        Assert.Equal(["Unhide", "Edit account…"], list.Actions.Select(a => a.Label).ToArray());
+        Assert.Equal(["Unhide", "Edit account…", "Delete account"], list.Actions.Select(a => a.Label).ToArray());
 
         list.OpenActionsCommand.Execute(list.Accounts[1]);
         Assert.Equal(["Unarchive"], list.Actions.Select(a => a.Label).ToArray());
@@ -285,12 +285,12 @@ public class AccountListSectionsTests
     }
 
     [Fact]
-    public async Task ThePositionOfActionsInTheSheet_IsKept_AndTheyAreNotDestructive()
+    public async Task OnlyTheDeletion_IsDestructive_InTheSheet()
     {
         var (list, _, _) = await LoadedAsync(AnAccount("Wallet", Cash));
         list.OpenActionsCommand.Execute(list.Accounts[0]);
 
-        Assert.All(list.Actions, a => Assert.False(a.IsDanger));
+        Assert.Equal(["Delete account"], list.Actions.Where(a => a.IsDanger).Select(a => a.Label).ToArray());
     }
 
     [Fact]
