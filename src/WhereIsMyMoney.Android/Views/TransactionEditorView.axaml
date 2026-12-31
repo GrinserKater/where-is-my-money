@@ -1,0 +1,214 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.ViewModels"
+             xmlns:models="using:WhereIsMyMoney.Core.Models"
+             xmlns:views="using:WhereIsMyMoney.Android.Views"
+             xmlns:input="using:Avalonia.Input.TextInput"
+             x:Class="WhereIsMyMoney.Android.Views.TransactionEditorView"
+             x:DataType="vm:TransactionEditorViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.label">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#B0B0C8"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+        <Style Selector="TextBlock.fieldError">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="#EF5350"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="TextBlock.fieldHint">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="#7A7A90"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="TextBox">
+            <Setter Property="MinHeight" Value="48"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="DatePicker, TimePicker">
+            <Setter Property="MinHeight" Value="48"/>
+        </Style>
+        <!-- the values of the pickers sit in the middle of the box, not at its top -->
+        <Style Selector="DatePicker TextBlock, TimePicker TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.type">
+            <Setter Property="MinHeight" Value="52"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Background" Value="#1C1C28"/>
+            <Setter Property="Foreground" Value="#7A7A90"/>
+            <Setter Property="BorderBrush" Value="#30303E"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.type.income.on">
+            <Setter Property="Background" Value="#1B2E1B"/>
+            <Setter Property="BorderBrush" Value="#4CAF50"/>
+            <Setter Property="Foreground" Value="#4CAF50"/>
+        </Style>
+        <Style Selector="Button.type.expense.on">
+            <Setter Property="Background" Value="#2E1B1B"/>
+            <Setter Property="BorderBrush" Value="#EF5350"/>
+            <Setter Property="Foreground" Value="#EF5350"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid Background="#141417" RowDefinitions="Auto,*,Auto">
+
+        <!-- A way out, and the title -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="8,12,16,8">
+            <Button Grid.Column="0" x:Name="CloseButton" Command="{Binding CancelCommand}" Content="✕"
+                    Width="48" Height="48" Background="Transparent" BorderThickness="0" FontSize="18" Foreground="#B0B0C8"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            <TextBlock Grid.Column="1" x:Name="FormTitle" Text="{Binding Title}" VerticalAlignment="Center"
+                       FontSize="18" FontWeight="Bold" Foreground="#F0F0F5"/>
+        </Grid>
+
+        <!-- Reading what the form offers -->
+        <StackPanel Grid.Row="1" x:Name="LoadingPanel" IsVisible="{Binding !IsLoaded}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14" Margin="24,0">
+            <ProgressBar IsIndeterminate="True" Width="140" IsVisible="{Binding LoadError, Converter={x:Static StringConverters.IsNullOrEmpty}}"/>
+            <TextBlock x:Name="LoadErrorText" Text="{Binding LoadError}"
+                       IsVisible="{Binding LoadError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       FontSize="13" Foreground="#EF5350" TextWrapping="Wrap" TextAlignment="Center"/>
+            <Button x:Name="LoadAgainButton" Content="Try again" Command="{Binding LoadCommand}"
+                    IsVisible="{Binding LoadError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    HorizontalAlignment="Center" Height="48" Padding="24,0"
+                    Background="Transparent" BorderBrush="#3A3265" BorderThickness="1" CornerRadius="8" Foreground="#7C6AF7"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" IsVisible="{Binding IsLoaded}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="16,8,16,24" Spacing="20">
+
+                <!-- Expense or income -->
+                <StackPanel>
+                    <TextBlock Classes="label" Text="Type"/>
+                    <Grid ColumnDefinitions="*,*">
+                        <Button Grid.Column="0" x:Name="ExpenseButton" Classes="type expense" Classes.on="{Binding IsExpense}"
+                                Content="− Expense" Command="{Binding SelectExpenseCommand}" Margin="0,0,6,0"/>
+                        <Button Grid.Column="1" x:Name="IncomeButton" Classes="type income" Classes.on="{Binding IsIncome}"
+                                Content="+ Income" Command="{Binding SelectIncomeCommand}" Margin="6,0,0,0"/>
+                    </Grid>
+                </StackPanel>
+
+                <StackPanel>
+                    <TextBlock Classes="label" Text="Amount *"/>
+                    <TextBox x:Name="AmountBox" Text="{Binding AmountText}" PlaceholderText="0.00" input:TextInputOptions.ContentType="Number">
+                        <TextBox.InnerRightContent>
+                            <TextBlock Text="{Binding CurrencyCode}" Margin="0,0,14,0" VerticalAlignment="Center"
+                                       FontSize="14" FontWeight="SemiBold" Foreground="#7A7A90"/>
+                        </TextBox.InnerRightContent>
+                    </TextBox>
+                    <TextBlock x:Name="AmountErrorText" Classes="fieldError" Text="{Binding AmountError}"
+                               IsVisible="{Binding AmountError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+
+                <StackPanel>
+                    <TextBlock Classes="label" Text="Date &amp; time *"/>
+                    <StackPanel Spacing="10">
+                        <DatePicker x:Name="DateBox" SelectedDate="{Binding Date}" HorizontalAlignment="Stretch"/>
+                        <TimePicker x:Name="TimeBox" SelectedTime="{Binding Time}" ClockIdentifier="24HourClock" HorizontalAlignment="Stretch"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- The rest is optional: a button opens it -->
+                <Button x:Name="MoreButton" Click="OnMoreClick" HorizontalAlignment="Left" Padding="0,8"
+                        Background="Transparent" BorderThickness="0" Foreground="#7C6AF7" FontSize="14" FontWeight="SemiBold"
+                        Content="▾ More details"/>
+
+                <StackPanel x:Name="DetailsPanel" IsVisible="False" Spacing="20">
+
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="Description (optional)"/>
+                        <TextBox x:Name="DescriptionBox" Text="{Binding Description}" PlaceholderText="e.g. Grocery shopping"
+                                 MaxLength="{x:Static models:Transaction.MaxDescriptionLength}"/>
+                        <TextBlock x:Name="DescriptionHint" Classes="fieldHint" Text="{Binding DescriptionMessage}"
+                                   IsVisible="{Binding DescriptionMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+
+                    <StackPanel>
+                        <TextBlock x:Name="CounterpartyLabel" Classes="label" Text="{Binding CounterpartyLabel, StringFormat='{}{0} (optional)'}"/>
+                        <views:SuggestionBox x:Name="CounterpartyBox" DataContext="{Binding CounterpartyField}" Placeholder="None or type to add…"/>
+                    </StackPanel>
+
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="Category (optional)"/>
+                        <views:SuggestionBox x:Name="CategoryBox" DataContext="{Binding CategoryField}" Placeholder="None or type to add…"/>
+                    </StackPanel>
+
+                    <StackPanel x:Name="TagsPanel" DataContext="{Binding TagsField}" x:DataType="vm:TagsFieldViewModel">
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                            <TextBlock Classes="label" Margin="0" Text="Tags (optional)"/>
+                            <TextBlock Grid.Column="1" x:Name="TagCount" Text="{Binding CountText}" FontSize="12" Foreground="#7A7A90"/>
+                        </Grid>
+                        <ItemsControl x:Name="TagChips" ItemsSource="{Binding Chips}" Margin="0,0,0,10">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemSpacing="8" LineSpacing="8"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TagChip">
+                                    <Border Background="#252530" CornerRadius="16" Padding="14,0,4,0" Height="36">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <TextBlock Text="{Binding Name}" FontSize="14" Foreground="#F0F0F5" VerticalAlignment="Center"
+                                                       Opacity="{Binding IsArchived, Converter={x:Static views:TagChipOpacity.Instance}}"/>
+                                            <Button Content="×" Command="{Binding RemoveCommand}" Width="32" Height="32" Padding="0"
+                                                    Background="Transparent" BorderThickness="0" Foreground="#B0B0C8" FontSize="18"
+                                                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding CanAdd}">
+                            <views:SuggestionBox x:Name="TagsBox" DataContext="{Binding Input}" Placeholder="None or type to add…"/>
+                            <Button Grid.Column="1" x:Name="AddTagButton" Content="Add" Command="{Binding CommitCommand}"
+                                    VerticalAlignment="Top" Height="48" Margin="10,0,0,0" Padding="18,0"
+                                    Background="Transparent" BorderBrush="#3A3265" BorderThickness="1" CornerRadius="8" Foreground="#7C6AF7"
+                                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                        </Grid>
+                        <TextBlock x:Name="TagsFullNote" Classes="fieldHint" Text="{Binding FullNote}" IsVisible="{Binding IsFull}"/>
+                        <TextBlock x:Name="TagsMessage" Classes="fieldError" Text="{Binding Message}"
+                                   IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="Note (optional)"/>
+                        <TextBox x:Name="NoteBox" Text="{Binding Note}" PlaceholderText="Additional notes…"
+                                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="96" VerticalContentAlignment="Top"
+                                 MaxLength="{x:Static models:Transaction.MaxNoteLength}"/>
+                        <TextBlock x:Name="NoteHint" Classes="fieldHint" Text="{Binding NoteMessage}"
+                                   IsVisible="{Binding NoteMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock x:Name="SaveErrorText" Classes="fieldError" Text="{Binding SaveError}"
+                           IsVisible="{Binding SaveError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Cancel and Save -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,*" Margin="16,8,16,16">
+            <Button Grid.Column="0" x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}"
+                    Height="52" Margin="0,0,6,0" HorizontalAlignment="Stretch"
+                    Background="Transparent" BorderBrush="#3A3265" BorderThickness="1" CornerRadius="10" Foreground="#B0B0C8"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            <Button Grid.Column="1" x:Name="SaveButton" Content="Save" Command="{Binding SaveCommand}"
+                    Height="52" Margin="6,0,0,0" HorizontalAlignment="Stretch"
+                    Background="#7C6AF7" BorderThickness="0" CornerRadius="10" Foreground="White" FontWeight="SemiBold"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+        </Grid>
+    </Grid>
+</UserControl>

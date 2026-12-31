@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.ViewModels"
+             x:Class="WhereIsMyMoney.Android.Views.SuggestionBox"
+             x:DataType="vm:SuggestionFieldViewModel">
+
+    <!-- A text box with the entries that match what is typed under it; its data context is a SuggestionFieldViewModel -->
+    <StackPanel>
+        <TextBox x:Name="InputBox" Text="{Binding Text}" MaxLength="{Binding MaxLength}"
+                 MinHeight="48" FontSize="15" VerticalContentAlignment="Center"
+                 GotFocus="OnGotFocus" LostFocus="OnLostFocus" KeyDown="OnKeyDown"/>
+        <Border x:Name="ListBorder" IsVisible="False" Margin="0,6,0,0"
+                Background="#1C1C28" BorderBrush="#30303E" BorderThickness="1" CornerRadius="8">
+            <ItemsControl x:Name="ShownList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SuggestionItem">
+                        <Border Focusable="False" Background="Transparent" MinHeight="48" Padding="14,0" Tapped="OnItemTapped">
+                            <TextBlock Text="{Binding Display}" FontSize="15" Foreground="#F0F0F5"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+        <TextBlock x:Name="LimitHint" Text="{Binding Message}"
+                   IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                   FontSize="12" Foreground="#7A7A90" Margin="0,6,0,0" TextWrapping="Wrap"/>
+    </StackPanel>
+</UserControl>

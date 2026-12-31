@@ -18,6 +18,9 @@ public sealed partial class SuggestionFieldViewModel : ObservableObject
     /// <param name="maxLength">How long a name may be; a longer text says so and is cut when it is stored (0 means no limit).</param>
     public SuggestionFieldViewModel(int maxLength = 0) => _maxLength = maxLength;
 
+    /// <summary>How long a name may be (0 means no limit): the box does not take more.</summary>
+    public int MaxLength => _maxLength;
+
     /// <summary>The entries that are offered now: those that match the text.</summary>
     public ObservableCollection<SuggestionItem> Items { get; } = [];
 

@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using WhereIsMyMoney.ViewModels;
 
 namespace WhereIsMyMoney.Android.Views;
@@ -11,6 +12,14 @@ public partial class AccountScreenView : UserControl
     public AccountScreenView()
     {
         InitializeComponent();
+    }
+
+    /// <summary>A tap on a row opens the form of its transaction (a transfer, a balance adjustment and a foreign amount open nothing yet).</summary>
+    private void OnRowTapped(object? sender, TappedEventArgs e)
+    {
+        if (DataContext is AccountScreenViewModel screen && (sender as Control)?.DataContext is TransactionListItem row
+            && screen.OpenCommand.CanExecute(row))
+            screen.OpenCommand.Execute(row);
     }
 
     /// <summary>While the list is scrolled near its end, the next page is asked for.</summary>
