@@ -56,7 +56,7 @@
 
         <!-- The transactions, newest first. The list scrolls itself and builds only the rows in view; near its end it asks for the next page. -->
         <ItemsControl Grid.Row="2" x:Name="TransactionList" ItemsSource="{Binding Items}"
-                      ScrollViewer.ScrollChanged="OnScrollChanged" Padding="8,0,8,16">
+                      ScrollViewer.ScrollChanged="OnScrollChanged" Padding="8,0,8,88">
             <ItemsControl.Template>
                 <ControlTemplate>
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -72,7 +72,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:TransactionListItem">
-                    <Border Classes="transactionRow" Margin="0,2" Padding="12,12" CornerRadius="10" Background="#1A1A24">
+                    <Border Classes="transactionRow" Margin="0,2" Padding="12,12" CornerRadius="10" Background="#1A1A24" Tapped="OnRowTapped">
                         <Grid ColumnDefinitions="64,*,Auto">
 
                             <!-- The type and the day -->
@@ -130,5 +130,13 @@
                         HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
             </StackPanel>
         </StackPanel>
+
+        <!-- A new transaction (not on an archived account) -->
+        <Button x:Name="AddButton" Grid.Row="0" Grid.RowSpan="4" Command="{Binding AddCommand}" Content="+"
+                IsVisible="{Binding !IsReadOnly}"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,20,24"
+                Width="56" Height="56" CornerRadius="28" Padding="0"
+                Background="#7C6AF7" BorderThickness="0" Foreground="White" FontSize="28"
+                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
     </Grid>
 </UserControl>

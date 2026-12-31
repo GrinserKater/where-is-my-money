@@ -10,10 +10,14 @@ namespace WhereIsMyMoney.Android.Views;
 public partial class MainView : UserControl
 {
     private TopLevel? _topLevel;
+    private readonly KeyboardInset _keyboard;
 
     public MainView()
     {
         InitializeComponent();
+
+        // the keyboard covers the bottom of the screen: the screen that is shown is made shorter by as much
+        _keyboard = new KeyboardInset(this, ScreenHost);
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -22,10 +26,12 @@ public partial class MainView : UserControl
         _topLevel = TopLevel.GetTopLevel(this);
         if (_topLevel is not null)
             _topLevel.BackRequested += OnBackRequested;
+        _keyboard.Attach();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        _keyboard.Detach();
         if (_topLevel is not null)
             _topLevel.BackRequested -= OnBackRequested;
         _topLevel = null;
