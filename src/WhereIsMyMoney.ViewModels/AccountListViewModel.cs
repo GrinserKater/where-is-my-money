@@ -171,10 +171,36 @@ public partial class AccountListViewModel : ViewModelBase, IBackHandler
     public IReadOnlyList<AccountAction> Actions => ActionsItem switch
     {
         null                       => [],
-        { IsHidden: true } item    => [Offer("Unhide", () => Unhide(item)), Offer("Edit account…", () => EditAsync(item))],
+        { IsHidden: true } item    => [Offer("Unhide", () => Unhide(item)), Offer("Edit account…", () => EditAsync(item)), Offer("Delete account", () => RequestDeleteAsync(item), isDanger: true)],
         { IsArchived: true } item  => [Offer("Unarchive", () => Unarchive(item))],
-        var item                   => [Offer("Edit account…", () => EditAsync(item)), Offer("Hide", () => Hide(item)), Offer("Archive", () => Archive(item))],
+        var item                   => [Offer("Edit account…", () => EditAsync(item)), Offer("Hide", () => Hide(item)), Offer("Archive", () => Archive(item)), Offer("Delete account", () => RequestDeleteAsync(item), isDanger: true)],
     };
+
+    // ── The question before an account is deleted ───────────────────────────────────────
+
+    /// <summary>The question that is open over the list (what would be deleted with the account); null when none is.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDeleteDialogOpen))]
+    public partial DeleteAccountViewModel? DeleteDialog { get; private set; }
+
+    public bool IsDeleteDialogOpen => DeleteDialog is not null;
+
+    /// <summary>Asks what deleting the account would delete, and shows the question; the list is read again after the account is gone.</summary>
+    private async Task RequestDeleteAsync(AccountListItem item)
+    {
+        Banner = null;
+        var dialog = new DeleteAccountViewModel(
+            _accountAgent, item.Account,
+            onDeleted: () =>
+            {
+                DeleteDialog = null;
+                _ = Refresh();
+            },
+            onCancel: () => DeleteDialog = null);
+
+        DeleteDialog = dialog;
+        await dialog.LoadCommand.ExecuteAsync(null);
+    }
 
     private Task EditAsync(AccountListItem item)
     {
@@ -196,9 +222,15 @@ public partial class AccountListViewModel : ViewModelBase, IBackHandler
     [RelayCommand]
     private void CloseActions() => ActionsItem = null;
 
-    /// <summary>"Back" closes the sheet of actions when it is open.</summary>
+    /// <summary>"Back" closes the question before a deletion when it is open, otherwise the sheet of actions.</summary>
     public bool TryGoBack()
     {
+        if (DeleteDialog is not null)
+        {
+            DeleteDialog = null;
+            return true;
+        }
+
         if (ActionsItem is null)
             return false;
 
