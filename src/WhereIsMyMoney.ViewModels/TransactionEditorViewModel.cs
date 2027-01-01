@@ -126,6 +126,8 @@ public partial class TransactionEditorViewModel : ViewModelBase, IBackHandler
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     [NotifyPropertyChangedFor(nameof(CurrencyCode))]
     [NotifyPropertyChangedFor(nameof(IsForeign))]
+    [NotifyPropertyChangedFor(nameof(IsRateUsed))]
+    [NotifyPropertyChangedFor(nameof(ExchangeRate))]
     [NotifyPropertyChangedFor(nameof(ExchangeRateError))]
     [NotifyPropertyChangedFor(nameof(ExchangeRateHint))]
     [NotifyPropertyChangedFor(nameof(AccountAmountDisplay))]
@@ -200,6 +202,7 @@ public partial class TransactionEditorViewModel : ViewModelBase, IBackHandler
     [NotifyPropertyChangedFor(nameof(ExchangeRateHint))]
     [NotifyPropertyChangedFor(nameof(AccountAmountDisplay))]
     [NotifyPropertyChangedFor(nameof(AmountLabel))]
+    [NotifyPropertyChangedFor(nameof(TargetAmountError))]
     public partial TransactionType SelectedType { get; private set; } = TransactionType.Expense;
 
     public bool IsIncome   => SelectedType == TransactionType.Income;
