@@ -49,11 +49,11 @@ public sealed class AccountScreenLauncher
                 if (changed)
                     _ = _onChanged();
             },
-            openEditor: transaction => _editors.Open(account, transaction, () =>
+            openEditor: (transaction, otherLeg) => _editors.Open(account, transaction, () =>
             {
                 changed = true;
                 return screen!.Refresh();
-            }));
+            }, otherLeg));
         _shell.Push(screen);
         return screen.LoadCommand.ExecuteAsync(null);
     }
