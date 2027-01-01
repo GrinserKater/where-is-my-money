@@ -2,7 +2,9 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input.Platform;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using WhereIsMyMoney.Android.Services;
@@ -16,6 +18,28 @@ namespace WhereIsMyMoney.Android;
 public partial class App : Avalonia.Application
 {
     public IServiceProvider Services { get; private set; } = null!;
+
+    /// <summary>The one view of the app; the file chooser and the clipboard of the system belong to the window it is in.</summary>
+    private MainView? _mainView;
+
+    private TopLevel? TopLevelOfTheApp() => _mainView is null ? null : TopLevel.GetTopLevel(_mainView);
+
+    /// <summary>Puts a text in the clipboard of the system; false when that cannot be done.</summary>
+    private async Task<bool> CopyToClipboardAsync(string text)
+    {
+        try
+        {
+            if (TopLevelOfTheApp()?.Clipboard is not { } clipboard)
+                return false;
+
+            await clipboard.SetTextAsync(text);
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -59,10 +83,21 @@ public partial class App : Avalonia.Application
             () => list.RefreshCommand.ExecuteAsync(null));
         list.OpenAccount = item => _ = screens.Open(item);
 
+        // the import of transactions from JSON opens over the list; the prompt for an AI is kept in a file of the app
+        var imports = new ImportLauncher(
+            shell,
+            Services.GetRequiredService<ITransactionImportAgent>(),
+            Services.GetRequiredService<ITransactionAgent>(),
+            new AvaloniaFilePicker(TopLevelOfTheApp),
+            new FilePromptStore(Path.Combine(AppDataFolder.Current, "import-prompt.txt")),
+            CopyToClipboardAsync,
+            () => list.RefreshCommand.ExecuteAsync(null));
+        list.OpenImport = item => imports.Open(item);
+
         if (ApplicationLifetime is IActivityApplicationLifetime activity)
-            activity.MainViewFactory = () => new MainView { DataContext = shell };
+            activity.MainViewFactory = () => _mainView = new MainView { DataContext = shell };
         else if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
-            singleView.MainView = new MainView { DataContext = shell };
+            singleView.MainView = _mainView = new MainView { DataContext = shell };
 
         base.OnFrameworkInitializationCompleted();
 

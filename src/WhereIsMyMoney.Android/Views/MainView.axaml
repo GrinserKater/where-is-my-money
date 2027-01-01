@@ -19,6 +19,15 @@
         <DataTemplate DataType="{x:Type vm:TransactionEditorViewModel}">
             <views:TransactionEditorView/>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ImportInputViewModel}">
+            <views:ImportInputView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ImportPreviewViewModel}">
+            <views:ImportPreviewView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ImportPromptViewModel}">
+            <views:ImportPromptView/>
+        </DataTemplate>
     </UserControl.DataTemplates>
 
     <ContentControl x:Name="ScreenHost" Content="{Binding Current}"

@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.ViewModels"
+             x:Class="WhereIsMyMoney.Android.Views.ImportInputView"
+             x:DataType="vm:ImportInputViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Button.secondary">
+            <Setter Property="Height" Value="48"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="#3A3265"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Foreground" Value="#7C6AF7"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid Background="#141417" RowDefinitions="Auto,*,Auto">
+
+        <!-- A way out, and the title -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="8,12,16,8">
+            <Button Grid.Column="0" x:Name="CloseButton" Command="{Binding CancelCommand}" Content="✕"
+                    Width="48" Height="48" Background="Transparent" BorderThickness="0" FontSize="18" Foreground="#B0B0C8"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            <TextBlock Grid.Column="1" x:Name="ScreenTitle" Text="{Binding Title}" VerticalAlignment="Center"
+                       FontSize="18" FontWeight="Bold" Foreground="#F0F0F5"/>
+        </Grid>
+
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="16,8,16,24" Spacing="16">
+                <TextBlock x:Name="AccountLine" FontSize="14" Foreground="#B0B0C8" TextWrapping="Wrap">
+                    <Run Text="Into the account: "/><Run Text="{Binding AccountName}" FontWeight="Bold" Foreground="#F0F0F5"/>
+                </TextBlock>
+                <TextBlock Text="Paste the JSON with the transactions, or load it from a file." FontSize="14" Foreground="#B0B0C8" TextWrapping="Wrap"/>
+
+                <TextBox x:Name="JsonBox" Text="{Binding Text}" AcceptsReturn="True" TextWrapping="Wrap"
+                         Height="300" FontFamily="monospace" FontSize="13" VerticalContentAlignment="Top"
+                         PlaceholderText='[ { "Type": "Expense", "Timestamp": "2026-03-14 09:30", "Total": 12.50, … } ]'/>
+
+                <Grid ColumnDefinitions="*,*">
+                    <Button Grid.Column="0" x:Name="FromFileButton" Classes="secondary" Content="From file"
+                            Command="{Binding FromFileCommand}" Margin="0,0,6,0"/>
+                    <Button Grid.Column="1" x:Name="PromptButton" Classes="secondary" Content="Prompt for AI"
+                            Command="{Binding OpenPromptCommand}" Margin="6,0,0,0"/>
+                </Grid>
+
+                <TextBlock x:Name="MessageText" Text="{Binding Message}" IsVisible="{Binding HasMessage}"
+                           FontSize="13" Foreground="#EF5350" TextWrapping="Wrap"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Cancel and Inspect -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,*" Margin="16,8,16,16">
+            <Button Grid.Column="0" x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}"
+                    Height="52" Margin="0,0,6,0" HorizontalAlignment="Stretch"
+                    Background="Transparent" BorderBrush="#3A3265" BorderThickness="1" CornerRadius="10" Foreground="#B0B0C8"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            <Button Grid.Column="1" x:Name="InspectButton" Content="Inspect" Command="{Binding InspectCommand}"
+                    Height="52" Margin="6,0,0,0" HorizontalAlignment="Stretch"
+                    Background="#7C6AF7" BorderThickness="0" CornerRadius="10" Foreground="White" FontWeight="SemiBold"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            <ProgressBar Grid.Column="1" IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="4" Margin="6,0,0,0"
+                         VerticalAlignment="Bottom" Foreground="White"/>
+        </Grid>
+    </Grid>
+</UserControl>
