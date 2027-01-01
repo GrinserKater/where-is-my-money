@@ -1,0 +1,126 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhereIsMyMoney.ViewModels"
+             x:Class="WhereIsMyMoney.Android.Views.ImportPreviewView"
+             x:DataType="vm:ImportPreviewViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.sectionHead">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#B0B0C8"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+        <Style Selector="TextBlock.item">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Foreground" Value="#F0F0F5"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,2"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid Background="#141417" RowDefinitions="Auto,*,Auto">
+
+        <!-- A way out, and the title -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="8,12,16,8">
+            <Button Grid.Column="0" x:Name="CloseButton" Command="{Binding CloseCommand}" Content="✕"
+                    Width="48" Height="48" Background="Transparent" BorderThickness="0" FontSize="18" Foreground="#B0B0C8"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            <TextBlock Grid.Column="1" x:Name="ScreenTitle" Text="{Binding Title}" VerticalAlignment="Center"
+                       FontSize="18" FontWeight="Bold" Foreground="#F0F0F5"/>
+        </Grid>
+
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="16,8,16,24" Spacing="20">
+                <TextBlock x:Name="AccountLine" FontSize="14" Foreground="#B0B0C8" TextWrapping="Wrap">
+                    <Run Text="Into the account: "/><Run Text="{Binding AccountName}" FontWeight="Bold" Foreground="#F0F0F5"/><Run Text=" ("/><Run Text="{Binding CurrencyCode}"/><Run Text=")"/>
+                </TextBlock>
+
+                <!-- The result, after the import -->
+                <Border x:Name="ResultBox" IsVisible="{Binding IsDone}" Padding="14,12" CornerRadius="8" Background="#1B2E1B">
+                    <TextBlock x:Name="ResultText" Text="{Binding ResultText}" FontSize="15" FontWeight="SemiBold" Foreground="#4CAF50" TextWrapping="Wrap"/>
+                </Border>
+
+                <!-- The file is no list, or the account cannot take an import -->
+                <Border x:Name="FileErrorBox" IsVisible="{Binding HasFileError}" Padding="14,12" CornerRadius="8" Background="#2E1B1B">
+                    <TextBlock x:Name="FileErrorText" Text="{Binding FileError}" FontSize="14" Foreground="#EF5350" TextWrapping="Wrap"/>
+                </Border>
+
+                <StackPanel IsVisible="{Binding HasSummary}" Spacing="20">
+                    <StackPanel Spacing="4">
+                        <TextBlock x:Name="SummaryText" Text="{Binding SummaryText}" FontSize="16" FontWeight="SemiBold" Foreground="#F0F0F5" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="DateRangeText" Text="{Binding DateRangeText}" IsVisible="{Binding HasDateRange}" FontSize="13" Foreground="#7A7A90"/>
+                    </StackPanel>
+
+                    <StackPanel x:Name="NewCategoriesPanel" IsVisible="{Binding HasNewCategories}">
+                        <TextBlock Classes="sectionHead" Text="{Binding NewCategoriesHeader}"/>
+                        <ItemsControl ItemsSource="{Binding NewCategories}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String"><TextBlock Classes="item" Text="{Binding}"/></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <StackPanel x:Name="NewCounterpartiesPanel" IsVisible="{Binding HasNewCounterparties}">
+                        <TextBlock Classes="sectionHead" Text="{Binding NewCounterpartiesHeader}"/>
+                        <ItemsControl ItemsSource="{Binding NewCounterparties}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String"><TextBlock Classes="item" Text="{Binding}"/></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <StackPanel x:Name="NewTagsPanel" IsVisible="{Binding HasNewTags}">
+                        <TextBlock Classes="sectionHead" Text="{Binding NewTagsHeader}"/>
+                        <ItemsControl ItemsSource="{Binding NewTags}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String"><TextBlock Classes="item" Text="{Binding}"/></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <StackPanel x:Name="WarningsPanel" IsVisible="{Binding HasWarnings}">
+                        <TextBlock Classes="sectionHead" Foreground="#FF9800" Text="{Binding Warnings.Count, StringFormat='Warnings ({0})'}"/>
+                        <ItemsControl ItemsSource="{Binding Warnings}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String"><TextBlock Classes="item" Foreground="#FFB74D" Text="{Binding}"/></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <StackPanel x:Name="ErrorsPanel" IsVisible="{Binding HasProblems}">
+                        <TextBlock Classes="sectionHead" Foreground="#EF5350" Text="{Binding ErrorsHeader}" TextWrapping="Wrap"/>
+                        <ItemsControl ItemsSource="{Binding Errors}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String"><TextBlock Classes="item" Foreground="#EF5350" Text="{Binding}"/></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock x:Name="SaveErrorText" Text="{Binding SaveError}" IsVisible="{Binding HasSaveError}"
+                           FontSize="13" Foreground="#EF5350" TextWrapping="Wrap"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Cancel and Import; after the import only OK -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,*" Margin="16,8,16,16" IsVisible="{Binding IsPreview}">
+            <Button Grid.Column="0" x:Name="CancelButton" Content="Cancel" Command="{Binding CloseCommand}"
+                    Height="52" Margin="0,0,6,0" HorizontalAlignment="Stretch"
+                    Background="Transparent" BorderBrush="#3A3265" BorderThickness="1" CornerRadius="10" Foreground="#B0B0C8"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            <Button Grid.Column="1" x:Name="ImportButton" Content="Import" Command="{Binding ImportCommand}"
+                    Height="52" Margin="6,0,0,0" HorizontalAlignment="Stretch"
+                    Background="#7C6AF7" BorderThickness="0" CornerRadius="10" Foreground="White" FontWeight="SemiBold"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            <ProgressBar Grid.Column="1" IsIndeterminate="True" IsVisible="{Binding IsImporting}" Height="4" Margin="6,0,0,0"
+                         VerticalAlignment="Bottom" Foreground="White"/>
+        </Grid>
+        <Grid Grid.Row="2" Margin="16,8,16,16" IsVisible="{Binding IsDone}">
+            <Button x:Name="OkButton" Content="OK" Command="{Binding CloseCommand}"
+                    Height="52" HorizontalAlignment="Stretch"
+                    Background="#7C6AF7" BorderThickness="0" CornerRadius="10" Foreground="White" FontWeight="SemiBold"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+        </Grid>
+    </Grid>
+</UserControl>
