@@ -24,7 +24,7 @@ public partial class AccountScreenViewModel : ViewModelBase
     private readonly ICounterpartyAgent    _counterpartyAgent;
     private readonly Func<Guid, string?>   _accountNameOf;
     private readonly Action                _onBack;
-    private readonly Func<Transaction?, Task>? _openEditor;
+    private readonly Func<Transaction?, Transaction?, Task>? _openEditor;
 
     private decimal _balance;
 
@@ -37,10 +37,13 @@ public partial class AccountScreenViewModel : ViewModelBase
 
     /// <param name="accountNameOf">The name of an account, for the account on the other side of a transfer.</param>
     /// <param name="onBack">What the arrow of the screen does: leaves the screen.</param>
-    /// <param name="openEditor">Opens the form of a new transaction (null) or of the given one; without it the screen only shows the transactions.</param>
+    /// <param name="openEditor">
+    /// Opens the form of a new transaction (null) or of the given one, and for a transfer with its other leg; without it the screen only shows
+    /// the transactions.
+    /// </param>
     public AccountScreenViewModel(
         AccountListItem account, ITransactionAgent transactionAgent, ICategoryAgent categoryAgent, ICounterpartyAgent counterpartyAgent,
-        Func<Guid, string?> accountNameOf, Action onBack, Func<Transaction?, Task>? openEditor = null)
+        Func<Guid, string?> accountNameOf, Action onBack, Func<Transaction?, Transaction?, Task>? openEditor = null)
     {
         _onBack            = onBack;
         _openEditor        = openEditor;
@@ -134,16 +137,52 @@ public partial class AccountScreenViewModel : ViewModelBase
 
     /// <summary>The "+" of the screen: opens the form of a new transaction (not for an archived account).</summary>
     [RelayCommand(CanExecute = nameof(CanOpenEditor))]
-    private Task Add() => _openEditor!(null);
+    private Task Add()
+    {
+        OpenError = null;
+        return _openEditor!(null, null);
+    }
 
-    /// <summary>Whether a tap on the row opens its form: an income or an expense of an account that is not archived.</summary>
+    /// <summary>Whether a tap on the row opens its form: an income, an expense or a transfer of an account that is not archived (a balance adjustment is not edited).</summary>
     public bool CanOpen(TransactionListItem? row) =>
-        CanOpenEditor() && row is not null && TransactionEditorViewModel.CanEdit(row.Transaction)
-        && row.Transaction.Type != TransactionType.Transfer;   // a transfer needs its other leg: the screen does not read it yet;
+        CanOpenEditor() && row is not null && TransactionEditorViewModel.CanEdit(row.Transaction);
 
-    /// <summary>A tap on a row: opens the form of its transaction; a transfer and a balance adjustment open nothing yet.</summary>
+    /// <summary>Said when the form of a transfer could not be opened, because its other leg could not be read; null otherwise.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasOpenError))]
+    public partial string? OpenError { get; private set; }
+
+    public bool HasOpenError => OpenError is not null;
+
+    /// <summary>A tap on a row: opens the form of its transaction; a transfer is opened with its other leg, which is read first.</summary>
     [RelayCommand(CanExecute = nameof(CanOpen))]
-    private Task Open(TransactionListItem row) => _openEditor!(row.Transaction);
+    private async Task Open(TransactionListItem row)
+    {
+        var transaction = row.Transaction;
+        Transaction? otherLeg = null;
+        if (transaction.Type == TransactionType.Transfer)
+        {
+            otherLeg = await ReadOtherLegAsync(transaction);
+            if (otherLeg is null)
+            {
+                OpenError = "Failed to open the transfer. Please try again.";
+                return;
+            }
+        }
+
+        OpenError = null;
+        await _openEditor!(transaction, otherLeg);
+    }
+
+    /// <summary>The other leg of a transfer; null when it cannot be read, is not there, or is not the other leg of this one.</summary>
+    private async Task<Transaction?> ReadOtherLegAsync(Transaction leg)
+    {
+        if (leg.LinkedTransactionId is not { } otherId)
+            return null;
+
+        var result = await _transactionAgent.FetchByIdAsync(otherId);
+        return result is { IsSuccess: true, Value: { Type: TransactionType.Transfer } other } && other.IsDebit != leg.IsDebit ? other : null;
+    }
 
     /// <summary>
     /// Reads the rows and the balance again after a transaction was added, changed or deleted: at least as many rows as were shown, so the
@@ -152,6 +191,7 @@ public partial class AccountScreenViewModel : ViewModelBase
     /// </summary>
     public async Task Refresh()
     {
+        OpenError = null;
         var take = Math.Max(PageSize, Items.Count);
         var page = await ReadPageAsync(skip: 0, take);
         if (page is null || !await ReadBalanceAsync())

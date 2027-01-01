@@ -22,7 +22,7 @@ public class AccountScreenViewModelTests
 
         public int Backs { get; set; }
 
-        public AccountScreenViewModel Screen(Account? account = null, decimal balance = 100m, Func<Transaction?, Task>? openEditor = null) => new(
+        public AccountScreenViewModel Screen(Account? account = null, decimal balance = 100m, Func<Transaction?, Transaction?, Task>? openEditor = null) => new(
             new AccountListItem(account ?? Main, balance), Transactions, Categories, Counterparties, id => AccountNames.GetValueOrDefault(id), () => Backs++,
             openEditor);
 
@@ -377,7 +377,7 @@ public class AccountScreenViewModelTests
     {
         var setup  = new Setup();
         var opened = new List<Transaction?>();
-        var screen = setup.Screen(openEditor: t =>
+        var screen = setup.Screen(openEditor: (t, _) =>
         {
             opened.Add(t);
             return Task.CompletedTask;
@@ -403,7 +403,7 @@ public class AccountScreenViewModelTests
     public void OnAnArchivedAccount_NothingIsAddedAndNothingIsOpened()
     {
         var setup  = new Setup();
-        var screen = setup.Screen(Main with { IsArchived = true }, openEditor: _ => Task.CompletedTask);
+        var screen = setup.Screen(Main with { IsArchived = true }, openEditor: (_, _) => Task.CompletedTask);
 
         Assert.False(screen.AddCommand.CanExecute(null));
         Assert.False(screen.CanOpen(new TransactionListItem(InMain(1), "CHF")));
@@ -415,7 +415,7 @@ public class AccountScreenViewModelTests
         var setup = new Setup();
         setup.Transactions.Transactions.Add(InMain(1));
         var opened = new List<Transaction?>();
-        var screen = setup.Screen(openEditor: t =>
+        var screen = setup.Screen(openEditor: (t, _) =>
         {
             opened.Add(t);
             return Task.CompletedTask;
@@ -427,20 +427,13 @@ public class AccountScreenViewModelTests
         Assert.Equal([screen.Items[0].Transaction], opened);
     }
 
-    [Theory]
-    [InlineData("transfer")]
-    [InlineData("adjustment")]
-    public async Task ATapOnATransferOrAnAdjustment_OpensNothing(string kind)
+    [Fact]
+    public async Task ATapOnABalanceAdjustment_OpensNothing()
     {
         var setup = new Setup();
-        var row = kind switch
-        {
-            "transfer"   => InMain(1) with { Type = TransactionType.Transfer, LinkedTransactionId = Guid.NewGuid() },
-            _            => InMain(1) with { Type = TransactionType.BalanceAdjustment },
-        };
-        setup.Transactions.Transactions.Add(row);
+        setup.Transactions.Transactions.Add(InMain(1) with { Type = TransactionType.BalanceAdjustment });
         var opened = 0;
-        var screen = setup.Screen(openEditor: _ =>
+        var screen = setup.Screen(openEditor: (_, _) =>
         {
             opened++;
             return Task.CompletedTask;
@@ -452,13 +445,146 @@ public class AccountScreenViewModelTests
         Assert.Equal(0, opened);
     }
 
+    // ── Transfers ───────────────────────────────────────────────────────────────────────
+
+    private static (Transaction Mine, Transaction Other) TransferLegs()
+    {
+        var mine  = InMain(1) with { Type = TransactionType.Transfer, AccountId = Main.Id, IsDebit = true };
+        var other = InMain(1) with { Type = TransactionType.Transfer, AccountId = Guid.NewGuid(), IsDebit = false };
+        return (mine with { LinkedTransactionId = other.Id }, other with { LinkedTransactionId = mine.Id });
+    }
+
+    private static async Task<(AccountScreenViewModel Screen, List<(Transaction? Transaction, Transaction? Other)> Opened)> ScreenWithTransfer(
+        Setup setup, Transaction mine, Transaction other)
+    {
+        setup.Transactions.Transactions.AddRange([mine, other]);
+        var opened = new List<(Transaction?, Transaction?)>();
+        var screen = setup.Screen(openEditor: (t, o) =>
+        {
+            opened.Add((t, o));
+            return Task.CompletedTask;
+        });
+        await screen.LoadCommand.ExecuteAsync(null);
+        return (screen, opened);
+    }
+
+    [Fact]
+    public async Task ATapOnATransfer_OpensItsFormWithTheOtherLeg()
+    {
+        var setup = new Setup();
+        var (mine, other) = TransferLegs();
+        var (screen, opened) = await ScreenWithTransfer(setup, mine, other);
+
+        Assert.True(screen.OpenCommand.CanExecute(screen.Items[0]));
+        await screen.OpenCommand.ExecuteAsync(screen.Items[0]);
+
+        var (transaction, otherLeg) = Assert.Single(opened);
+        Assert.Equal(mine.Id, transaction!.Id);
+        Assert.Equal(other.Id, otherLeg!.Id);
+        Assert.Null(screen.OpenError);
+    }
+
+    [Fact]
+    public async Task ATapOnAPlainTransaction_DoesNotReadAnOtherLeg()
+    {
+        var setup = new Setup();
+        setup.Transactions.Transactions.Add(InMain(1));
+        setup.Transactions.FailsToFindById = true;
+        var opened = new List<(Transaction?, Transaction?)>();
+        var screen = setup.Screen(openEditor: (t, o) =>
+        {
+            opened.Add((t, o));
+            return Task.CompletedTask;
+        });
+        await screen.LoadCommand.ExecuteAsync(null);
+
+        await screen.OpenCommand.ExecuteAsync(screen.Items[0]);
+
+        Assert.Null(Assert.Single(opened).Item2);
+        Assert.Null(screen.OpenError);
+    }
+
+    [Theory]
+    [InlineData("fails")]
+    [InlineData("missing")]
+    [InlineData("same direction")]
+    [InlineData("not a transfer")]
+    public async Task WhenTheOtherLegOfATransferCannotBeUsed_TheFormIsNotOpened_AndTheScreenSaysSo(string why)
+    {
+        var setup = new Setup();
+        var (mine, other) = TransferLegs();
+        switch (why)
+        {
+            case "fails":          setup.Transactions.FailsToFindById = true; break;
+            case "missing":        other = other with { Id = Guid.NewGuid() }; break;   // the link points nowhere
+            case "same direction": other = other with { IsDebit = true }; break;
+            case "not a transfer": other = other with { Type = TransactionType.Income }; break;
+        }
+        var (screen, opened) = await ScreenWithTransfer(setup, mine, other);
+
+        await screen.OpenCommand.ExecuteAsync(screen.Items[0]);
+
+        Assert.Empty(opened);
+        Assert.Equal("Failed to open the transfer. Please try again.", screen.OpenError);
+        Assert.True(screen.HasOpenError);
+    }
+
+    [Fact]
+    public async Task TheMessageOfATransferThatCouldNotBeOpened_GoesAwayWhenItIsOpenedLater_OrSomethingIsAdded()
+    {
+        var setup = new Setup();
+        var (mine, other) = TransferLegs();
+        var (screen, opened) = await ScreenWithTransfer(setup, mine, other);
+        setup.Transactions.FailsToFindById = true;
+        await screen.OpenCommand.ExecuteAsync(screen.Items[0]);
+        Assert.True(screen.HasOpenError);
+
+        setup.Transactions.FailsToFindById = false;
+        await screen.OpenCommand.ExecuteAsync(screen.Items[0]);
+        Assert.False(screen.HasOpenError);
+        Assert.Single(opened);
+
+        setup.Transactions.FailsToFindById = true;
+        await screen.OpenCommand.ExecuteAsync(screen.Items[0]);
+        Assert.True(screen.HasOpenError);
+
+        await screen.AddCommand.ExecuteAsync(null);
+        Assert.False(screen.HasOpenError);
+    }
+
+    [Fact]
+    public async Task TheMessageOfATransferThatCouldNotBeOpened_GoesAwayWhenTheRowsAreReadAgain()
+    {
+        var setup = new Setup();
+        var (mine, other) = TransferLegs();
+        var (screen, _) = await ScreenWithTransfer(setup, mine, other);
+        setup.Transactions.FailsToFindById = true;
+        await screen.OpenCommand.ExecuteAsync(screen.Items[0]);
+
+        await screen.Refresh();
+
+        Assert.Null(screen.OpenError);
+    }
+
+    [Fact]
+    public async Task OnAnArchivedAccount_ATransferIsNotOpened()
+    {
+        var setup = new Setup();
+        var (mine, other) = TransferLegs();
+        setup.Transactions.Transactions.AddRange([mine, other]);
+        var screen = setup.Screen(Main with { IsArchived = true }, openEditor: (_, _) => Task.CompletedTask);
+        await screen.LoadCommand.ExecuteAsync(null);
+
+        Assert.False(screen.OpenCommand.CanExecute(screen.Items[0]));
+    }
+
     [Fact]
     public async Task ATapOnAnAmountInAnotherCurrency_OpensItsForm()
     {
         var setup = new Setup();
         setup.Transactions.Transactions.Add(InMain(1) with { Currency = new Currency { Code = "EUR" }, ExchangeRate = 0.9m });
         var opened = new List<Transaction?>();
-        var screen = setup.Screen(openEditor: t =>
+        var screen = setup.Screen(openEditor: (t, _) =>
         {
             opened.Add(t);
             return Task.CompletedTask;
