@@ -1,3 +1,5 @@
+using WhereIsMyMoney.Core.Agents;
+using WhereIsMyMoney.Core.Import;
 using WhereIsMyMoney.Shared.Results;
 
 namespace WhereIsMyMoney.ViewModels.Tests;
@@ -38,5 +40,40 @@ internal sealed class FakeFilePicker : IFilePicker
     {
         Requests.Add(maxBytes);
         return Task.FromResult(Next);
+    }
+}
+
+/// <summary>An import agent that gives the plan the test has set, and keeps what it was asked.</summary>
+internal sealed class FakeImportAgent : ITransactionImportAgent
+{
+    public ImportPlan Plan { get; set; } = new();
+    public bool PrepareFails { get; set; }
+    public bool ImportFails { get; set; }
+    public List<(Guid AccountId, string Json)> Prepared { get; } = [];
+    public List<ImportPlan> Imported { get; } = [];
+
+    /// <summary>While it is set, a preparation waits until the test completes it.</summary>
+    public TaskCompletionSource? PrepareGate { get; set; }
+
+    /// <summary>While it is set, an import waits until the test completes it.</summary>
+    public TaskCompletionSource? ImportGate { get; set; }
+
+    public async Task<Result<ImportPlan>> PrepareAsync(Guid accountId, string json)
+    {
+        Prepared.Add((accountId, json));
+        if (PrepareGate is { } gate)
+            await gate.Task;
+        return PrepareFails ? Result<ImportPlan>.Failure(Failure.Error) : Result<ImportPlan>.Success(Plan);
+    }
+
+    public async Task<Result<int>> ImportAsync(ImportPlan plan)
+    {
+        if (ImportGate is { } gate)
+            await gate.Task;
+        if (ImportFails)
+            return Result<int>.Failure(Failure.Error);
+
+        Imported.Add(plan);
+        return Result<int>.Success(plan.Transactions.Count);
     }
 }

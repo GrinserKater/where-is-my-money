@@ -55,6 +55,9 @@ public partial class AccountListViewModel : ViewModelBase, IBackHandler
     /// </summary>
     public Action<Account?>? OpenEditor { get; set; }
 
+    /// <summary>Opens the import of transactions from JSON into the account; the sheet of actions offers it only while the app has set this.</summary>
+    public Action<AccountListItem>? OpenImport { get; set; }
+
     /// <summary>Opens the screen of the account (a tap on its row). The app sets it where it builds the screens; while it is not set, a tap does nothing.</summary>
     public Action<AccountListItem>? OpenAccount { get; set; }
 
@@ -179,8 +182,27 @@ public partial class AccountListViewModel : ViewModelBase, IBackHandler
         null                       => [],
         { IsHidden: true } item    => [Offer("Unhide", () => Unhide(item)), Offer("Edit account…", () => EditAsync(item)), Offer("Delete account", () => RequestDeleteAsync(item), isDanger: true)],
         { IsArchived: true } item  => [Offer("Unarchive", () => Unarchive(item))],
-        var item                   => [Offer("Edit account…", () => EditAsync(item)), Offer("Hide", () => Hide(item)), Offer("Archive", () => Archive(item)), Offer("Delete account", () => RequestDeleteAsync(item), isDanger: true)],
+        var item                   => ActiveActions(item),
     };
+
+    /// <summary>The actions of an account that is neither hidden nor archived; "Import from JSON…" is offered only when the app can do it.</summary>
+    private IReadOnlyList<AccountAction> ActiveActions(AccountListItem item)
+    {
+        var actions = new List<AccountAction>();
+        if (OpenImport is not null)
+            actions.Add(Offer("Import from JSON…", () => ImportAsync(item)));
+        actions.Add(Offer("Edit account…", () => EditAsync(item)));
+        actions.Add(Offer("Hide", () => Hide(item)));
+        actions.Add(Offer("Archive", () => Archive(item)));
+        actions.Add(Offer("Delete account", () => RequestDeleteAsync(item), isDanger: true));
+        return actions;
+    }
+
+    private Task ImportAsync(AccountListItem item)
+    {
+        OpenImport?.Invoke(item);
+        return Task.CompletedTask;
+    }
 
     // ── The question before an account is deleted ───────────────────────────────────────
 
