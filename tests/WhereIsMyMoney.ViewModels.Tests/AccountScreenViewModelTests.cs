@@ -430,15 +430,13 @@ public class AccountScreenViewModelTests
     [Theory]
     [InlineData("transfer")]
     [InlineData("adjustment")]
-    [InlineData("foreign")]
-    public async Task ATapOnATransferAnAdjustmentOrAForeignAmount_OpensNothing(string kind)
+    public async Task ATapOnATransferOrAnAdjustment_OpensNothing(string kind)
     {
         var setup = new Setup();
         var row = kind switch
         {
             "transfer"   => InMain(1) with { Type = TransactionType.Transfer, LinkedTransactionId = Guid.NewGuid() },
-            "adjustment" => InMain(1) with { Type = TransactionType.BalanceAdjustment },
-            _            => InMain(1) with { Currency = new Currency { Code = "EUR" } },
+            _            => InMain(1) with { Type = TransactionType.BalanceAdjustment },
         };
         setup.Transactions.Transactions.Add(row);
         var opened = 0;
@@ -452,6 +450,24 @@ public class AccountScreenViewModelTests
         Assert.False(screen.OpenCommand.CanExecute(screen.Items[0]));
         Assert.False(screen.CanOpen(screen.Items[0]));
         Assert.Equal(0, opened);
+    }
+
+    [Fact]
+    public async Task ATapOnAnAmountInAnotherCurrency_OpensItsForm()
+    {
+        var setup = new Setup();
+        setup.Transactions.Transactions.Add(InMain(1) with { Currency = new Currency { Code = "EUR" }, ExchangeRate = 0.9m });
+        var opened = new List<Transaction?>();
+        var screen = setup.Screen(openEditor: t =>
+        {
+            opened.Add(t);
+            return Task.CompletedTask;
+        });
+        await screen.LoadCommand.ExecuteAsync(null);
+
+        await screen.OpenCommand.ExecuteAsync(screen.Items[0]);
+
+        Assert.Equal([screen.Items[0].Transaction], opened);
     }
 
     // ── Reading again after a change ────────────────────────────────────────────────────

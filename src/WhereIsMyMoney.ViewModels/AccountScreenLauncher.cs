@@ -21,7 +21,7 @@ public sealed class AccountScreenLauncher
     /// <param name="onChanged">What is done when a screen is left after a transaction was changed on it (the list of accounts is read again).</param>
     public AccountScreenLauncher(
         ShellViewModel shell, ITransactionAgent transactionAgent, ICategoryAgent categoryAgent, ICounterpartyAgent counterpartyAgent,
-        ITagAgent tagAgent, Func<Guid, string?> accountNameOf, Func<Task> onChanged)
+        ITagAgent tagAgent, ICurrencyAgent currencyAgent, Func<Guid, string?> accountNameOf, Func<Task> onChanged)
     {
         _shell             = shell;
         _transactionAgent  = transactionAgent;
@@ -29,7 +29,7 @@ public sealed class AccountScreenLauncher
         _counterpartyAgent = counterpartyAgent;
         _accountNameOf     = accountNameOf;
         _onChanged         = onChanged;
-        _editors           = new TransactionEditorLauncher(shell, transactionAgent, categoryAgent, counterpartyAgent, tagAgent);
+        _editors           = new TransactionEditorLauncher(shell, transactionAgent, categoryAgent, counterpartyAgent, tagAgent, currencyAgent);
     }
 
     /// <summary>Shows the screen of the account; the task ends when its first page was read.</summary>

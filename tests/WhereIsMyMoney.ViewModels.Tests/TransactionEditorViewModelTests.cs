@@ -12,13 +12,17 @@ public class TransactionEditorViewModelTests
         public NamesOfCategories     Categories     { get; } = new();
         public NamesOfCounterparties Counterparties { get; } = new();
         public FakeTagAgent          Tags           { get; } = new();
+        public FakeCurrencyAgent     Currencies     { get; } = new()
+        {
+            Currencies = [new Currency { Code = "CHF", Name = "Swiss franc" }, new Currency { Code = "EUR", Name = "Euro" }, new Currency { Code = "PLN", Name = "Polish złoty" }],
+        };
 
         public int Saved     { get; private set; }
         public int Cancelled { get; private set; }
         public int Deleted   { get; private set; }
 
         public TransactionEditorViewModel Editor(Transaction? edit = null, string currency = "CHF") => new(
-            AccountId, currency, Transactions, Categories, Counterparties, Tags, () => Saved++, () => Cancelled++, edit, () => Deleted++);
+            AccountId, currency, Transactions, Categories, Counterparties, Tags, Currencies, () => Saved++, () => Cancelled++, edit, () => Deleted++);
 
         public async Task<TransactionEditorViewModel> Loaded(Transaction? edit = null)
         {
@@ -131,12 +135,14 @@ public class TransactionEditorViewModelTests
     [InlineData("categories")]
     [InlineData("counterparties")]
     [InlineData("tags")]
+    [InlineData("currencies")]
     public async Task WhenSomethingCannotBeRead_TheFormSaysSo_AndCannotBeSaved_UntilItIsLoadedAgain(string failing)
     {
         var setup = new Setup();
         setup.Categories.Fails     = failing == "categories";
         setup.Counterparties.Fails = failing == "counterparties";
         setup.Tags.Fails           = failing == "tags";
+        setup.Currencies.Fails     = failing == "currencies";
         var editor = setup.Editor();
         editor.AmountText = "5";
 
@@ -146,7 +152,7 @@ public class TransactionEditorViewModelTests
         Assert.False(editor.IsLoaded);
         Assert.False(editor.SaveCommand.CanExecute(null));
 
-        setup.Categories.Fails = setup.Counterparties.Fails = setup.Tags.Fails = false;
+        setup.Categories.Fails = setup.Counterparties.Fails = setup.Tags.Fails = setup.Currencies.Fails = false;
         await editor.LoadCommand.ExecuteAsync(null);
 
         Assert.Null(editor.LoadError);
@@ -931,14 +937,14 @@ public class TransactionEditorViewModelTests
     // ── What can be edited ──────────────────────────────────────────────────────────────
 
     [Fact]
-    public void OnlyAnIncomeOrAnExpenseInTheCurrencyOfTheAccount_CanBeEdited()
+    public void OnlyAnIncomeOrAnExpense_CanBeEdited_InAnyCurrency()
     {
-        Assert.True(TransactionEditorViewModel.CanEdit(Expense(), "CHF"));
-        Assert.True(TransactionEditorViewModel.CanEdit(Expense() with { Type = TransactionType.Income }, "chf"));
-        Assert.False(TransactionEditorViewModel.CanEdit(Expense(), "EUR"));
-        Assert.False(TransactionEditorViewModel.CanEdit(Expense() with { Type = TransactionType.Transfer }, "CHF"));
-        Assert.False(TransactionEditorViewModel.CanEdit(Expense() with { Type = TransactionType.BalanceAdjustment }, "CHF"));
-        Assert.False(TransactionEditorViewModel.CanEdit(Expense() with { LinkedTransactionId = Guid.NewGuid() }, "CHF"));
+        Assert.True(TransactionEditorViewModel.CanEdit(Expense()));
+        Assert.True(TransactionEditorViewModel.CanEdit(Expense() with { Type = TransactionType.Income }));
+        Assert.True(TransactionEditorViewModel.CanEdit(Expense() with { Currency = new Currency { Code = "EUR" } }));
+        Assert.False(TransactionEditorViewModel.CanEdit(Expense() with { Type = TransactionType.Transfer }));
+        Assert.False(TransactionEditorViewModel.CanEdit(Expense() with { Type = TransactionType.BalanceAdjustment }));
+        Assert.False(TransactionEditorViewModel.CanEdit(Expense() with { LinkedTransactionId = Guid.NewGuid() }));
     }
 
     [Fact]
@@ -947,6 +953,207 @@ public class TransactionEditorViewModelTests
         var setup = new Setup();
 
         Assert.Throws<ArgumentException>(() => setup.Editor(Expense() with { Type = TransactionType.Transfer }));
-        Assert.Throws<ArgumentException>(() => setup.Editor(Expense(), currency: "EUR"));
+        Assert.Throws<ArgumentException>(() => setup.Editor(Expense() with { Type = TransactionType.BalanceAdjustment }));
+    }
+
+    // ── Another currency than the account's ─────────────────────────────────────────────
+
+    private static Currency Eur => new() { Code = "EUR", Name = "Euro" };
+
+    [Fact]
+    public async Task TheCurrencies_AreOffered_AndTheOneOfTheAccountIsChosen()
+    {
+        var editor = await new Setup().Loaded();
+
+        Assert.Equal(["CHF", "EUR", "PLN"], editor.AvailableCurrencies.Select(c => c.Code));
+        Assert.Equal("CHF", editor.SelectedCurrency!.Code);
+        Assert.Equal("CHF", editor.CurrencyCode);
+        Assert.Equal("CHF", editor.AccountCurrencyCode);
+        Assert.False(editor.IsForeign);
+        Assert.Equal(1m, editor.ExchangeRate);
+        Assert.Null(editor.ExchangeRateError);
+        Assert.Null(editor.ExchangeRateHint);
+        Assert.Null(editor.AccountAmountDisplay);
+    }
+
+    [Fact]
+    public async Task ACurrencyThatIsNotOnTheList_IsPutOnIt_SoTheFormCanShowIt()
+    {
+        var setup = new Setup();
+        var editor = setup.Editor(currency: "USD");
+
+        await editor.LoadCommand.ExecuteAsync(null);
+
+        Assert.Equal("USD", editor.SelectedCurrency!.Code);
+        Assert.Contains(editor.AvailableCurrencies, c => c.Code == "USD");
+    }
+
+    [Fact]
+    public async Task AnotherCurrency_HasARate_ThatMustBeGreaterThanZero_AndTheFormSaysWhatTheAccountGets()
+    {
+        var editor = await new Setup().Ready("100");
+
+        editor.SelectedCurrency = editor.AvailableCurrencies.Single(c => c.Code == "EUR");
+
+        Assert.True(editor.IsForeign);
+        Assert.Equal("EUR", editor.CurrencyCode);
+        Assert.Equal("1.0000", editor.ExchangeRateText);   // the rate stays 1 until it is typed
+
+        editor.ExchangeRateText = "0,94";
+        Assert.Equal(0.94m, editor.ExchangeRate);
+        Assert.Null(editor.ExchangeRateError);
+        Assert.Equal("1 EUR = 0.94 CHF", editor.ExchangeRateHint);
+        Assert.Equal($"{94m.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)} CHF", editor.AccountAmountDisplay);
+        Assert.True(editor.SaveCommand.CanExecute(null));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("abc")]
+    [InlineData("0")]
+    [InlineData("-1")]
+    public async Task ABadRate_IsSaid_AndTheFormCannotBeSaved(string text)
+    {
+        var editor = await new Setup().Ready();
+        editor.SelectedCurrency = editor.AvailableCurrencies.Single(c => c.Code == "EUR");
+
+        editor.ExchangeRateText = text;
+
+        Assert.Equal(0m, editor.ExchangeRate);
+        Assert.Equal("Enter a valid exchange rate.", editor.ExchangeRateError);
+        Assert.Null(editor.ExchangeRateHint);
+        Assert.Null(editor.AccountAmountDisplay);
+        Assert.False(editor.SaveCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task TheRateOfTheCurrencyOfTheAccount_IsNotAsked_AndANonsenseTextInItDoesNotMatter()
+    {
+        var editor = await new Setup().Ready();
+        editor.ExchangeRateText = "abc";
+
+        Assert.False(editor.IsForeign);
+        Assert.Equal(1m, editor.ExchangeRate);
+        Assert.Null(editor.ExchangeRateError);
+        Assert.True(editor.SaveCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task ChoosingTheCurrencyOfTheAccountAgain_PutsTheRateBackToOne()
+    {
+        var editor = await new Setup().Ready();
+        editor.SelectedCurrency = editor.AvailableCurrencies.Single(c => c.Code == "EUR");
+        editor.ExchangeRateText = "0.94";
+
+        editor.SelectedCurrency = editor.AvailableCurrencies.Single(c => c.Code == "CHF");
+
+        Assert.Equal(1m, editor.ExchangeRate);
+        Assert.Equal("1.0000", editor.ExchangeRateText);
+    }
+
+    [Fact]
+    public async Task ChangingFromOneForeignCurrencyToAnother_KeepsTheTypedRate()
+    {
+        var editor = await new Setup().Ready();
+        editor.SelectedCurrency = editor.AvailableCurrencies.Single(c => c.Code == "EUR");
+        editor.ExchangeRateText = "0.94";
+
+        editor.SelectedCurrency = editor.AvailableCurrencies.Single(c => c.Code == "PLN");
+
+        Assert.Equal(0.94m, editor.ExchangeRate);
+    }
+
+    [Fact]
+    public async Task AnAmountInAnotherCurrency_IsSavedWithItsRate_AndTheAccountGetsTheConvertedAmount()
+    {
+        var setup  = new Setup();
+        var editor = await setup.Ready("100");
+        editor.SelectedCurrency = editor.AvailableCurrencies.Single(c => c.Code == "EUR");
+        editor.ExchangeRateText = "0,9412";
+
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        var saved = Assert.Single(setup.Transactions.Added);
+        Assert.Equal(100m, saved.Amount);
+        Assert.Equal("EUR", saved.Currency.Code);
+        Assert.Equal("Euro", saved.Currency.Name);
+        Assert.Equal(0.9412m, saved.ExchangeRate);
+        Assert.Equal(94.12m, saved.ConvertedAmount);
+        Assert.Equal("CHF", saved.AccountCurrencyCode);
+    }
+
+    [Fact]
+    public async Task AnAmountInTheCurrencyOfTheAccount_HasTheRateOne()
+    {
+        var setup  = new Setup();
+        var editor = await setup.Ready("12");
+
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        var saved = Assert.Single(setup.Transactions.Added);
+        Assert.Equal("CHF", saved.Currency.Code);
+        Assert.Equal(1m, saved.ExchangeRate);
+        Assert.Equal(12m, saved.ConvertedAmount);
+    }
+
+    [Fact]
+    public async Task AnEditedAmountInAnotherCurrency_ShowsItsCurrencyAndRate_AndKeepsThemOnSave()
+    {
+        var setup  = new Setup();
+        var edited = Expense() with { Amount = 50m, ConvertedAmount = 47m, Currency = Eur, ExchangeRate = 0.94m };
+        var editor = await setup.Loaded(edited);
+
+        Assert.Equal("EUR", editor.SelectedCurrency!.Code);
+        Assert.True(editor.IsForeign);
+        Assert.Equal("50.00", editor.AmountText);
+        Assert.Equal(0.94m, editor.ExchangeRate);
+        Assert.False(editor.SaveCommand.CanExecute(null));
+
+        editor.Description = "changed";
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        var saved = Assert.Single(setup.Transactions.Updated);
+        Assert.Equal("EUR", saved.Currency.Code);
+        Assert.Equal(0.94m, saved.ExchangeRate);
+        Assert.Equal(47m, saved.ConvertedAmount);
+    }
+
+    [Fact]
+    public async Task ChangingTheAmountOfAnEditedForeignTransaction_ConvertsItAgain()
+    {
+        var setup  = new Setup();
+        var editor = await setup.Loaded(Expense() with { Amount = 50m, ConvertedAmount = 47m, Currency = Eur, ExchangeRate = 0.94m });
+
+        editor.AmountText = "100";
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(94m, Assert.Single(setup.Transactions.Updated).ConvertedAmount);
+    }
+
+    [Theory]
+    [InlineData("currency")]
+    [InlineData("rate")]
+    public async Task ChangingTheCurrencyOrTheRateOfAnEditedTransaction_AllowsTheSave(string change)
+    {
+        var editor = await new Setup().Loaded(Expense() with { Amount = 50m, ConvertedAmount = 47m, Currency = Eur, ExchangeRate = 0.94m });
+
+        if (change == "currency")
+            editor.SelectedCurrency = editor.AvailableCurrencies.Single(c => c.Code == "PLN");
+        else
+            editor.ExchangeRateText = "0.95";
+
+        Assert.True(editor.SaveCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task AnEditedTransactionInTheCurrencyOfTheAccount_ChangedToAnotherCurrency_ThenBack_CannotBeSavedAgain()
+    {
+        var editor = await new Setup().Loaded(Expense());
+
+        editor.SelectedCurrency = editor.AvailableCurrencies.Single(c => c.Code == "EUR");
+        Assert.True(editor.SaveCommand.CanExecute(null));
+
+        editor.SelectedCurrency = editor.AvailableCurrencies.Single(c => c.Code == "CHF");
+        Assert.False(editor.SaveCommand.CanExecute(null));
     }
 }

@@ -15,16 +15,18 @@ public sealed class TransactionEditorLauncher
     private readonly ICategoryAgent      _categoryAgent;
     private readonly ICounterpartyAgent  _counterpartyAgent;
     private readonly ITagAgent           _tagAgent;
+    private readonly ICurrencyAgent      _currencyAgent;
 
     public TransactionEditorLauncher(
         ShellViewModel shell, ITransactionAgent transactionAgent, ICategoryAgent categoryAgent, ICounterpartyAgent counterpartyAgent,
-        ITagAgent tagAgent)
+        ITagAgent tagAgent, ICurrencyAgent currencyAgent)
     {
         _shell             = shell;
         _transactionAgent  = transactionAgent;
         _categoryAgent     = categoryAgent;
         _counterpartyAgent = counterpartyAgent;
         _tagAgent          = tagAgent;
+        _currencyAgent     = currencyAgent;
     }
 
     /// <summary>Shows the form of a new transaction (null) or of the given one; the task ends when the form has read what it offers.</summary>
@@ -39,7 +41,7 @@ public sealed class TransactionEditorLauncher
         }
 
         editor = new TransactionEditorViewModel(
-            account.Id, account.CurrencyCode, _transactionAgent, _categoryAgent, _counterpartyAgent, _tagAgent,
+            account.Id, account.CurrencyCode, _transactionAgent, _categoryAgent, _counterpartyAgent, _tagAgent, _currencyAgent,
             onSaved: Changed, onCancel: () => Close(editor!), transaction, onDeleted: Changed);
 
         _shell.Push(editor);

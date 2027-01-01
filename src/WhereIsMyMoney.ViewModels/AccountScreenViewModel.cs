@@ -136,11 +136,11 @@ public partial class AccountScreenViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanOpenEditor))]
     private Task Add() => _openEditor!(null);
 
-    /// <summary>Whether a tap on the row opens its form: an income or an expense in the currency of the account, of an account that is not archived.</summary>
+    /// <summary>Whether a tap on the row opens its form: an income or an expense of an account that is not archived.</summary>
     public bool CanOpen(TransactionListItem? row) =>
-        CanOpenEditor() && row is not null && TransactionEditorViewModel.CanEdit(row.Transaction, CurrencyCode);
+        CanOpenEditor() && row is not null && TransactionEditorViewModel.CanEdit(row.Transaction);
 
-    /// <summary>A tap on a row: opens the form of its transaction; a transfer, a balance adjustment and a foreign amount open nothing yet.</summary>
+    /// <summary>A tap on a row: opens the form of its transaction; a transfer and a balance adjustment open nothing yet.</summary>
     [RelayCommand(CanExecute = nameof(CanOpen))]
     private Task Open(TransactionListItem row) => _openEditor!(row.Transaction);
 
