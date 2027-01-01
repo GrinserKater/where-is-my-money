@@ -14,7 +14,7 @@ public partial class AccountScreenView : UserControl
         InitializeComponent();
     }
 
-    /// <summary>A tap on a row opens the form of its transaction (a transfer, a balance adjustment and a foreign amount open nothing yet).</summary>
+    /// <summary>A tap on a row opens the form of its transaction (a balance adjustment opens nothing).</summary>
     private void OnRowTapped(object? sender, TappedEventArgs e)
     {
         if (DataContext is AccountScreenViewModel screen && (sender as Control)?.DataContext is TransactionListItem row

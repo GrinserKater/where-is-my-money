@@ -22,12 +22,18 @@
             </StackPanel>
         </Grid>
 
-        <!-- An archived account is read, not changed -->
-        <Border Grid.Row="1" x:Name="ReadOnlyBanner" IsVisible="{Binding IsReadOnly}"
-                Margin="16,0,16,8" Padding="14,10" CornerRadius="8" Background="#252530">
-            <TextBlock Text="This account is archived: its transactions can only be read."
-                       FontSize="13" Foreground="#B0B0C8" TextWrapping="Wrap"/>
-        </Border>
+        <!-- Banners: an archived account is read, not changed; a transfer could not be opened -->
+        <StackPanel Grid.Row="1">
+            <Border x:Name="ReadOnlyBanner" IsVisible="{Binding IsReadOnly}"
+                    Margin="16,0,16,8" Padding="14,10" CornerRadius="8" Background="#252530">
+                <TextBlock Text="This account is archived: its transactions can only be read."
+                           FontSize="13" Foreground="#B0B0C8" TextWrapping="Wrap"/>
+            </Border>
+            <Border x:Name="OpenErrorBanner" IsVisible="{Binding HasOpenError}"
+                    Margin="16,0,16,8" Padding="14,10" CornerRadius="8" Background="#2E1B1B">
+                <TextBlock x:Name="OpenErrorText" Text="{Binding OpenError}" FontSize="13" Foreground="#EF5350" TextWrapping="Wrap"/>
+            </Border>
+        </StackPanel>
 
         <!-- The first page is being read -->
         <StackPanel Grid.Row="2" x:Name="LoadingPanel" IsVisible="{Binding IsLoading}"

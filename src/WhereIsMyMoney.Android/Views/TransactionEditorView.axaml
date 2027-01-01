@@ -31,6 +31,11 @@
             <Setter Property="FontSize" Value="15"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
+        <Style Selector="ComboBox">
+            <Setter Property="MinHeight" Value="48"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        </Style>
         <Style Selector="DatePicker, TimePicker">
             <Setter Property="MinHeight" Value="48"/>
         </Style>
@@ -55,6 +60,27 @@
             <Setter Property="Background" Value="#1B2E1B"/>
             <Setter Property="BorderBrush" Value="#4CAF50"/>
             <Setter Property="Foreground" Value="#4CAF50"/>
+        </Style>
+        <!-- the chosen type keeps its colour when its button is off (the type of an edited transaction cannot change) -->
+        <Style Selector="Button.type.income.on:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1B2E1B"/>
+            <Setter Property="BorderBrush" Value="#4CAF50"/>
+            <Setter Property="TextElement.Foreground" Value="#4CAF50"/>
+        </Style>
+        <Style Selector="Button.type.expense.on:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2E1B1B"/>
+            <Setter Property="BorderBrush" Value="#EF5350"/>
+            <Setter Property="TextElement.Foreground" Value="#EF5350"/>
+        </Style>
+        <Style Selector="Button.type.transfer.on:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#25203F"/>
+            <Setter Property="BorderBrush" Value="#7C6AF7"/>
+            <Setter Property="TextElement.Foreground" Value="#7C6AF7"/>
+        </Style>
+        <Style Selector="Button.type.transfer.on">
+            <Setter Property="Background" Value="#25203F"/>
+            <Setter Property="BorderBrush" Value="#7C6AF7"/>
+            <Setter Property="Foreground" Value="#7C6AF7"/>
         </Style>
         <Style Selector="Button.type.expense.on">
             <Setter Property="Background" Value="#2E1B1B"/>
@@ -97,19 +123,35 @@
         <ScrollViewer Grid.Row="1" IsVisible="{Binding IsLoaded}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="16,8,16,24" Spacing="20">
 
-                <!-- Expense or income -->
+                <!-- Expense, income or transfer (an edited transaction keeps its kind) -->
                 <StackPanel>
                     <TextBlock Classes="label" Text="Type"/>
-                    <Grid ColumnDefinitions="*,*">
+                    <Grid ColumnDefinitions="*,*,*">
                         <Button Grid.Column="0" x:Name="ExpenseButton" Classes="type expense" Classes.on="{Binding IsExpense}"
-                                Content="− Expense" Command="{Binding SelectExpenseCommand}" Margin="0,0,6,0"/>
+                                Content="− Expense" Command="{Binding SelectExpenseCommand}" Margin="0,0,4,0" FontSize="14"/>
                         <Button Grid.Column="1" x:Name="IncomeButton" Classes="type income" Classes.on="{Binding IsIncome}"
-                                Content="+ Income" Command="{Binding SelectIncomeCommand}" Margin="6,0,0,0"/>
+                                Content="+ Income" Command="{Binding SelectIncomeCommand}" Margin="4,0" FontSize="14"/>
+                        <Button Grid.Column="2" x:Name="TransferButton" Classes="type transfer" Classes.on="{Binding IsTransfer}"
+                                Content="⇄ Transfer" Command="{Binding SelectTransferCommand}" Margin="4,0,0,0" FontSize="14"/>
                     </Grid>
                 </StackPanel>
 
+                <!-- The accounts of a transfer -->
+                <StackPanel x:Name="AccountsPanel" IsVisible="{Binding IsTransfer}" Spacing="20">
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="From account *"/>
+                        <ComboBox x:Name="SourceBox" ItemsSource="{Binding AvailableAccounts}" SelectedItem="{Binding SourceAccount, Mode=TwoWay}"
+                                  PlaceholderText="Source account"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="To account *"/>
+                        <ComboBox x:Name="TargetBox" ItemsSource="{Binding TargetAccounts}" SelectedItem="{Binding TargetAccount, Mode=TwoWay}"
+                                  PlaceholderText="Target account"/>
+                    </StackPanel>
+                </StackPanel>
+
                 <StackPanel>
-                    <TextBlock Classes="label" Text="Amount *"/>
+                    <TextBlock x:Name="AmountLabel" Classes="label" Text="{Binding AmountLabel, StringFormat='{}{0} *'}"/>
                     <TextBox x:Name="AmountBox" Text="{Binding AmountText}" PlaceholderText="0.00" input:TextInputOptions.ContentType="Number">
                         <TextBox.InnerRightContent>
                             <TextBlock Text="{Binding CurrencyCode}" Margin="0,0,14,0" VerticalAlignment="Center"
@@ -118,6 +160,33 @@
                     </TextBox>
                     <TextBlock x:Name="AmountErrorText" Classes="fieldError" Text="{Binding AmountError}"
                                IsVisible="{Binding AmountError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+
+                <!-- The currency of an income or an expense (the one of the account, or another with a rate) -->
+                <StackPanel x:Name="CurrencyPanel" IsVisible="{Binding !IsTransfer}">
+                    <TextBlock Classes="label" Text="Currency *"/>
+                    <ComboBox x:Name="CurrencyBox" ItemsSource="{Binding AvailableCurrencies}" SelectedItem="{Binding SelectedCurrency, Mode=TwoWay}"
+                              PlaceholderText="Choose a currency"/>
+                </StackPanel>
+
+                <!-- The amount that arrives on the target account, when the two accounts are in different currencies -->
+                <StackPanel x:Name="TargetAmountPanel" IsVisible="{Binding HasTwoAmounts}">
+                    <TextBlock x:Name="TargetAmountLabel" Classes="label" Text="{Binding TargetAmountLabel, StringFormat='{}{0} *'}"/>
+                    <TextBox x:Name="TargetAmountBox" Text="{Binding TargetAmountText}" PlaceholderText="0.00" input:TextInputOptions.ContentType="Number"/>
+                    <TextBlock x:Name="TargetAmountErrorText" Classes="fieldError" Text="{Binding TargetAmountError}"
+                               IsVisible="{Binding TargetAmountError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+
+                <!-- The exchange rate: of an amount in another currency, and of a transfer between two currencies -->
+                <StackPanel x:Name="RatePanel" IsVisible="{Binding IsRateUsed}">
+                    <TextBlock Classes="label" Text="Exchange rate *"/>
+                    <TextBox x:Name="RateBox" Text="{Binding ExchangeRateText}" PlaceholderText="1.0000" input:TextInputOptions.ContentType="Number"/>
+                    <TextBlock x:Name="RateErrorText" Classes="fieldError" Text="{Binding ExchangeRateError}"
+                               IsVisible="{Binding ExchangeRateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    <TextBlock x:Name="RateHint" Classes="fieldHint" Text="{Binding ExchangeRateHint}"
+                               IsVisible="{Binding ExchangeRateHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    <TextBlock x:Name="AccountAmountHint" Classes="fieldHint" Text="{Binding AccountAmountDisplay, StringFormat='The account gets {0}'}"
+                               IsVisible="{Binding AccountAmountDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                 </StackPanel>
 
                 <StackPanel>
@@ -142,6 +211,8 @@
                         <TextBlock x:Name="DescriptionHint" Classes="fieldHint" Text="{Binding DescriptionMessage}"
                                    IsVisible="{Binding DescriptionMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                     </StackPanel>
+
+                    <StackPanel x:Name="PlainDetailsPanel" IsVisible="{Binding !IsTransfer}" Spacing="20">
 
                     <StackPanel>
                         <TextBlock x:Name="CounterpartyLabel" Classes="label" Text="{Binding CounterpartyLabel, StringFormat='{}{0} (optional)'}"/>
@@ -188,6 +259,8 @@
                         <TextBlock x:Name="TagsFullNote" Classes="fieldHint" Text="{Binding FullNote}" IsVisible="{Binding IsFull}"/>
                         <TextBlock x:Name="TagsMessage" Classes="fieldError" Text="{Binding Message}"
                                    IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+
                     </StackPanel>
 
                     <StackPanel>

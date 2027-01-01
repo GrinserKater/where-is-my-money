@@ -631,4 +631,88 @@ public class TransactionEditorTransferTests
         Assert.Empty(setup.Transactions.AddedTransfers);
         Assert.Equal(9m, Assert.Single(setup.Transactions.Added).ConvertedAmount);
     }
+
+    // ── What the view is told ───────────────────────────────────────────────────────────
+    // The view shows and hides fields by these properties, so each change must say which of them changed (the values alone are not enough).
+
+    private static List<string> Changes(TransactionEditorViewModel editor)
+    {
+        var names = new List<string>();
+        editor.PropertyChanged += (_, e) => names.Add(e.PropertyName!);
+        return names;
+    }
+
+    [Fact]
+    public async Task ChoosingAnotherCurrency_TellsTheViewThatTheRateIsNowAsked()
+    {
+        var editor  = await new Setup().Loaded();
+        var changes = Changes(editor);
+
+        editor.SelectedCurrency = editor.AvailableCurrencies.Single(c => c.Code == "EUR");
+
+        foreach (var name in new[]
+                 {
+                     nameof(TransactionEditorViewModel.IsForeign), nameof(TransactionEditorViewModel.IsRateUsed), nameof(TransactionEditorViewModel.ExchangeRate),
+                     nameof(TransactionEditorViewModel.ExchangeRateError), nameof(TransactionEditorViewModel.ExchangeRateHint),
+                     nameof(TransactionEditorViewModel.AccountAmountDisplay), nameof(TransactionEditorViewModel.CurrencyCode),
+                 })
+            Assert.Contains(name, changes);
+    }
+
+    [Fact]
+    public async Task ChoosingTheTypeTransfer_TellsTheViewWhatChangesWithIt()
+    {
+        var editor  = await new Setup().Loaded();
+        var changes = Changes(editor);
+
+        editor.SelectTransferCommand.Execute(null);
+
+        foreach (var name in new[]
+                 {
+                     nameof(TransactionEditorViewModel.IsTransfer), nameof(TransactionEditorViewModel.IsForeign), nameof(TransactionEditorViewModel.IsRateUsed),
+                     nameof(TransactionEditorViewModel.HasTwoAmounts), nameof(TransactionEditorViewModel.AmountLabel),
+                 })
+            Assert.Contains(name, changes);
+    }
+
+    [Theory]
+    [InlineData("source")]
+    [InlineData("target")]
+    public async Task ChoosingAnAccountOfATransfer_TellsTheViewAboutTheTwoAmountsAndTheRate(string which)
+    {
+        var editor = await new Setup().Loaded();
+        editor.SelectTransferCommand.Execute(null);
+        var changes = Changes(editor);
+
+        if (which == "source")
+            editor.SourceAccount = Savings;
+        else
+            editor.TargetAccount = Savings;
+
+        foreach (var name in new[]
+                 {
+                     nameof(TransactionEditorViewModel.HasTwoAmounts), nameof(TransactionEditorViewModel.IsRateUsed),
+                     nameof(TransactionEditorViewModel.ExchangeRateHint), nameof(TransactionEditorViewModel.ExchangeRateError),
+                 })
+            Assert.Contains(name, changes);
+    }
+
+    [Fact]
+    public async Task TypingTheRateOrTheAmount_TellsTheViewAboutTheRateAndTheConvertedAmount()
+    {
+        var editor = await new Setup().Loaded();
+        editor.SelectedCurrency = editor.AvailableCurrencies.Single(c => c.Code == "EUR");
+        var changes = Changes(editor);
+
+        editor.ExchangeRateText = "0.9";
+        Assert.Contains(nameof(TransactionEditorViewModel.ExchangeRate), changes);
+        Assert.Contains(nameof(TransactionEditorViewModel.ExchangeRateError), changes);
+        Assert.Contains(nameof(TransactionEditorViewModel.ExchangeRateHint), changes);
+        Assert.Contains(nameof(TransactionEditorViewModel.AccountAmountDisplay), changes);
+
+        changes.Clear();
+        editor.AmountText = "10";
+        Assert.Contains(nameof(TransactionEditorViewModel.AccountAmountDisplay), changes);
+        Assert.Contains(nameof(TransactionEditorViewModel.AmountError), changes);
+    }
 }
