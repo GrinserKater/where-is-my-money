@@ -9,6 +9,8 @@ public class TransactionEditorLauncherTests
     }
 
     private static readonly Account Main = new() { Id = Guid.NewGuid(), Name = "Main", Currency = new Currency { Code = "CHF" } };
+    private static readonly Account Other = new() { Id = Guid.NewGuid(), Name = "Savings", Currency = new Currency { Code = "EUR" } };
+    private static readonly Account Old   = new() { Id = Guid.NewGuid(), Name = "Old", Currency = new Currency { Code = "CHF" } };
 
     private sealed class Setup
     {
@@ -17,11 +19,12 @@ public class TransactionEditorLauncherTests
         public PagedTransactionAgent Transactions { get; } = new();
         public TransactionEditorLauncher Launcher { get; }
         public int Changes { get; private set; }
+        public List<AccountListItem> Accounts { get; } = [new AccountListItem(Main), new AccountListItem(Other), new AccountListItem(Old with { IsArchived = true })];
 
         public Setup()
         {
             Shell    = new ShellViewModel(First);
-            Launcher = new TransactionEditorLauncher(Shell, Transactions, new NamesOfCategories(), new NamesOfCounterparties(), new FakeTagAgent(), new FakeCurrencyAgent());
+            Launcher = new TransactionEditorLauncher(Shell, Transactions, new NamesOfCategories(), new NamesOfCounterparties(), new FakeTagAgent(), new FakeCurrencyAgent(), () => Accounts);
         }
 
         public Task Open(Transaction? transaction = null) =>
@@ -128,4 +131,50 @@ public class TransactionEditorLauncherTests
         Assert.Same(above, setup.Shell.Current);
         Assert.Equal(3, setup.Shell.Depth);
     }
+
+    [Fact]
+    public async Task TheFormOffersTheAccountsOfTheApp_ForATransfer_WithoutTheArchivedOnes()
+    {
+        var setup = new Setup();
+
+        await setup.Open();
+
+        var editor = (TransactionEditorViewModel)setup.Shell.Current;
+        Assert.Equal(["Main", "Savings"], editor.AvailableAccounts.Select(a => a.Name));
+        Assert.Equal(["Savings"], editor.TargetAccounts.Select(a => a.Name));
+        Assert.Equal("EUR", setup.Accounts[1].CurrencyCode);
+        Assert.Equal("EUR", editor.AvailableAccounts[1].CurrencyCode);
+        Assert.Equal(Main.Id, editor.SourceAccount!.Id);
+    }
+
+    [Fact]
+    public async Task ATransferIsOpenedWithItsOtherLeg_AndSavedAsATransfer()
+    {
+        var setup = new Setup();
+        var debit  = Transfer(Main, isDebit: true, 20m);
+        var credit = Transfer(Other, isDebit: false, 19m);
+        var linkedDebit  = debit with { LinkedTransactionId = credit.Id };
+        var linkedCredit = credit with { LinkedTransactionId = debit.Id };
+
+        await setup.Launcher.Open(new AccountListItem(Main), linkedDebit, () => Task.CompletedTask, linkedCredit);
+
+        var editor = (TransactionEditorViewModel)setup.Shell.Current;
+        Assert.True(editor.IsTransfer);
+        Assert.Equal("Edit Transfer", editor.Title);
+        Assert.Equal(Other.Id, editor.TargetAccount!.Id);
+    }
+
+    private static Transaction Transfer(Account account, bool isDebit, decimal amount) => new()
+    {
+        Id                  = Guid.NewGuid(),
+        AccountId           = account.Id,
+        Type                = TransactionType.Transfer,
+        Amount              = amount,
+        ConvertedAmount     = amount,
+        Currency            = account.Currency,
+        AccountCurrencyCode = account.Currency.Code,
+        ExchangeRate        = 1m,
+        IsDebit             = isDebit,
+        TransactionDate     = new DateTimeOffset(2026, 3, 15, 10, 0, 0, TimeSpan.Zero),
+    };
 }

@@ -106,4 +106,38 @@ public class DeleteTransactionViewModelTests
         Assert.Single(setup.Transactions.Deleted);
         Assert.Equal(1, setup.Deleted);
     }
+
+    [Fact]
+    public void TheQuestionOfATransfer_SaysThatTheOtherLegIsDeletedToo_AndNamesItsAccount()
+    {
+        var row = new TransactionListItem(Lunch, "CHF");
+
+        var dialog = new DeleteTransactionViewModel(new PagedTransactionAgent(), Lunch, "CHF", () => { }, () => { }, isTransfer: true, otherAccountName: "Savings");
+
+        Assert.Equal("Delete Transfer", dialog.Title);
+        Assert.Equal($"Delete transfer: {row.AmountDisplay} from {row.DateDisplay}? The other leg on Savings will be deleted too.", dialog.Message);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    public void WithoutTheNameOfTheOtherAccount_TheQuestionOfATransferStillSaysSo(string? name)
+    {
+        var row = new TransactionListItem(Lunch, "CHF");
+
+        var dialog = new DeleteTransactionViewModel(new PagedTransactionAgent(), Lunch, "CHF", () => { }, () => { }, isTransfer: true, otherAccountName: name);
+
+        Assert.Equal($"Delete transfer: {row.AmountDisplay} from {row.DateDisplay}? The other leg of the transfer will be deleted too.", dialog.Message);
+    }
+
+    [Fact]
+    public async Task WhenATransferCannotBeDeleted_TheQuestionSaysSo()
+    {
+        var agent  = new PagedTransactionAgent { FailsToSave = true };
+        var dialog = new DeleteTransactionViewModel(agent, Lunch, "CHF", () => { }, () => { }, isTransfer: true, otherAccountName: "Savings");
+
+        await dialog.ConfirmCommand.ExecuteAsync(null);
+
+        Assert.Equal("Failed to delete transfer. Please try again.", dialog.Error);
+    }
 }

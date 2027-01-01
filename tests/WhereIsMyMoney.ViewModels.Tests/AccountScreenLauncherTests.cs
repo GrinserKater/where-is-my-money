@@ -17,7 +17,7 @@ public class AccountScreenLauncherTests
         var shell        = new ShellViewModel(first);
         var transactions = new PagedTransactionAgent();
         transactions.Transactions.Add(new Transaction { Id = Guid.NewGuid(), AccountId = Main.Id, Description = "lunch", Type = TransactionType.Expense, IsDebit = true });
-        var launcher = new AccountScreenLauncher(shell, transactions, new NamesOfCategories(), new NamesOfCounterparties(), new FakeTagAgent(), new FakeCurrencyAgent(), _ => null, () => Task.CompletedTask);
+        var launcher = new AccountScreenLauncher(shell, transactions, new NamesOfCategories(), new NamesOfCounterparties(), new FakeTagAgent(), new FakeCurrencyAgent(), () => [], _ => null, () => Task.CompletedTask);
 
         await launcher.Open(new AccountListItem(Main, 10m));
 
@@ -32,7 +32,7 @@ public class AccountScreenLauncherTests
     {
         var first    = new FirstScreen();
         var shell    = new ShellViewModel(first);
-        var launcher = new AccountScreenLauncher(shell, new PagedTransactionAgent(), new NamesOfCategories(), new NamesOfCounterparties(), new FakeTagAgent(), new FakeCurrencyAgent(), _ => null, () => Task.CompletedTask);
+        var launcher = new AccountScreenLauncher(shell, new PagedTransactionAgent(), new NamesOfCategories(), new NamesOfCounterparties(), new FakeTagAgent(), new FakeCurrencyAgent(), () => [], _ => null, () => Task.CompletedTask);
         await launcher.Open(new AccountListItem(Main));
 
         Assert.True(shell.GoBack());
@@ -61,7 +61,7 @@ public class AccountScreenLauncherTests
     {
         var first    = new FirstScreen();
         var shell    = new ShellViewModel(first);
-        var launcher = new AccountScreenLauncher(shell, new PagedTransactionAgent(), new NamesOfCategories(), new NamesOfCounterparties(), new FakeTagAgent(), new FakeCurrencyAgent(), _ => null, () => Task.CompletedTask);
+        var launcher = new AccountScreenLauncher(shell, new PagedTransactionAgent(), new NamesOfCategories(), new NamesOfCounterparties(), new FakeTagAgent(), new FakeCurrencyAgent(), () => [], _ => null, () => Task.CompletedTask);
         await launcher.Open(new AccountListItem(Main));
         var screen = (AccountScreenViewModel)shell.Current;
 
@@ -78,7 +78,7 @@ public class AccountScreenLauncherTests
     {
         var first    = new FirstScreen();
         var shell    = new ShellViewModel(first);
-        var launcher = new AccountScreenLauncher(shell, new PagedTransactionAgent(), new NamesOfCategories(), new NamesOfCounterparties(), new FakeTagAgent(), new FakeCurrencyAgent(), _ => null, () => Task.CompletedTask);
+        var launcher = new AccountScreenLauncher(shell, new PagedTransactionAgent(), new NamesOfCategories(), new NamesOfCounterparties(), new FakeTagAgent(), new FakeCurrencyAgent(), () => [], _ => null, () => Task.CompletedTask);
         await launcher.Open(new AccountListItem(Main));
         var screen = (AccountScreenViewModel)shell.Current;
         var above  = new FirstScreen();
@@ -102,7 +102,7 @@ public class AccountScreenLauncherTests
         {
             Shell    = new ShellViewModel(First);
             Launcher = new AccountScreenLauncher(
-                Shell, Transactions, new NamesOfCategories(), new NamesOfCounterparties(), new FakeTagAgent(), new FakeCurrencyAgent(), _ => null,
+                Shell, Transactions, new NamesOfCategories(), new NamesOfCounterparties(), new FakeTagAgent(), new FakeCurrencyAgent(), () => [], _ => null,
                 () =>
                 {
                     Changes++;

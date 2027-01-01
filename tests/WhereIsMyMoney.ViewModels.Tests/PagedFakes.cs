@@ -55,7 +55,9 @@ internal sealed class PagedTransactionAgent : ITransactionAgent
                 AccountOfLeg.Where(p => transactionIds.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value)));
 
     public Task<Result<IReadOnlyList<Transaction>>> FetchByAccountAsync(Guid accountId) => throw new NotSupportedException();
-    public Task<Result<Transaction?>> FetchByIdAsync(Guid id) => throw new NotSupportedException();
+    public Task<Result<Transaction?>> FetchByIdAsync(Guid id) => Task.FromResult(FailsToFindById
+        ? Result<Transaction?>.Failure(Failure.Error)
+        : Result<Transaction?>.Success(Transactions.FirstOrDefault(t => t.Id == id)));
     public Task<Result> AddAsync(Transaction transaction) => Save(Added, transaction, () => Transactions.Insert(0, transaction));
     public Task<Result> UpdateAsync(Transaction transaction) =>
         Save(Updated, transaction, () =>
@@ -65,7 +67,7 @@ internal sealed class PagedTransactionAgent : ITransactionAgent
                 Transactions[index] = transaction;
         });
     public Task<Result> DeleteAsync(Transaction transaction) =>
-        Save(Deleted, transaction, () => Transactions.RemoveAll(t => t.Id == transaction.Id));
+        Save(Deleted, transaction, () => Transactions.RemoveAll(t => t.Id == transaction.Id || t.Id == transaction.LinkedTransactionId));
 
     /// <summary>The balance of an account is what its transactions add up to: the sums are worked out from <see cref="Transactions"/>; they fail while <see cref="FailsToSum"/> is set.</summary>
     public bool FailsToSum { get; set; }
@@ -79,8 +81,45 @@ internal sealed class PagedTransactionAgent : ITransactionAgent
             : Result<IReadOnlyDictionary<Guid, decimal>>.Success(
                 Transactions.GroupBy(t => t.AccountId).ToDictionary(g => g.Key, g => g.Sum(t => t.IsDebit ? -t.ConvertedAmount : t.ConvertedAmount))));
     }
-    public Task<Result> AddTransferAsync(Transaction debit, Transaction credit) => throw new NotSupportedException();
-    public Task<Result> UpdateTransferAsync(Transaction debit, Transaction credit) => throw new NotSupportedException();
+    /// <summary>The transfers that were added and updated, as (debit, credit); both legs are linked, as the real agent does.</summary>
+    public List<(Transaction Debit, Transaction Credit)> AddedTransfers { get; } = [];
+    public List<(Transaction Debit, Transaction Credit)> UpdatedTransfers { get; } = [];
+
+    /// <summary>What a transfer is refused with (the agent refuses with an exception of its own, or with a failure of the storage).</summary>
+    public Exception? TransferError { get; set; }
+
+    public Task<Result> AddTransferAsync(Transaction debit, Transaction credit) => SaveTransfer(AddedTransfers, debit, credit, (d, c) =>
+    {
+        Transactions.Insert(0, d);
+        Transactions.Insert(0, c);
+    });
+
+    public Task<Result> UpdateTransferAsync(Transaction debit, Transaction credit) => SaveTransfer(UpdatedTransfers, debit, credit, (d, c) =>
+    {
+        Transactions.RemoveAll(t => t.Id == d.Id || t.Id == c.Id);
+        Transactions.Insert(0, d);
+        Transactions.Insert(0, c);
+    });
+
+    private async Task<Result> SaveTransfer(
+        List<(Transaction Debit, Transaction Credit)> list, Transaction debit, Transaction credit, Action<Transaction, Transaction> apply)
+    {
+        if (SaveGate is { } gate)
+            await gate.Task;
+        if (TransferError is not null)
+            return Result.Failure(TransferError);
+        if (FailsToSave)
+            return Result.Failure(Failure.Error);
+
+        var linkedDebit  = debit  with { LinkedTransactionId = credit.Id };
+        var linkedCredit = credit with { LinkedTransactionId = debit.Id };
+        list.Add((linkedDebit, linkedCredit));
+        apply(linkedDebit, linkedCredit);
+        return Result.Success();
+    }
+
+    /// <summary>Gives a transaction by its id (the other leg of a transfer); it fails while <see cref="FailsToFindById"/> is set.</summary>
+    public bool FailsToFindById { get; set; }
     public Task<Result<int>> CountByCategoryAsync(Guid categoryId) => throw new NotSupportedException();
     public Task<Result<IReadOnlyDictionary<Guid, int>>> FetchCountsByCategoryAsync() => throw new NotSupportedException();
     public Task<Result<int>> CountByCounterpartyAsync(Guid counterpartyId) => throw new NotSupportedException();

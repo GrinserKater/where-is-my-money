@@ -138,7 +138,8 @@ public partial class AccountScreenViewModel : ViewModelBase
 
     /// <summary>Whether a tap on the row opens its form: an income or an expense of an account that is not archived.</summary>
     public bool CanOpen(TransactionListItem? row) =>
-        CanOpenEditor() && row is not null && TransactionEditorViewModel.CanEdit(row.Transaction);
+        CanOpenEditor() && row is not null && TransactionEditorViewModel.CanEdit(row.Transaction)
+        && row.Transaction.Type != TransactionType.Transfer;   // a transfer needs its other leg: the screen does not read it yet;
 
     /// <summary>A tap on a row: opens the form of its transaction; a transfer and a balance adjustment open nothing yet.</summary>
     [RelayCommand(CanExecute = nameof(CanOpen))]

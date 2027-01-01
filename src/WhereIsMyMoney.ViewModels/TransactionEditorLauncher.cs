@@ -16,10 +16,12 @@ public sealed class TransactionEditorLauncher
     private readonly ICounterpartyAgent  _counterpartyAgent;
     private readonly ITagAgent           _tagAgent;
     private readonly ICurrencyAgent      _currencyAgent;
+    private readonly Func<IReadOnlyList<AccountListItem>> _accounts;
 
+    /// <param name="accounts">The accounts of the app (the list of accounts has them), for a transfer.</param>
     public TransactionEditorLauncher(
         ShellViewModel shell, ITransactionAgent transactionAgent, ICategoryAgent categoryAgent, ICounterpartyAgent counterpartyAgent,
-        ITagAgent tagAgent, ICurrencyAgent currencyAgent)
+        ITagAgent tagAgent, ICurrencyAgent currencyAgent, Func<IReadOnlyList<AccountListItem>> accounts)
     {
         _shell             = shell;
         _transactionAgent  = transactionAgent;
@@ -27,11 +29,13 @@ public sealed class TransactionEditorLauncher
         _counterpartyAgent = counterpartyAgent;
         _tagAgent          = tagAgent;
         _currencyAgent     = currencyAgent;
+        _accounts          = accounts;
     }
 
     /// <summary>Shows the form of a new transaction (null) or of the given one; the task ends when the form has read what it offers.</summary>
     /// <param name="onChanged">What is done after the transaction was saved or deleted (the screen of the account is read again).</param>
-    public Task Open(AccountListItem account, Transaction? transaction, Func<Task> onChanged)
+    /// <param name="otherLeg">For a leg of a transfer: its other leg.</param>
+    public Task Open(AccountListItem account, Transaction? transaction, Func<Task> onChanged, Transaction? otherLeg = null)
     {
         TransactionEditorViewModel? editor = null;
         void Changed()
@@ -42,7 +46,8 @@ public sealed class TransactionEditorLauncher
 
         editor = new TransactionEditorViewModel(
             account.Id, account.CurrencyCode, _transactionAgent, _categoryAgent, _counterpartyAgent, _tagAgent, _currencyAgent,
-            onSaved: Changed, onCancel: () => Close(editor!), transaction, onDeleted: Changed);
+            _accounts().Select(a => new AccountChoice(a.Id, a.Name, a.CurrencyCode, a.IsArchived)).ToList(),
+            onSaved: Changed, onCancel: () => Close(editor!), transaction, onDeleted: Changed, otherLeg);
 
         _shell.Push(editor);
         return editor.LoadCommand.ExecuteAsync(null);
