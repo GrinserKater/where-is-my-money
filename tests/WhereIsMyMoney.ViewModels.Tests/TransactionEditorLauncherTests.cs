@@ -21,7 +21,7 @@ public class TransactionEditorLauncherTests
         public Setup()
         {
             Shell    = new ShellViewModel(First);
-            Launcher = new TransactionEditorLauncher(Shell, Transactions, new NamesOfCategories(), new NamesOfCounterparties(), new FakeTagAgent());
+            Launcher = new TransactionEditorLauncher(Shell, Transactions, new NamesOfCategories(), new NamesOfCounterparties(), new FakeTagAgent(), new FakeCurrencyAgent());
         }
 
         public Task Open(Transaction? transaction = null) =>

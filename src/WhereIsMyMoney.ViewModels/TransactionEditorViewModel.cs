@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -9,8 +10,9 @@ namespace WhereIsMyMoney.ViewModels;
 /// <summary>
 /// The form of an income or an expense of an account, to add one or to edit one, with the rules of the desktop app: the amount is greater
 /// than 0, the category and the counterparty are picked or typed (a name that does not exist makes a new one, the name of an archived one
-/// is refused), a transaction has at most 5 tags, and an edited transaction keeps what the form does not show. Transfers and amounts in
-/// another currency than the account's are not made here. It reads what it offers when <see cref="LoadCommand"/> runs.
+/// is refused), a transaction has at most 5 tags, and an edited transaction keeps what the form does not show. The amount may be in another
+/// currency than the account's: it comes with the exchange rate, and the account gets the amount converted with it. It reads what it offers
+/// when <see cref="LoadCommand"/> runs.
 /// </summary>
 public partial class TransactionEditorViewModel : ViewModelBase, IBackHandler
 {
@@ -20,6 +22,7 @@ public partial class TransactionEditorViewModel : ViewModelBase, IBackHandler
     private readonly ICategoryAgent      _categoryAgent;
     private readonly ICounterpartyAgent  _counterpartyAgent;
     private readonly ITagAgent           _tagAgent;
+    private readonly ICurrencyAgent      _currencyAgent;
     private readonly Action              _onSaved;
     private readonly Action              _onCancel;
     private readonly Action?             _onDeleted;
@@ -32,24 +35,22 @@ public partial class TransactionEditorViewModel : ViewModelBase, IBackHandler
     private bool                          _counterpartiesLoaded;
     private string?                       _originalSnapshot;
 
-    /// <summary>Whether the form can edit the transaction: an income or an expense in the currency of the account (a transfer and a foreign amount are not edited here).</summary>
-    public static bool CanEdit(Transaction transaction, string accountCurrencyCode) =>
-        transaction.Type is TransactionType.Income or TransactionType.Expense
-        && transaction.LinkedTransactionId is null
-        && string.Equals(transaction.Currency.Code, accountCurrencyCode, StringComparison.OrdinalIgnoreCase);
+    /// <summary>Whether the form can edit the transaction: an income or an expense, in any currency (a balance adjustment is not edited).</summary>
+    public static bool CanEdit(Transaction transaction) =>
+        transaction.Type is TransactionType.Income or TransactionType.Expense && transaction.LinkedTransactionId is null;
 
-    /// <param name="accountCurrencyCode">The currency of the account: the amount is in it.</param>
+    /// <param name="accountCurrencyCode">The currency of the account: its balance is in it, and an amount in another currency is converted to it.</param>
     /// <param name="onSaved">Called when the transaction was saved; the form is closed then.</param>
     /// <param name="onCancel">Called when the form is cancelled.</param>
     /// <param name="editTransaction">The transaction to edit (see <see cref="CanEdit"/>); null to add a new one.</param>
     /// <param name="onDeleted">Called when the edited transaction was deleted; the form is closed then.</param>
     public TransactionEditorViewModel(
         Guid accountId, string accountCurrencyCode, ITransactionAgent transactionAgent, ICategoryAgent categoryAgent,
-        ICounterpartyAgent counterpartyAgent, ITagAgent tagAgent, Action onSaved, Action onCancel, Transaction? editTransaction = null,
-        Action? onDeleted = null)
+        ICounterpartyAgent counterpartyAgent, ITagAgent tagAgent, ICurrencyAgent currencyAgent, Action onSaved, Action onCancel,
+        Transaction? editTransaction = null, Action? onDeleted = null)
     {
-        if (editTransaction is not null && !CanEdit(editTransaction, accountCurrencyCode))
-            throw new ArgumentException("Only an income or an expense in the currency of the account can be edited.", nameof(editTransaction));
+        if (editTransaction is not null && !CanEdit(editTransaction))
+            throw new ArgumentException("Only an income or an expense can be edited.", nameof(editTransaction));
 
         _accountId           = accountId;
         _accountCurrencyCode = accountCurrencyCode;
@@ -57,6 +58,7 @@ public partial class TransactionEditorViewModel : ViewModelBase, IBackHandler
         _categoryAgent       = categoryAgent;
         _counterpartyAgent   = counterpartyAgent;
         _tagAgent            = tagAgent;
+        _currencyAgent       = currencyAgent;
         _onSaved             = onSaved;
         _onCancel            = onCancel;
         _onDeleted           = onDeleted;
@@ -74,6 +76,7 @@ public partial class TransactionEditorViewModel : ViewModelBase, IBackHandler
         {
             SelectedType = editTransaction.Type;
             AmountText   = editTransaction.Amount.ToString("F2", CultureInfo.InvariantCulture);
+            ExchangeRateText = FormatRate(editTransaction.ExchangeRate);
             Description  = editTransaction.Description ?? string.Empty;
             Note         = editTransaction.Note ?? string.Empty;
         }
@@ -86,8 +89,63 @@ public partial class TransactionEditorViewModel : ViewModelBase, IBackHandler
     public bool   IsEditMode => _edit is not null;
     public string Title      => IsEditMode ? "Edit Transaction" : "New Transaction";
 
-    /// <summary>The currency of the amount: the one of the account.</summary>
-    public string CurrencyCode => _accountCurrencyCode;
+    /// <summary>The currency of the account.</summary>
+    public string AccountCurrencyCode => _accountCurrencyCode;
+
+    /// <summary>The currency of the amount: the one that is chosen (the one of the account until the currencies are read).</summary>
+    public string CurrencyCode => SelectedCurrency?.Code ?? _accountCurrencyCode;
+
+    /// <summary>The currencies to choose from; empty until the form is loaded.</summary>
+    public ObservableCollection<Currency> AvailableCurrencies { get; } = [];
+
+    /// <summary>The currency of the amount.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    [NotifyPropertyChangedFor(nameof(CurrencyCode))]
+    [NotifyPropertyChangedFor(nameof(IsForeign))]
+    [NotifyPropertyChangedFor(nameof(ExchangeRateError))]
+    [NotifyPropertyChangedFor(nameof(ExchangeRateHint))]
+    [NotifyPropertyChangedFor(nameof(AccountAmountDisplay))]
+    public partial Currency? SelectedCurrency { get; set; }
+
+    /// <summary>The amount is in another currency than the account's: it has an exchange rate.</summary>
+    public bool IsForeign =>
+        SelectedCurrency is not null && !string.Equals(SelectedCurrency.Code, _accountCurrencyCode, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The rate as typed: how many units of the currency of the account one unit of the chosen currency is worth (a comma or a dot is the decimal separator).</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    [NotifyPropertyChangedFor(nameof(ExchangeRate))]
+    [NotifyPropertyChangedFor(nameof(ExchangeRateError))]
+    [NotifyPropertyChangedFor(nameof(ExchangeRateHint))]
+    [NotifyPropertyChangedFor(nameof(AccountAmountDisplay))]
+    public partial string ExchangeRateText { get; set; } = FormatRate(1m);
+
+    /// <summary>The rate; 0 while the text is no rate (a number greater than 0). An amount in the currency of the account has the rate 1.</summary>
+    public decimal ExchangeRate =>
+        !IsForeign ? 1m : AmountInput.TryRead(ExchangeRateText, out var rate) && rate > 0 ? rate : 0m;
+
+    /// <summary>What is wrong with the rate as typed; null when it is fine or the amount is in the currency of the account.</summary>
+    public string? ExchangeRateError => IsForeign && ExchangeRate <= 0 ? "Enter a valid exchange rate." : null;
+
+    /// <summary>The rate in words ("1 EUR = 0.9400 CHF"); null while it is no rate or the amount is in the currency of the account.</summary>
+    public string? ExchangeRateHint =>
+        IsForeign && ExchangeRate > 0 ? $"1 {SelectedCurrency!.Code} = {ExchangeRate.ToString("0.####", CultureInfo.InvariantCulture)} {_accountCurrencyCode}" : null;
+
+    /// <summary>What the account gets: the amount converted with the rate ("94.00 CHF"); null while there is nothing to convert.</summary>
+    public string? AccountAmountDisplay =>
+        IsForeign && AmountInput.TryRead(AmountText, out var amount) && amount > 0 && ExchangeRate > 0
+            ? $"{(amount * ExchangeRate).ToString("N2", CultureInfo.CurrentCulture)} {_accountCurrencyCode}"
+            : null;
+
+    private static string FormatRate(decimal rate) => rate.ToString("0.0000########################", CultureInfo.InvariantCulture);
+
+    partial void OnSelectedCurrencyChanged(Currency? value)
+    {
+        // an amount in the currency of the account has no rate of its own
+        if (!IsForeign)
+            ExchangeRateText = FormatRate(1m);
+    }
 
     /// <summary>The category: suggestions from the categories; a new name makes a new (top-level) category when the transaction is saved.</summary>
     public SuggestionFieldViewModel CategoryField { get; }
@@ -115,6 +173,7 @@ public partial class TransactionEditorViewModel : ViewModelBase, IBackHandler
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     [NotifyPropertyChangedFor(nameof(AmountError))]
+    [NotifyPropertyChangedFor(nameof(AccountAmountDisplay))]
     public partial string AmountText { get; set; } = string.Empty;
 
     /// <summary>What is wrong with the amount as typed; null when it is fine or not typed yet.</summary>
@@ -187,7 +246,8 @@ public partial class TransactionEditorViewModel : ViewModelBase, IBackHandler
         var categories     = await _categoryAgent.FetchAllAsync();
         var counterparties = await _counterpartyAgent.FetchAllAsync();
         var tags           = await _tagAgent.FetchAllAsync();
-        if (!categories.IsSuccess || !counterparties.IsSuccess || !tags.IsSuccess)
+        var currencies     = await _currencyAgent.FetchAllCurrenciesAsync();
+        if (!categories.IsSuccess || !counterparties.IsSuccess || !tags.IsSuccess || !currencies.IsSuccess)
         {
             LoadError = "Failed to read the data. Please try again.";
             return;
@@ -218,9 +278,26 @@ public partial class TransactionEditorViewModel : ViewModelBase, IBackHandler
 
         TagsField.Load(tags.Value!, _edit?.TagIds ?? []);
 
+        AvailableCurrencies.Clear();
+        foreach (var currency in currencies.Value!)
+            AvailableCurrencies.Add(currency);
+        SelectedCurrency = CurrencyOf(_edit?.Currency.Code ?? _accountCurrencyCode);
+
         IsLoaded          = true;
         _originalSnapshot = Snapshot();
         SaveCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>The currency with this code from the list (one that is not on it is put on it, so that the form can show it).</summary>
+    private Currency CurrencyOf(string code)
+    {
+        var found = AvailableCurrencies.FirstOrDefault(c => string.Equals(c.Code, code, StringComparison.OrdinalIgnoreCase));
+        if (found is not null)
+            return found;
+
+        var made = new Currency { Code = code, Name = code };
+        AvailableCurrencies.Add(made);
+        return made;
     }
 
     private (List<SuggestionItem> Items, IReadOnlyList<string> ArchivedNames) CounterpartyItems(
@@ -255,12 +332,14 @@ public partial class TransactionEditorViewModel : ViewModelBase, IBackHandler
         AmountInput.TryRead(AmountText, out var amount);
         return string.Join(
             "\u001f",
-            SelectedType, amount.ToString(CultureInfo.InvariantCulture), Date?.Date.ToString("O", CultureInfo.InvariantCulture), Time,
+            SelectedType, amount.ToString(CultureInfo.InvariantCulture), SelectedCurrency?.Code, ExchangeRate.ToString(CultureInfo.InvariantCulture),
+            Date?.Date.ToString("O", CultureInfo.InvariantCulture), Time,
             Description.Trim(), Note.Trim(), CategoryField.Key, CounterpartyField.Key, TagsField.Key);
     }
 
     private bool IsValid() =>
         AmountInput.TryRead(AmountText, out var amount) && amount > 0
+        && SelectedCurrency is not null && (!IsForeign || ExchangeRate > 0)
         && Date.HasValue
         && Time is { } time && time >= TimeSpan.Zero && time < TimeSpan.FromDays(1);
 
@@ -327,10 +406,10 @@ public partial class TransactionEditorViewModel : ViewModelBase, IBackHandler
                 AccountId           = _accountId,
                 Type                = SelectedType,
                 Amount              = amount,
-                ConvertedAmount     = amount,
-                Currency            = _edit?.Currency ?? new Currency { Code = _accountCurrencyCode, Name = _accountCurrencyCode },
+                ConvertedAmount     = amount * ExchangeRate,
+                Currency            = SelectedCurrency!,
                 AccountCurrencyCode = _accountCurrencyCode,
-                ExchangeRate        = 1m,
+                ExchangeRate        = ExchangeRate,
                 Description         = TrimmedAndCut(Description, Transaction.MaxDescriptionLength),
                 Note                = TrimmedAndCut(Note, Transaction.MaxNoteLength),
                 Category            = null,
