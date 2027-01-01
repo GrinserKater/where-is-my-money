@@ -54,7 +54,20 @@ internal sealed class PagedTransactionAgent : ITransactionAgent
             : Result<IReadOnlyDictionary<Guid, Guid>>.Success(
                 AccountOfLeg.Where(p => transactionIds.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value)));
 
-    public Task<Result<IReadOnlyList<Transaction>>> FetchByAccountAsync(Guid accountId) => throw new NotSupportedException();
+    /// <summary>All the transactions of an account; they cannot be read while <see cref="FailsToFetchAll"/> is set.</summary>
+    public bool FailsToFetchAll { get; set; }
+
+    /// <summary>While it is set, the reading of all the transactions of an account waits until the test completes it.</summary>
+    public TaskCompletionSource? FetchAllGate { get; set; }
+
+    public async Task<Result<IReadOnlyList<Transaction>>> FetchByAccountAsync(Guid accountId)
+    {
+        if (FetchAllGate is { } gate)
+            await gate.Task;
+        return FailsToFetchAll
+            ? Result<IReadOnlyList<Transaction>>.Failure(Failure.Error)
+            : Result<IReadOnlyList<Transaction>>.Success(Transactions.Where(t => t.AccountId == accountId).ToList());
+    }
     public Task<Result<Transaction?>> FetchByIdAsync(Guid id) => Task.FromResult(FailsToFindById
         ? Result<Transaction?>.Failure(Failure.Error)
         : Result<Transaction?>.Success(Transactions.FirstOrDefault(t => t.Id == id)));
