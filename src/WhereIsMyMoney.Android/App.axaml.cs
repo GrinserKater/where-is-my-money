@@ -54,6 +54,7 @@ public partial class App : Avalonia.Application
             Services.GetRequiredService<ICounterpartyAgent>(),
             Services.GetRequiredService<ITagAgent>(),
             Services.GetRequiredService<ICurrencyAgent>(),
+            () => list.Accounts.ToList(),
             id => list.Accounts.FirstOrDefault(a => a.Id == id)?.Name,
             () => list.RefreshCommand.ExecuteAsync(null));
         list.OpenAccount = item => _ = screens.Open(item);

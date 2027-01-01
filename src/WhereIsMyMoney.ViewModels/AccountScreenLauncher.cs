@@ -17,11 +17,12 @@ public sealed class AccountScreenLauncher
     private readonly TransactionEditorLauncher  _editors;
     private readonly Func<Task>                 _onChanged;
 
+    /// <param name="accounts">The accounts of the app (the list of accounts has them), for a transfer.</param>
     /// <param name="accountNameOf">The name of an account (the list of accounts knows them), for the other side of a transfer.</param>
     /// <param name="onChanged">What is done when a screen is left after a transaction was changed on it (the list of accounts is read again).</param>
     public AccountScreenLauncher(
         ShellViewModel shell, ITransactionAgent transactionAgent, ICategoryAgent categoryAgent, ICounterpartyAgent counterpartyAgent,
-        ITagAgent tagAgent, ICurrencyAgent currencyAgent, Func<Guid, string?> accountNameOf, Func<Task> onChanged)
+        ITagAgent tagAgent, ICurrencyAgent currencyAgent, Func<IReadOnlyList<AccountListItem>> accounts, Func<Guid, string?> accountNameOf, Func<Task> onChanged)
     {
         _shell             = shell;
         _transactionAgent  = transactionAgent;
@@ -29,7 +30,7 @@ public sealed class AccountScreenLauncher
         _counterpartyAgent = counterpartyAgent;
         _accountNameOf     = accountNameOf;
         _onChanged         = onChanged;
-        _editors           = new TransactionEditorLauncher(shell, transactionAgent, categoryAgent, counterpartyAgent, tagAgent, currencyAgent);
+        _editors           = new TransactionEditorLauncher(shell, transactionAgent, categoryAgent, counterpartyAgent, tagAgent, currencyAgent, accounts);
     }
 
     /// <summary>Shows the screen of the account; the task ends when its first page was read.</summary>

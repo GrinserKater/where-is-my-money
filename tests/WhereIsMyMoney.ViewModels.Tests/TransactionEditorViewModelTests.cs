@@ -21,8 +21,10 @@ public class TransactionEditorViewModelTests
         public int Cancelled { get; private set; }
         public int Deleted   { get; private set; }
 
+        public List<AccountChoice> Accounts { get; } = [new(AccountId, "Main", "CHF")];
+
         public TransactionEditorViewModel Editor(Transaction? edit = null, string currency = "CHF") => new(
-            AccountId, currency, Transactions, Categories, Counterparties, Tags, Currencies, () => Saved++, () => Cancelled++, edit, () => Deleted++);
+            AccountId, currency, Transactions, Categories, Counterparties, Tags, Currencies, Accounts, () => Saved++, () => Cancelled++, edit, () => Deleted++);
 
         public async Task<TransactionEditorViewModel> Loaded(Transaction? edit = null)
         {
