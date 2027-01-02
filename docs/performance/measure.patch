@@ -1,0 +1,214 @@
+diff --git a/src/WhereIsMyMoney.Android/App.axaml.cs b/src/WhereIsMyMoney.Android/App.axaml.cs
+index 7c2e699..f7c468e 100644
+--- a/src/WhereIsMyMoney.Android/App.axaml.cs
++++ b/src/WhereIsMyMoney.Android/App.axaml.cs
+@@ -50,11 +50,26 @@ public partial class App : Avalonia.Application
+         // Core and Persistence as they are; the Debit&Credit import is a desktop thing and is not registered here.
+         var services = new ServiceCollection();
+         services.AddCoreServices(AppDataFolder.DatabasePath);
++
++        // TEMPORARY (task #34): every call of an agent is timed
++        services.AddScoped<IAccountAgent>(sp => TimingProxy.Wrap<IAccountAgent>(ActivatorUtilities.CreateInstance<AccountAgent>(sp)));
++        services.AddScoped<IAccountGroupAgent>(sp => TimingProxy.Wrap<IAccountGroupAgent>(ActivatorUtilities.CreateInstance<AccountGroupAgent>(sp)));
++        services.AddScoped<ICurrencyAgent>(sp => TimingProxy.Wrap<ICurrencyAgent>(ActivatorUtilities.CreateInstance<CurrencyAgent>(sp)));
++        services.AddScoped<ITransactionAgent>(sp => TimingProxy.Wrap<ITransactionAgent>(ActivatorUtilities.CreateInstance<TransactionAgent>(sp)));
++        services.AddScoped<ICategoryAgent>(sp => TimingProxy.Wrap<ICategoryAgent>(ActivatorUtilities.CreateInstance<CategoryAgent>(sp)));
++        services.AddScoped<ICounterpartyAgent>(sp => TimingProxy.Wrap<ICounterpartyAgent>(ActivatorUtilities.CreateInstance<CounterpartyAgent>(sp)));
++        services.AddScoped<ITagAgent>(sp => TimingProxy.Wrap<ITagAgent>(ActivatorUtilities.CreateInstance<TagAgent>(sp)));
++        services.AddScoped<ITransactionImportAgent>(sp => TimingProxy.Wrap<ITransactionImportAgent>(ActivatorUtilities.CreateInstance<TransactionImportAgent>(sp)));
+         services.AddTransient(sp => new AccountListViewModel(
+             sp.GetRequiredService<IAccountAgent>(),
+             sp.GetRequiredService<IAccountGroupAgent>(),
+             sp.GetRequiredService<ITransactionAgent>(),
+-            () => Task.Run(() => sp.InitializeDatabase())));
++            async () =>
++            {
++                var watch = System.Diagnostics.Stopwatch.StartNew();
++                await Task.Run(() => sp.InitializeDatabase());
++                PerfLog.Write($"InitializeDatabase took {watch.Elapsed.TotalMilliseconds:F0}ms");
++            }));
+         Services = services.BuildServiceProvider();
+ 
+         var list  = Services.GetRequiredService<AccountListViewModel>();
+@@ -101,6 +116,22 @@ public partial class App : Avalonia.Application
+ 
+         base.OnFrameworkInitializationCompleted();
+ 
+-        _ = list.LoadCommand.ExecuteAsync(null);
++        // TEMPORARY (task #34): a stall of the UI thread is any gap of more than 100 ms between two ticks of a timer of 20 ms
++        var lastTick = System.Diagnostics.Stopwatch.GetTimestamp();
++        var stallTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(20) };
++        stallTimer.Tick += (_, _) =>
++        {
++            var now = System.Diagnostics.Stopwatch.GetTimestamp();
++            var gap = (now - lastTick) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
++            lastTick = now;
++            if (gap > 100)
++                PerfLog.Write($"UI stall {gap:F0}ms");
++        };
++        stallTimer.Start();
++        PerfLog.Write("App initialized");
++
++        _ = list.LoadCommand.ExecuteAsync(null).ContinueWith(_ => PerfLog.Write("List of accounts loaded"), TaskScheduler.Default)
++            .ContinueWith(_ => PerfSeed.RunAsync(Services), TaskScheduler.Default).Unwrap()
++            .ContinueWith(_ => Avalonia.Threading.Dispatcher.UIThread.Post(() => list.RefreshCommand.Execute(null)), TaskScheduler.Default);
+     }
+ }
+diff --git a/src/WhereIsMyMoney.Android/PerfSeed.cs b/src/WhereIsMyMoney.Android/PerfSeed.cs
+new file mode 100644
+index 0000000..a382e67
+--- /dev/null
++++ b/src/WhereIsMyMoney.Android/PerfSeed.cs
+@@ -0,0 +1,64 @@
++using System;
++using System.IO;
++using System.Linq;
++using System.Threading.Tasks;
++using WhereIsMyMoney.Core.Agents;
++using WhereIsMyMoney.Core.Models;
++
++namespace WhereIsMyMoney.Android;
++
++// TEMPORARY: measures the speed of the app (task #34). It is not part of the app: it lives only in docs/performance/measure.patch.
++
++/// <summary>
++/// Fills the database with test data without the UI: every file seed/perf-data-*.json in the folder of the app on the shared storage is imported into the
++/// account "Perf" (made when it is not there) and renamed to *.done. The times of the import are in the log (tag WIMM-PERF).
++/// </summary>
++internal static class PerfSeed
++{
++    public static async Task RunAsync(IServiceProvider services)
++    {
++        var folder = global::Android.App.Application.Context.GetExternalFilesDir(null)?.AbsolutePath;
++        if (folder is null)
++            return;
++
++        var seed = Path.Combine(folder, "seed");
++        if (!Directory.Exists(seed))
++            return;
++
++        var files = Directory.GetFiles(seed, "perf-data-*.json").OrderBy(f => f).ToList();
++        if (files.Count == 0)
++            return;
++
++        await Task.Run(async () =>
++        {
++            var accounts = (IAccountAgent)services.GetService(typeof(IAccountAgent))!;
++            var imports  = (ITransactionImportAgent)services.GetService(typeof(ITransactionImportAgent))!;
++
++            var all     = await accounts.FetchAllAccountsAsync();
++            var account = all.Value!.FirstOrDefault(a => a.Name == "Perf");
++            if (account is null)
++            {
++                account = new Account { Id = Guid.NewGuid(), Name = "Perf", Currency = new Currency { Code = "CHF" } };
++                await accounts.AddAccountAsync(account);
++            }
++
++            foreach (var file in files)
++            {
++                var text     = await File.ReadAllTextAsync(file);
++                var prepared = await imports.PrepareAsync(account.Id, text);
++                if (!prepared.IsSuccess || prepared.Value!.HasErrors)
++                {
++                    PerfLog.Write($"SEED {Path.GetFileName(file)}: the plan has errors ({prepared.Value?.Errors.Count ?? -1}) first: {prepared.Value?.Errors.FirstOrDefault()?.Message}");
++                    continue;
++                }
++
++                var watch  = System.Diagnostics.Stopwatch.StartNew();
++                var result = await imports.ImportAsync(prepared.Value);
++                PerfLog.Write($"SEED {Path.GetFileName(file)}: imported {(result.IsSuccess ? result.Value : -1)} in {watch.Elapsed.TotalMilliseconds:F0}ms");
++                File.Move(file, file + ".done");
++            }
++
++            PerfLog.Write("SEED finished");
++        });
++    }
++}
+diff --git a/src/WhereIsMyMoney.Android/TimingProxy.cs b/src/WhereIsMyMoney.Android/TimingProxy.cs
+new file mode 100644
+index 0000000..5b9cb83
+--- /dev/null
++++ b/src/WhereIsMyMoney.Android/TimingProxy.cs
+@@ -0,0 +1,64 @@
++using System;
++using System.Diagnostics;
++using System.Reflection;
++using System.Threading.Tasks;
++using Avalonia.Threading;
++using AndroidClock = global::Android.OS.SystemClock;
++using AndroidLog = global::Android.Util.Log;
++using AndroidProcess = global::Android.OS.Process;
++
++namespace WhereIsMyMoney.Android;
++
++// TEMPORARY: measures the speed of the app (task #34). It is not part of the app: it lives only in docs/performance/measure.patch.
++
++/// <summary>Writes a line to the log of the phone (tag WIMM-PERF), with the time since the process of the app started.</summary>
++internal static class PerfLog
++{
++    public static void Write(string message)
++    {
++        var sinceStart = AndroidClock.ElapsedRealtime() - AndroidProcess.StartElapsedRealtime;
++        AndroidLog.Info("WIMM-PERF", $"[{sinceStart,6}ms] {message}");
++    }
++}
++
++/// <summary>
++/// Wraps an agent and logs every call: its name, whether it was called on the thread of the UI, how long it held the calling thread
++/// (the part before the task is returned: a database call that is "async" but works synchronously shows up here) and how long it took in all.
++/// </summary>
++internal class TimingProxy : DispatchProxy
++{
++    private object _target = null!;
++    private string _name   = string.Empty;
++
++    public static T Wrap<T>(T target) where T : class
++    {
++        var proxy = Create<T, TimingProxy>();
++        var self  = (TimingProxy)(object)proxy;
++        self._target = target;
++        self._name   = typeof(T).Name;
++        return proxy;
++    }
++
++    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
++    {
++        var stopwatch = Stopwatch.StartNew();
++        var onUi      = Dispatcher.UIThread.CheckAccess();
++        object? result;
++        try
++        {
++            result = targetMethod!.Invoke(_target, args);
++        }
++        catch (TargetInvocationException ex)
++        {
++            throw ex.InnerException ?? ex;
++        }
++
++        var held = stopwatch.Elapsed.TotalMilliseconds;
++        var name = $"{_name}.{targetMethod.Name}";
++        if (result is Task task)
++            task.ContinueWith(_ => PerfLog.Write($"{name} ui={onUi} held={held:F1}ms total={stopwatch.Elapsed.TotalMilliseconds:F1}ms"), TaskScheduler.Default);
++        else
++            PerfLog.Write($"{name} ui={onUi} held={held:F1}ms");
++        return result;
++    }
++}
+diff --git a/src/WhereIsMyMoney.Android/Views/ImportInputView.axaml.cs b/src/WhereIsMyMoney.Android/Views/ImportInputView.axaml.cs
+index 73286e0..ddd2d36 100644
+--- a/src/WhereIsMyMoney.Android/Views/ImportInputView.axaml.cs
++++ b/src/WhereIsMyMoney.Android/Views/ImportInputView.axaml.cs
+@@ -7,5 +7,13 @@ public partial class ImportInputView : UserControl
+     public ImportInputView()
+     {
+         InitializeComponent();
++
++        // TEMPORARY (task #34): marks in the log when the big text reaches the box
++        DataContextChanged += (_, _) => PerfLog.Write($"ImportInputView: data context set, text {(DataContext as ViewModels.ImportInputViewModel)?.Text.Length} chars");
++        JsonBox.PropertyChanged += (_, e) =>
++        {
++            if (e.Property == TextBox.TextProperty)
++                PerfLog.Write($"JsonBox.Text changed to {(e.NewValue as string)?.Length} chars");
++        };
+     }
+ }
